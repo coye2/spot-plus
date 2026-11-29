@@ -389,19 +389,19 @@ export async function handleAccess(request, { storage, fetcher = fetch, now = Da
   const nonce = validNonce(body.nonce) ? String(body.nonce) : '';
 
   const result = await mutate(storage, async (txn) => {
-    if (nonce) {
-      const seen = await txn.get(`nonce:${day}:${device}:${nonce}`);
-      if (seen) {
-        const counts = await readCounts(txn, day, device, ipHash);
-        return statusBody(counts, { ...flagsFor(secrets), day, charged: 0 });
-      }
-    }
     const counts = await readCounts(txn, day, device, ipHash);
     if (n === 0 || counts.unlocked) {
       if (nonce) await txn.put({ [`nonce:${day}:${device}:${nonce}`]: 1 });
       return statusBody(counts, { ...flagsFor(secrets), day, charged: 0 });
     }
     const next = addUsage({ ...counts, trackIp: !!ipHash }, n);
+    if (!next.charged) {
+      return statusBody(counts, { ...flagsFor(secrets), day, charged: 0 });
+    }
+    if (nonce) {
+      const seen = await txn.get(`nonce:${day}:${device}:${nonce}`);
+      if (seen) return statusBody(counts, { ...flagsFor(secrets), day, charged: 0 });
+    }
     const put = {
       ['q:d:' + day + ':' + device]: next.deviceUsed,
     };

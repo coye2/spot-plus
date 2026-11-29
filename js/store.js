@@ -7,11 +7,28 @@ const listeners = new Set();
 export const onChange = (fn) => listeners.add(fn);
 const emit = (key) => listeners.forEach((fn) => { try { fn(key); } catch (e) { console.error(e); } });
 
+const hotCache = new Map();
+function readHot(key, def) {
+  try {
+    const raw = localStorage.getItem(P + key);
+    if (raw == null) { hotCache.delete(key); return def; }
+    const hit = hotCache.get(key);
+    if (hit && hit.raw === raw) return hit.value;
+    const value = JSON.parse(raw);
+    hotCache.set(key, { raw, value });
+    return value;
+  } catch {
+    hotCache.delete(key);
+    return def;
+  }
+}
 function read(key, def) {
   try { const v = localStorage.getItem(P + key); return v == null ? def : JSON.parse(v); } catch { return def; }
 }
 function write(key, value, silent = false) {
-  try { localStorage.setItem(P + key, JSON.stringify(value)); } catch { throw new Error('Your browser storage is full or unavailable. Export a backup or free some space and try again.'); }
+  let raw;
+  try { raw = JSON.stringify(value); localStorage.setItem(P + key, raw); } catch { throw new Error('Your browser storage is full or unavailable. Export a backup or free some space and try again.'); }
+  if (hotCache.has(key)) hotCache.set(key, { raw, value });
   if (!silent) emit(key);
 }
 
@@ -156,8 +173,22 @@ export function getOnRepeat({days = 30, limit = 50, now = Date.now()} = {}) {
 }
 
 /* ---------- Downloads (audio lives in Cache Storage, this is the list) ---------- */
-export const getDownloads = () => read('downloads', []);
-export const isDownloaded = (id) => getDownloads().some((t) => t.id === String(id));
+let downloadIdCache = { raw: null, ids: new Set() };
+export const getDownloads = () => {
+  const list = readHot('downloads', []);
+  return Array.isArray(list) ? list.slice() : [];
+};
+export function isDownloaded(id) {
+  try {
+    const raw = localStorage.getItem(P + 'downloads');
+    if (raw == null) { downloadIdCache = { raw: null, ids: new Set() }; return false; }
+    if (downloadIdCache.raw !== raw) {
+      const list = readHot('downloads', []);
+      downloadIdCache = { raw, ids: new Set((Array.isArray(list) ? list : []).map((t) => String(t.id))) };
+    }
+    return downloadIdCache.ids.has(String(id));
+  } catch { return false; }
+}
 export function addDownload(t) { write('downloads', [slim(t), ...getDownloads().filter((x) => x.id !== t.id)]); }
 export function removeDownloadMeta(id) { write('downloads', getDownloads().filter((x) => x.id !== String(id))); }
 
@@ -174,22 +205,22 @@ export function migrateSavedSource() {
   if (saved.source !== undefined && migrateSource(saved.source) !== saved.source) write('settings', {...saved, source: migrateSource(saved.source)});
 }
 export const getSettings = () => {
-  const saved={...DEFAULTS,...read('settings',{})};
-  for(const key of ['displayName','customPiped','customInvidious','customHifi','spotifyClientId','spotifyRelayUrl'])saved[key]=typeof saved[key]==='string'?saved[key]:DEFAULTS[key];
+  const saved = { ...DEFAULTS, ...readHot('settings', {}) };
+  for (const key of ['displayName','customPiped','customInvidious','customHifi','spotifyClientId','spotifyRelayUrl']) saved[key] = typeof saved[key] === 'string' ? saved[key] : DEFAULTS[key];
   return saved;
 };
 export const setSettings = (patch) => write('settings', { ...getSettings(), ...patch });
 
 /* ---------- Which YouTube video matches which track ---------- */
-export function getVideoCache(id) { return read('vcache', {})[id] || null; }
+export function getVideoCache(id) { return readHot('vcache', {})[id] || null; }
 /** The most recent video that is known to play in YouTube's player (used to boot the player early). */
 export function lastPlayableVideo() {
-  const c = read('vcache', {});
+  const c = readHot('vcache', {});
   const ids = Object.values(c).filter((v) => v?.embedOk && /^[\w-]{11}$/.test(String(v.id || ''))).map((v) => v.id);
   return ids.at(-1) || '';
 }
 export function setVideoCache(id, v) {
-  const c = read('vcache', {});
+  const c = { ...readHot('vcache', {}) };
   if (v) c[id] = v; else delete c[id];
   const keys = Object.keys(c);
   if (keys.length > 3000) keys.slice(0, keys.length - 3000).forEach((k) => delete c[k]);

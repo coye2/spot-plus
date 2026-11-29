@@ -2,6 +2,7 @@ import { buildFeed } from './feed.js';
 import { rankSearch } from './search-rank.js';
 import {CanvasPlayer,canvasEnabled,setCanvasEnabled,findVisualLoop} from './canvas.js';
 import {audioHasHeadroom} from './playback-policy.js';
+import {IntentPrewarmGuard} from './playback-optimizer.js';
 import {PlayerColors,syncChrome} from './player-colors.js';
 import {getTrackStats,matchPlayCount,hydrateStatistics} from './spotify-stats.js';
 import {rewindView,importRewind,filters as rewindFilters,hydrateRewind,warmRewind,openRewindStory} from './rewind.js';
@@ -48,7 +49,8 @@ import {shouldOnboard,showOnboarding} from './onboarding.js';
 import {shouldShowLanding,showLanding} from './landing.js';
 import {addLinks,syncLinks,loadLinks,cachedLinks,clearLinks,madeForYou,fetchPublic,rememberProfileAvatar} from './spotify-links.js';
 import {bindPlayerDismiss} from './player-gestures.js';
-import {accessSettingsHtml, isFeatureRestricted, openAccessPrompt, startAccess} from './access-ui.js';
+import {accessSettingsHtml, isFeatureRestricted, isSupporterBadgeActive, openAccessPrompt, shareSpotPlus, shareSpotPlusCard, startAccess} from './access-ui.js';
+import {buildPlaylistShareText, buildSongShareText, noteSupportPrompt, noteSupportVisit, recordSupportAction, shouldPromptSupport} from './support-prompts.js';
 import {COMPANION_INSTALL_URL,connectionDevice,setupHtml,spotifyConnectionURLs,helperInstallHtml,copyHelperInstallLink,spotifyProfileHtml,markStep} from './account-setup.js';
 let accountDevice=connectionDevice(navigator.userAgent,navigator.platform,navigator.maxTouchPoints);
 import {validateAccountSnapshot,isAccountMessage,ACCOUNT_FILE_LIMIT,accountReadNotice} from './spotify-account.js';
@@ -177,11 +179,28 @@ function showPlaybackDetails() {
   const row = (k, v) => v ? `<div class="pd-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>` : '';
   const health = player.getMetrics?.().router || {};
   const relayHealth = (Array.isArray(health) ? health.find((h) => h?.base === src.instance || h?.instance === src.instance) : health[src.instance]) || null;
+  const session = player.getAudioSessionInfo?.() || {};
+  const cacheLabels = {
+    memory: 'Instant (memory)',
+    prewarm: 'Prewarmed',
+    coalesced: 'Coalesced',
+    disk: 'Cached on device',
+    direct: 'Direct stream',
+    network: 'Live network',
+  };
+  const delivery = player.state.offline ? 'On this device' : (cacheLabels[src.cacheLayer] || (src.warm ? 'Warmed relay' : ''));
+  const ctxState = fx.getAudioContextState?.();
   const body = `<div class="pd">${[
     row('Source', src.kind === 'ytrelay' ? 'Spot+ YouTube Relay' : src.engineLabel || src.kind),
     row('Engine', src.engine || src.kind),
+    row('Relay region', src.relayRegion ? api.host(src.relayRegion) : ''),
     row('Server', src.instance ? api.host(src.instance) : ''),
+    row('Delivery', delivery),
+    row('Start latency', player.state.startupMs != null ? `${player.state.startupMs} ms` : ''),
+    row('Buffer ahead', session.bufferHeadroomSec > 0 ? `${session.bufferHeadroomSec.toFixed(1)} s` : ''),
     row('Format', [String(src.mime || '').split(';')[0], src.bitrate ? Math.round(src.bitrate / 1000) + ' kbps' : ''].filter(Boolean).join(' · ')),
+    row('Audio session', session.supported ? session.type : ''),
+    row('Audio engine', ctxState && ctxState !== 'uninitialized' ? ctxState : ''),
     row('Recording', src.videoId ? `YouTube ${src.videoId}` : src.catalogId || ''),
     row('Upload', [src.title, src.channel].filter(Boolean).join(' — ')),
     row('Why this upload', src.why || ''),
@@ -991,7 +1010,7 @@ async function viewSettings() {
     <section class="box"><h2>Keyboard shortcuts</h2><p class="settings-note">Space: play/pause · Alt + Right/Left: next/previous · Ctrl/⌘ + K: search · Escape: close overlay.</p></section>
     <section class="box"><h2>Community</h2>
       <div class="community" data-live-box hidden><div><b data-live="listening">0</b><span>listening now</span></div><div><b data-live="installs">0</b><span>installs</span></div><div><span data-live="rating-stars">${rating.starsHtml(0)}</span><b data-live="rating">–</b><span data-live="rating-count">rating</span></div></div>
-      <button class="btn small" data-act="rate">${rating.myRating() ? `You rated ${'★'.repeat(rating.myRating())} · Change` : '★ Rate Spot+'}</button>
+      <div class="row-btns"><button class="btn small" data-act="rate">${rating.myRating() ? `You rated ${'★'.repeat(rating.myRating())} · Change` : '★ Rate Spot+'}</button><button class="btn small primary" data-act="share-spotplus">Share Spot+</button></div>
       <p class="muted">Full songs play through Spot+ YouTube Relay, with Monochrome as the backup. The catalog comes from Deezer, artist stats from Spotify’s public pages, and lyrics from LRCLIB. Your library stays on your device.</p>
     </section>
   </details>
@@ -1211,8 +1230,8 @@ function songShareSheet(t) {
       } },
       { icon: I.library, label: 'Share Spotify link', sub: /^[A-Za-z0-9]{22}$/.test(t.spotifyId || '') ? 'Opens this song on Spotify' : 'Opens the song in Spotify’s search', fn: async () =>
         said(await share.shareLink({ title: t.title, text: `${t.title} by ${t.artist}`, url: share.spotifyLink(t) }), 'Spotify link') },
-      { icon: I.share, label: 'Share Spot+ link', sub: 'Opens and plays it in Spot+', fn: async () =>
-        said(await share.shareLink({ title: t.title, text: `${t.title} by ${t.artist} on Spot+`, url: share.spotPlusLink(t) }), 'Spot+ link') },
+      { icon: I.share, label: 'Share Spot+ link', sub: 'Opens and plays it free in Spot+', fn: async () =>
+        said(await share.shareLink({ title: t.title, text: buildSongShareText(t), url: share.spotPlusLink(t) }), 'Spot+ link') },
       { icon: I.edit, label: 'Copy Spotify link', fn: async () => { await navigator.clipboard?.writeText(share.spotifyLink(t)); toast('Spotify link copied'); } },
     ],
   });
@@ -1241,9 +1260,9 @@ function playlistShareSheet(pl) {
           said(await share.sharePlaylistCard(pl, { accent, url, base: appBase() }), 'Card');
         } catch { toast('The card couldn’t be made. Try sharing the link instead.'); }
       } },
-      { icon: I.share, label: 'Share Spot+ link', sub: pl.kind === 'my' ? 'Creates a live link anyone can open in Spot+' : 'Opens and plays this playlist in Spot+', fn: async () => {
+      { icon: I.share, label: 'Share Spot+ link', sub: pl.kind === 'my' ? 'Creates a live link anyone can open free in Spot+' : 'Opens and plays this playlist free in Spot+', fn: async () => {
         const url = resolveSpotPlusUrl();
-        said(await share.shareLink({ title: pl.title, text: `${pl.title} on Spot+`, url }), 'Spot+ link');
+        said(await share.shareLink({ title: pl.title, text: buildPlaylistShareText(pl), url }), 'Spot+ link');
       } },
       spUrl && { icon: I.library, label: 'Share Spotify link', sub: 'Opens this playlist on Spotify', fn: async () =>
         said(await share.shareLink({ title: pl.title, text: pl.title, url: spUrl }), 'Spotify link') },
@@ -1548,6 +1567,8 @@ async function handleAct(act, el) {
     case 'shuffle': player.toggleShuffle(); break;
     case 'repeat': player.cycleRepeat(); break;
     case 'access-unlock': openAccessPrompt(); break;
+    case 'share-spotplus': shareSpotPlus(); break;
+    case 'share-spotplus-card': shareSpotPlusCard(); break;
     case 'like-current': { const t = player.current(); if (t) toast(store.toggleLike(t) ? 'Added to Liked Songs' : 'Removed from Liked Songs'); break; }
     case 'np-open': openNP(); break;
     case 'np-close': closeNP(); break;
@@ -1941,22 +1962,126 @@ function syncPlayer() {
   }
   if (npOpen) syncNP();
   syncVisualizer();
+  syncTimeLoop();
 }
 let seeking = false;
+const barProgEl = $('#barProg');
+const seekEls = $$('[data-role=seek]');
+const curEls = $$('[data-role=cur]');
+const durEls = $$('[data-role=dur]');
+let lastCurSec = -1;
+let lastDurSec = -1;
+let timeRaf = 0;
+
 function syncTime() {
   const d = player.duration();
   const c = player.position() || player.restoredPosition() || 0;
-  const pct = d ? Math.min(100,(c / d) * 100) : 0;
-  $('#barProg').style.width = pct + '%';
-  if (!seeking) $$('[data-role=seek]').forEach((r) => { r.value = d ? Math.round((c / d) * 1000) : 0; r.style.setProperty('--p', pct + '%'); });
-  $$('[data-role=cur]').forEach((x) => (x.textContent = fmt(c)));
-  $$('[data-role=dur]').forEach((x) => (x.textContent = fmt(d)));
+  const ratio = d ? Math.max(0, Math.min(1, c / d)) : 0;
+  const pct = ratio * 100;
+  const bufPct = Math.round(player.bufferedRatio() * 1000) / 10;
+  if (barProgEl) barProgEl.style.setProperty('--p-scale', ratio.toFixed(4));
+  if (!seeking) {
+    const val = d ? Math.round(ratio * 1000) : 0;
+    const pctStr = pct.toFixed(2) + '%';
+    const bufStr = bufPct + '%';
+    for (const r of seekEls) {
+      if (Number(r.value) !== val) r.value = val;
+      r.style.setProperty('--p', pctStr);
+      r.style.setProperty('--buf', bufStr);
+    }
+  }
+  const curSec = Math.floor(c);
+  if (curSec !== lastCurSec) {
+    lastCurSec = curSec;
+    const text = fmt(c);
+    for (const x of curEls) x.textContent = text;
+  }
+  const durSec = Math.floor(d);
+  if (durSec !== lastDurSec) {
+    lastDurSec = durSec;
+    const text = fmt(d);
+    for (const x of durEls) x.textContent = text;
+  }
   syncLyrics();
 }
-$$('[data-role=seek]').forEach((r) => {
-  r.addEventListener('input', () => { seeking = true; const d = player.duration(); r.style.setProperty('--p', r.value / 10 + '%'); $$('[data-role=cur]').forEach((x) => (x.textContent = fmt((r.value / 1000) * d))); });
-  r.addEventListener('change', () => { player.seek((r.value / 1000) * player.duration()); seeking = false; });
-});
+function syncTimeLoop() {
+  const shouldAnimate = npOpen && !document.hidden && !seeking && player.isPlaying() && !player.state.loading;
+  if (!shouldAnimate) {
+    if (timeRaf) { cancelAnimationFrame(timeRaf); timeRaf = 0; }
+    return;
+  }
+  if (timeRaf) return;
+  const tick = () => {
+    timeRaf = 0;
+    if (!npOpen || document.hidden || seeking || !player.isPlaying() || player.state.loading) return;
+    syncTime();
+    timeRaf = requestAnimationFrame(tick);
+  };
+  timeRaf = requestAnimationFrame(tick);
+}
+for (const r of seekEls) {
+  r.addEventListener('input', () => {
+    seeking = true;
+    syncTimeLoop();
+    const d = player.duration();
+    const sec = (r.value / 1000) * d;
+    r.style.setProperty('--p', r.value / 10 + '%');
+    lastCurSec = Math.floor(sec);
+    const text = fmt(sec);
+    for (const x of curEls) x.textContent = text;
+  });
+  r.addEventListener('change', () => {
+    player.seek((r.value / 1000) * player.duration(), { immediate: true });
+    seeking = false;
+    syncTimeLoop();
+  });
+}
+
+// Gesture-intent speculative pre-warm: on touch/pointerdown over a playable song, begin
+// resolving its audio URL 80–220ms before 'click' fires (coalesces cleanly into resolve()).
+const intentPrewarm = new IntentPrewarmGuard();
+let lastPointerDragAt = 0;
+let dragStart = null;
+document.addEventListener('pointermove', (e) => {
+  if (!dragStart) return;
+  if (Math.abs(e.clientY - dragStart.y) > 10 || Math.abs(e.clientX - dragStart.x) > 10) {
+    lastPointerDragAt = Date.now();
+    dragStart = null;
+  }
+}, { passive: true });
+document.addEventListener('pointerup', () => { dragStart = null; }, { passive: true });
+document.addEventListener('pointercancel', () => { dragStart = null; }, { passive: true });
+document.addEventListener('pointerdown', (e) => {
+  if (e.button > 0) return;
+  dragStart = { x: e.clientX, y: e.clientY };
+  if (Date.now() - lastPointerDragAt < 260) return;
+  const target = e.target?.closest?.('[data-act="track-play"], [data-act="play-all"], [data-act="q-jump"], .trow[data-list]');
+  if (!target || e.target?.closest?.('[data-act="more"], .q-actions')) return;
+  let track = null;
+  const act = target.dataset.act;
+  if (act === 'q-jump') {
+    track = player.state.queue[+target.dataset.qi] || null;
+  } else if (act === 'play-all') {
+    const key = target.dataset.key;
+    track = visibleTracks(listOf(key).tracks, store.getSettings())[0] || null;
+  } else {
+    const key = target.dataset.key || target.dataset.list;
+    const idx = +target.dataset.i;
+    track = listOf(key).tracks[idx] || null;
+  }
+  if (!track || store.isDownloaded(track.id)) return;
+  const conn = navigator.connection;
+  const ok = intentPrewarm.shouldPrewarm(track.id, {
+    saveData: !!conn?.saveData,
+    effectiveType: conn?.effectiveType || '',
+    restricted: isFeatureRestricted('preload'),
+    currentTrackId: player.current()?.id || '',
+    isLocal: !!track.local,
+    isDirect: !!track.direct,
+  });
+  if (ok) api.prewarm(track);
+}, { passive: true });
+
 const vol = $('#vol');
 vol.value = Math.round(player.el.volume * 100);
 vol.addEventListener('input', () => {player.setVolume(vol.value / 100);vol.style.setProperty('--p',vol.value+'%');});
@@ -2000,6 +2125,7 @@ function openNP(mode) {
   syncNP();
   syncStatusColor();
   syncVisualizer();
+  syncTimeLoop();
 }
 function closeNP({ fromPop = false, nav = false } = {}) {
   if (!npOpen) return;
@@ -2007,6 +2133,7 @@ function closeNP({ fromPop = false, nav = false } = {}) {
   syncStatusColor();
   canvasPlayer.clear();
   syncVisualizer();
+  syncTimeLoop();
   document.body.classList.remove('has-panel');
   $('.app').inert=false;
   np.removeAttribute('aria-modal');np.removeAttribute('role');
@@ -2105,7 +2232,7 @@ function syncVisualizer() {
   visualizer.setMode(effectiveMode);
   visualizer.setActive(shouldRun);
 }
-document.addEventListener('visibilitychange', () => syncVisualizer());
+document.addEventListener('visibilitychange', () => { syncVisualizer(); syncTimeLoop(); });
 // Artwork gestures: double-tap left/right to seek ±10s, press-and-hold for 2x speed preview.
 (() => {
   const artWrap = $('.np-art');
@@ -2144,8 +2271,8 @@ document.addEventListener('visibilitychange', () => syncVisualizer());
       lastTap = 0;
       const rect = artWrap.getBoundingClientRect();
       const rel = (e.clientX - rect.left) / Math.max(1, rect.width);
-      if (rel < 0.35) { player.seek(Math.max(0, player.position() - 10)); toast('−10s'); }
-      else if (rel > 0.65) { player.seek(Math.min(player.duration() || 0, player.position() + 10)); toast('+10s'); }
+      if (rel < 0.35) { player.seek(Math.max(0, player.position() - 10), { coalesce: true }); toast('−10s'); }
+      else if (rel > 0.65) { player.seek(Math.min(player.duration() || 0, player.position() + 10), { coalesce: true }); toast('+10s'); }
     } else {
       lastTap = now;
     }
@@ -2445,8 +2572,9 @@ function profilePhotoControls(){
   return `<div class="profile-edit-actions"><button type="button" class="btn small" data-act="profile-photo-change">Change photo</button>${photo.hasCustomPhoto()?`<button type="button" class="btn small" data-act="profile-photo-spotify">${spotify?'Use Spotify photo':'Remove custom photo'}</button>`:''}</div>`;
 }
 function viewProfile(){
-  const s=store.getSettings(),spotifyProfile=store.getSpotifyAccount()?.account;
-  return `<div class="profile-hero"><button type="button" class="avatar" data-act="profile-photo-change" aria-label="Change profile photo">${esc((profileName()[0]||'S').toUpperCase())}</button><div><div class="kicker">Profile</div><h1>${esc(profileName())}</h1>${profilePhotoControls()}<a class="link" href="#/settings">Edit profile</a></div></div><div class="stat-row"><div><b>${store.getPlaylists().length}</b>Playlists</div><div><b>${store.getLikes().length}</b>Liked songs</div><div><b>${store.getArtists().length}</b>Following</div></div><p class="muted">Your library and custom profile photo are saved on this device.</p>${spotifyProfile?`<section class="box">${spotifyProfileHtml(spotifyProfile)}<a class="link" href="#/spotify-account">Manage Spotify library</a></section>`:''}${shelf('Following',store.getArtists().map(artistCard))}<h2>Your playlists</h2>${renderLibraryItems()}`;
+  const spotifyProfile=store.getSpotifyAccount()?.account;
+  const badge=isSupporterBadgeActive()?' <span class="supporter-badge">★ Supporter</span>':'';
+  return `<div class="profile-hero"><button type="button" class="avatar" data-act="profile-photo-change" aria-label="Change profile photo">${esc((profileName()[0]||'S').toUpperCase())}</button><div><div class="kicker">Profile${badge}</div><h1>${esc(profileName())}</h1>${profilePhotoControls()}<div class="row-btns"><a class="link" href="#/settings">Edit profile</a><button type="button" class="link" data-act="access-unlock">Share Spot+</button></div></div></div><div class="stat-row"><div><b>${store.getPlaylists().length}</b>Playlists</div><div><b>${store.getLikes().length}</b>Liked songs</div><div><b>${store.getArtists().length}</b>Following</div></div><p class="muted">Your library and custom profile photo are saved on this device.</p>${spotifyProfile?`<section class="box">${spotifyProfileHtml(spotifyProfile)}<a class="link" href="#/spotify-account">Manage Spotify library</a></section>`:''}${shelf('Following',store.getArtists().map(artistCard))}<h2>Your playlists</h2>${renderLibraryItems()}`;
 }
 function viewRecent(){const recent=store.getRecent(),k=reg(recent);return `<h1 class="settings-top">Recently played</h1>${recent.length?trackRows(recent,k):emptyState('Your listening starts here','Play something and it will appear here.','Browse music','#/search')}`;}
 function viewLocal(){const tracks=store.getLocalFiles(),k=reg(tracks);return `<h1 class="settings-top">Local files</h1><p class="muted">Audio you choose from your phone or computer, stored in this browser.</p><button class="btn white" data-act="import-local">Add audio files</button>${tracks.length?actions(k)+trackRows(tracks,k):emptyState('Bring your own music','Choose audio files you have permission to play. They stay on this device.')}`;}
@@ -2491,7 +2619,7 @@ function syncVoices(){syncDJVoice();}
 
 
 function createMenu(){openSheet({head:'<div class="sheet-title">Create</div>',items:[{icon:I.shuffle,label:'Generate a playlist',sub:'Pick artists, genres and a vibe. Spot+ builds it.',fn:()=>go('#/generate')},{icon:I.plus,label:'Create a playlist',sub:'Collect your favorite tracks',fn:()=>handleAct('new-playlist',{})},{icon:I.folder,label:'Create a folder',sub:'Organize playlists in your library',fn:()=>handleAct('new-folder',{})},{icon:I.library,label:'Spotify account & collections',sub:'Connect your account or explore playlists',fn:()=>go('#/spotify')},{icon:I.import,label:'Import a Deezer playlist',fn:()=>handleAct('import-playlist',{})},{icon:I.note,label:'Add local audio files',sub:'From this phone or computer',fn:()=>$('#localFilesInput').click()},{icon:I.dj,label:'Start a DJ session',fn:()=>go('#/dj')},{icon:I.jam,label:'Start a Jam',sub:'Listen together in real time',fn:()=>go('#/jam')}]});}
-function profileMenu(){openSheet({head:`<div class="sheet-title">${esc(store.getSettings().displayName)}</div>`,items:[{icon:I.person,label:'Profile',sub:'Your library on this device',fn:()=>go('#/profile')},{icon:I.history,label:'Your Rewind',sub:'Your listening, all year round',fn:()=>go('#/rewind')},{icon:I.history,label:'Listening history',fn:()=>go('#/recent')},{icon:I.settings,label:'Theme Studio',sub:'Make Spot+ yours',fn:()=>go('#/themes')},{icon:I.library,label:'Spotify account',fn:()=>go('#/spotify-account')},{icon:I.settings,label:'Settings',fn:()=>go('#/settings')},{icon:I.dj,label:'Spot+ DJ',fn:()=>go('#/dj')}]});}
+function profileMenu(){openSheet({head:`<div class="sheet-title">${esc(store.getSettings().displayName)}</div>`,items:[{icon:I.person,label:'Profile',sub:'Your library on this device',fn:()=>go('#/profile')},{icon:I.history,label:'Your Rewind',sub:'Your listening, all year round',fn:()=>go('#/rewind')},{icon:I.history,label:'Listening history',fn:()=>go('#/recent')},{icon:I.settings,label:'Theme Studio',sub:'Make Spot+ yours',fn:()=>go('#/themes')},{icon:I.share,label:'Share Spot+',sub:'Invite a friend, QR code, or Story card',fn:()=>openAccessPrompt()},{icon:I.library,label:'Spotify account',fn:()=>go('#/spotify-account')},{icon:I.settings,label:'Settings',fn:()=>go('#/settings')},{icon:I.dj,label:'Spot+ DJ',fn:()=>go('#/dj')}]});}
 function deviceMenu(){
   const conn = player.connectivity.getSnapshot();
   const airPlayOn = conn.airPlay.active;
@@ -3231,8 +3359,23 @@ function dismissWelcome(){try{localStorage.setItem('spotplus.welcome','1');}catc
     onTheme:patch=>store.setSettings(patch),onConnect:()=>go('#/spotify-account'),onRestore:()=>$('#welcomeBackup').click()}),400));
 }
 window.dispatchEvent(new Event('spotplus-ready'));
-/* ---------------- Live counters ---------------- */
-startAccess({toast:(msg)=>toast(msg),onChange:()=>{if(location.hash.startsWith('#/settings'))route({keepScroll:true});}});
+/* ---------------- Live counters & organic growth ---------------- */
+function supportShareContext(){
+  const playsMap=store.getPlays();
+  const totalPlays=Object.values(playsMap).reduce((n,v)=>n+(Number(v?.n)||0),0);
+  const topTracks=[...store.getRecent().filter(x=>x&&x.title&&(x.cover||x.coverXl)),...store.getLikes()].slice(0,8);
+  const cur=player.current();
+  const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#1ed760';
+  return {topTracks,totalPlays,topTrack:cur||topTracks[0]||null,topArtist:(cur||topTracks[0])?.artist||'',accent};
+}
+document.addEventListener('click',e=>{const link=e.target.closest?.('[data-support-link]');if(link){recordSupportAction(link.dataset.supportLink);if(location.hash.startsWith('#/settings')||location.hash.startsWith('#/profile'))route({keepScroll:true});}});
+startAccess({
+  toast:(msg)=>toast(msg),
+  onChange:()=>{if(location.hash.startsWith('#/settings')||location.hash.startsWith('#/profile'))route({keepScroll:true});},
+  qr:landingQR,
+  getContext:supportShareContext,
+  onRate:()=>askRating(),
+});
 live.countInstall({standalone:isStandalone()});
 window.addEventListener('appinstalled',()=>live.countInstall({standalone:true}));
 const beat=()=>live.heartbeat(player.isPlaying());
@@ -3249,20 +3392,34 @@ function openSnake(){
   snake.open({songs,accent:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#1ed760',onPlay:list=>{if(player.playList(list,0,{intent:'insta-play'})===false)return;toast(`Playing the ${list.length} songs you ate`);}});
 }
 async function askRating(current=rating.myRating()){
-  const answer=await rating.openDialog({current});
-  if(typeof answer==='number'){const r=await rating.submit(answer);showRating(r);$$('[data-act="rate"]').forEach(b=>{b.textContent=`You rated ${'★'.repeat(answer)} · Change`;});}
+  let submitted=false;
+  const saveStars=async(stars)=>{if(submitted)return;submitted=true;const r=await rating.submit(stars);showRating(r);$$('[data-act="rate"]').forEach(b=>{b.textContent=`You rated ${'★'.repeat(stars)} · Change`;});};
+  const answer=await rating.openDialog({current,onRate:saveStars,onShare:()=>openAccessPrompt()});
+  if(typeof answer==='number')await saveStars(answer);
   else rating.noteAsked(answer);
 }
 // Ask now and then, at a natural moment: a new song has just started, nothing else is open, and only after
-// Spot+ has been used for a few days (see rating.shouldAsk). At most once per visit.
+// Spot+ has been used for a few days (see rating.shouldAsk & support-prompts.js). At most once per visit.
 rating.noteUse();
-let ratingAsked=false,ratingTrack='';
+noteSupportVisit();
+let ratingAsked=false,supportAsked=false,ratingTrack='';
 player.on('state',()=>{
   const t=player.current();if(!t||t.id===ratingTrack||!player.isPlaying())return;ratingTrack=t.id;
   const plays=Object.values(store.getPlays()).reduce((n,v)=>n+(Number(v?.n)||0),0);
-  if(!rating.shouldAsk({plays,shownThisVisit:ratingAsked}))return;
-  ratingAsked=true;
-  setTimeout(()=>{if(!sheet.hidden||npOpen||document.querySelector('dialog[open]')||!player.isPlaying()){ratingAsked=false;return;}rating.noteAsked('shown');askRating();},6000);
+  if(rating.shouldAsk({plays,shownThisVisit:ratingAsked})){
+    ratingAsked=true;
+    setTimeout(()=>{if(!sheet.hidden||npOpen||document.querySelector('dialog[open]')||!player.isPlaying()){ratingAsked=false;return;}rating.noteAsked('shown');askRating();},6000);
+    return;
+  }
+  const milestone=shouldPromptSupport({plays,shownThisVisit:supportAsked||ratingAsked});
+  if(milestone.show){
+    supportAsked=true;
+    setTimeout(()=>{
+      if(!sheet.hidden||npOpen||document.querySelector('dialog[open]')||!player.isPlaying()){supportAsked=false;return;}
+      noteSupportPrompt('shown',{milestone:milestone.milestone});
+      openAccessPrompt({milestone:milestone.milestone,headline:milestone.headline,body:milestone.body});
+    },7500);
+  }
 });
 async function refreshLive(){const data=await live.stats();if(!data)return;showRating(data.rating);$$('[data-live="listening"]').forEach(el=>{el.textContent=live.formatCount(data.listening);el.closest('[data-live-box]')?.removeAttribute('hidden');});$$('[data-live="installs"]').forEach(el=>{el.textContent=live.formatCount(data.installs);el.closest('[data-live-box]')?.removeAttribute('hidden');});}
 setInterval(()=>{if(!document.hidden&&$('[data-live]'))refreshLive();},120000);

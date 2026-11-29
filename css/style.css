@@ -40,8 +40,8 @@ section { margin: 26px 0; }
 
 /* ---------- player bar (mini player on phones) ---------- */
 .bar { position: fixed; z-index: 19; left: 8px; right: 8px; bottom: calc(var(--nav-h) + var(--sb) + 6px); height: var(--bar-h); display: flex; align-items: center; gap: 6px; padding: 0 8px; background: var(--bg3); border-radius: var(--radius); box-shadow: 0 8px 30px rgba(0,0,0,.45); overflow: hidden; }
-.bar-prog { position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: color-mix(in srgb,var(--text) 12%,transparent); border-radius: 2px; }
-#barProg { height: 100%; width: 0; background: var(--grad); border-radius: 2px; }
+.bar-prog { position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: color-mix(in srgb,var(--text) 12%,transparent); border-radius: 2px; overflow: hidden; }
+#barProg { height: 100%; width: 100%; transform-origin: left center; transform: scaleX(var(--p-scale, 0)); will-change: transform; background: var(--grad); border-radius: 2px; }
 .bar-track { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .bar-track img { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; }
 .bar-meta { min-width: 0; }
@@ -73,8 +73,8 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--b
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 textarea { resize: vertical; width: 100%; }
 
-input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; padding: 0; border: 0; height: 18px; width: 100%; cursor: pointer; --p: 0%; }
-input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--text) var(--p), color-mix(in srgb,var(--text) 18%,transparent) var(--p)); }
+input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; padding: 0; border: 0; height: 18px; width: 100%; cursor: pointer; --p: 0%; --buf: 0%; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--text) var(--p), color-mix(in srgb,var(--text) 34%,transparent) var(--p), color-mix(in srgb,var(--text) 34%,transparent) max(var(--p), var(--buf)), color-mix(in srgb,var(--text) 16%,transparent) max(var(--p), var(--buf))); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -4.5px; border-radius: 50%; background: var(--contrast); }
 input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: color-mix(in srgb,var(--text) 18%,transparent); }
 input[type=range]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--text); }

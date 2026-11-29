@@ -48,7 +48,7 @@ export async function youtubeMatch(request, {fetcher = fetch, cache, waitUntil =
     if (!response.ok) return reply({error:'Search unavailable'},503);
     const text = await response.text();
     if (text.length > 3_000_000) return reply({error:'Search unavailable'},502);
-    const items = parseSearch(JSON.parse(text), video ? 10 : 8);
+    const items = parseSearch(JSON.parse(text), video ? 10 : 12);
     const result = reply({items}, 200, items.length ? 7 * 86400 : 3600, items.length ? 7 * 86400 : 3600);
     if (cache) waitUntil(cache.put(key, result.clone()).catch(() => {}));
     return result;

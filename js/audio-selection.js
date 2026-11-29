@@ -1,64 +1,323 @@
-const clean = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const artist = value => clean(String(value || '').replace(/vevo$/i,'')).replace(/\b(official|topic)\b/g,'').replace(/\s+/g,' ').trim().replace(/^machine gun kelly$/,'mgk');
-const baseTitle = value => clean(String(value || '').replace(/\([^)]*\b(?:feat\.?|ft\.?|with)\b[^)]*\)/gi,'').replace(/\b(?:feat\.?|ft\.?)\s+.*$/i,''));
-// A different version of the song unless the requested title says so too. ("Remastered" is the same recording.)
-const editions = ['live','remix','acoustic','instrumental','sped up','slowed','nightcore','reverb','karaoke','cover','8d','demo','radio edit','extended','clean version','a cappella','acapella'];
-export function rankAudioMatches(items,track) {
-  const title=baseTitle(track.title),who=artist(track.artist),expected=Number(track.duration)||0;
-  if(!title||!who)return [];
-  // Songs with several artists ("Jala, Buba Corelli"): any one of them counts.
-  const crew=[who,...String(track.artist||'').split(/\s*(?:,|&|\band\b|\bfeat\.?|\bft\.?|\bwith\b|\s[x×]\s)\s*/i).map(artist).filter(a=>a&&a.length>1)];
-  return items.map(item=>{
-    const name=baseTitle(item.title),channel=artist(item.channel),duration=Number(item.duration)||0;
-    const exactArtist=crew.some(a=>channel===a||channel.replace(/ /g,'')===a.replace(/ /g,'')||channel.startsWith(a+' '));
-    const artistInTitle=crew.some(a=>(' '+name+' ').includes(' '+a+' ')) || (' '+name+' ').includes(' '+clean(track.artist)+' ');
-    const titleInName=(' '+name+' ').includes(' '+title+' ');
-    const conflicting=editions.some(word=>new RegExp('\\b'+word+'\\b').test(name)!==new RegExp('\\b'+word+'\\b').test(title));
-    const delta=expected&&duration?Math.abs(expected-duration):0;
-    const wrongLength=duration<20 || (expected&&delta>Math.max(25,expected*.14));
+// High-accuracy studio audio matcher & format selector.
+// Normalizes stylized artist names (Ke$ha, P!nk, A$AP, Ty Dolla $ign, MØ, H.E.R., etc.),
+// strictly rejects live performances and unauthorized edits unless explicitly requested,
+// and strongly prioritizes official studio / Topic audio over music videos or fan uploads.
+
+export function normalizeStylized(value) {
+  return String(value || '')
+    .replace(/\$/g, 's')
+    .replace(/(\p{L})!(\p{L})/gu, '$1i$2')
+    .replace(/(\p{L})@(\p{L})/gu, '$1a$2')
+    .replace(/[øØ]/g, 'o')
+    .replace(/[æÆ]/g, 'ae')
+    .replace(/[œŒ]/g, 'oe')
+    .replace(/[ß]/g, 'ss')
+    .replace(/[łŁ]/g, 'l')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/[’'`´]/g, "'");
+}
+
+const collapseInitials = value => String(value || '').replace(/\b(?:[a-z]\.){2,}[a-z]?\.?/gi, m => m.replace(/\./g, ''));
+
+export const clean = value =>
+  collapseInitials(normalizeStylized(value))
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+const ARTIST_ALIASES = Object.freeze({
+  'machine gun kelly': 'mgk',
+  'kanye west': 'ye',
+  'the weeknd': 'weeknd',
+  'twenty one pilots': '21 pilots',
+  'chvrches': 'churches',
+  'alvvays': 'always',
+  '2pac': 'tupac',
+  'the notorious b i g': 'notorious big',
+  'notorious b i g': 'notorious big',
+  'the notorious big': 'notorious big',
+  'p diddy': 'diddy',
+  'puff daddy': 'diddy',
+});
+
+export function normalizeArtist(value) {
+  let out = clean(String(value || '').replace(/(?:vevo|music|official|records)$/i, ''))
+    .replace(/\b(official|topic|vevo|music|records)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (ARTIST_ALIASES[out]) out = ARTIST_ALIASES[out];
+  return out;
+}
+
+const artist = normalizeArtist;
+
+export const baseTitle = value =>
+  clean(
+    String(value || '')
+      .replace(/\([^)]*\b(?:feat\.?|ft\.?|with)\b[^)]*\)/gi, '')
+      .replace(/\[[^\]]*\b(?:feat\.?|ft\.?|with)\b[^\]]*\]/gi, '')
+      .replace(/\b(?:feat\.?|ft\.?)\s+.*$/i, '')
+  );
+
+// Alternate versions / edits rejected unless the requested track title asks for that exact edition.
+const EDITIONS = [
+  'live', 'remix', 'edit', 're edit', 'reedit', 'radio edit', 'club edit', 'tiktok edit',
+  'fan edit', 'clean edit', 'short edit', 'tv edit', 'vip edit', 'audio edit', 'video edit',
+  'acoustic', 'stripped', 'unplugged', 'instrumental', 'karaoke', 'backing track', 'minus one',
+  'no vocals', 'vocals only', 'acapella', 'a cappella',
+  'sped up', 'speed up', 'slowed', 'slowed down', 'nightcore', 'daycore', 'reverb',
+  '8d', '16d', '3d audio', 'binaural', '432hz', '432 hz', '528hz', '528 hz',
+  'pitched', 'pitch shifted', 'chipmunk', 'vaporwave', 'lofi', 'lo fi',
+  'cover', 'tribute', 'parody', 'kidz bop', 'piano version', 'guitar version', 'violin version',
+  'drum cover', 'orchestral', 'symphonic', 'music box', 'lullaby',
+  'demo', 'extended', 'extended mix', 'club mix', 'dub mix', 'dance mix', 'vip mix', 'dj mix',
+  'clean', 'clean version', 'censored', 'edited', 'radio version',
+  'alternate', 'rework', 'reimagined', 'flip', 'bootleg',
+];
+
+const EDITION_REGEXES = EDITIONS.map(word => ({
+  word,
+  re: new RegExp(`\\b${word.replace(/\s+/g, '\\s+')}\\b`),
+}));
+
+// Live performance indicators in video title (rejected unless track title itself says live/unplugged/concert/session).
+const LIVE_TITLE_RE = /\b(?:live|concert|tour|festival|unplugged|tiny desk|colors show|a colors show|live lounge|bbc radio 1|vevo dscvr|vevo ctrl|vevo lift|vevo live|vevo presents|npr music|kexp|audiotree|mahogany|siriusxm|snl|saturday night live|tonight show|jimmy fallon|jimmy kimmel|late show|stephen colbert|late night|james corden|good morning america|gma|grammys?|vmas?|amas?|billboard music awards|halftime|super bowl|coachella|glastonbury|lollapalooza|rolling loud|iheartradio|jingle ball|capital fm|mtv push|mtv unplugged|performance|performing|performs|on stage|fancam|fan cam|encore|in studio|live session|acoustic session|piano session|stripped session|sessions?|open mic)\b/;
+
+// Live performance channels (even if the video title omits the word "live").
+const LIVE_CHANNEL_RE = /\b(?:npr music|colors|a colors show|bbc radio 1|kexp|audiotree|mahogany|vevo live|vevo dscvr|vevo ctrl|the tonight show|jimmy kimmel|the late show|late night with|saturday night live|good morning america|siriusxm|capital fm|genius open mic)\b/;
+
+// Non-song / edit / junk title patterns (always rejected unless explicitly in track title).
+const UNWANTED_TITLE_RE = /\b(?:mashup|mash up|medley|megamix|bootleg|blend|versus|vs|reaction|tutorial|lesson|chords|tabs|synthesia|midi|bass boosted|bass boost|earrape|ear rape|muffled|underwater|from another room|in a bathroom|rain sounds|car bass|tiktok version|tiktok audio|fan made|fanmade|unofficial|amv|gmv|mmv|snippet|teaser|trailer|review|interview|behind the scenes|making of|breakdown|explained|1 hour|10 hours|full album|looped|loop)\b/;
+
+// Benign studio release tags stripped when checking single-word title ambiguity.
+const BENIGN_PARENS_RE = /[([【][^)\]】]*(?:\b(?:official\s+audio|official\s+music\s+video|official\s+video|official\s+lyric\s+video|official\s+visuali[sz]er|lyric\s+video|lyrics?|visuali[sz]er|audio|explicit|album\s+version|original\s+version|studio\s+version|single\s+version|remaster(?:ed)?|hd|hq|4k|single|official|high\s+quality|full\s+song|music\s+video|on\s+screen|with\s+lyrics|from\s+the\s+motion\s+picture|from\s+rainbow|subtitulada|traducida)\b|\b(?:19|20)\d{2}\b)[^)\]】]*[)\]】]/gi;
+
+const BENIGN_TRAILING_RE = /\b(?:official\s+audio|official\s+music\s+video|official\s+video|official\s+lyric\s+video|official\s+visuali[sz]er|lyric\s+video|lyrics?\s+on\s+screen|with\s+lyrics|lyrics?|visuali[sz]er|audio|explicit|album\s+version|original\s+version|studio\s+version|single\s+version|remaster(?:ed)?|hd|hq|4k|single|official|music\s+video|subtitulada(?:\s+al\s+espanol)?|traducida(?:\s+al\s+espanol)?)\b/g;
+
+function stripBenignTags(raw, wantedTitle) {
+  const withoutPipe = String(raw || '').split(/\s*[|•]\s*/)[0];
+  const withoutParens = withoutPipe.replace(BENIGN_PARENS_RE, ' ');
+  let cleaned = baseTitle(withoutParens);
+  if (cleaned === wantedTitle) return cleaned;
+  // Only strip trailing benign words that are NOT part of the requested song title itself.
+  const stripped = cleaned.replace(BENIGN_TRAILING_RE, m => (
+    new RegExp(`\\b${m.trim().replace(/\s+/g, '\\s+')}\\b`).test(wantedTitle) ? m : ' '
+  )).replace(/\s+/g, ' ').trim();
+  return stripped || cleaned;
+}
+
+/** True when a candidate represents a live performance or edit that was NOT requested by `track`. */
+export function isLiveOrEdit(item, track) {
+  const trackText = clean(`${track?.title || ''} ${track?.album || ''}`);
+  const itemTitle = clean(item?.title || '');
+  const itemChannel = clean(item?.channel || item?.author || '');
+  const rawTitle = String(item?.title || '');
+
+  // 1. Live performance detection (title, venue stamp, or live-session channel).
+  const trackWantsLive = /\b(?:live|unplugged|concert|tiny desk|session|sessions|acoustic)\b/.test(trackText);
+  if (!trackWantsLive) {
+    if (LIVE_TITLE_RE.test(itemTitle)) return true;
+    if (LIVE_CHANNEL_RE.test(itemChannel)) return true;
+    if (/\b(?:live\s+at|live\s+from|live\s+in|live\s+on|live\s+4k|live\s+hd)\b/i.test(rawTitle)) return true;
+    if (/@\s*[A-Za-z]{3,}/.test(rawTitle) && !/@/.test(String(track?.title || ''))) return true;
+  }
+
+  // 2. Conflicting editions / edits (check full title including parentheticals).
+  const fullTitleClean = clean(track?.title || '');
+  for (const { re } of EDITION_REGEXES) {
+    if (re.test(itemTitle) && !re.test(fullTitleClean)) return true;
+  }
+  if (UNWANTED_TITLE_RE.test(itemTitle) && !UNWANTED_TITLE_RE.test(trackText)) return true;
+
+  return false;
+}
+
+/**
+ * Clean, high-hit-rate search queries for a track (primary + fallback).
+ * Normalizes stylized artist names (Ke$ha -> Kesha, P!nk -> Pink, Ty Dolla $ign -> Ty Dolla Sign)
+ * and strips noisy Deezer parentheticals on fallback so every searched song resolves reliably.
+ */
+export function buildMatchQueries(track) {
+  const rawArtist = String(track?.artist || '').trim();
+  const rawTitle = String(track?.title || '').trim();
+  const shortTitle = String(track?.searchTitle || '').trim();
+  const normArtist = normalizeStylized(rawArtist)
+    .replace(/\s*(?:,|&|\bfeat\.?|\bft\.?)\s*.*$/i, '')
+    .trim() || normalizeStylized(rawArtist).trim();
+  const cleanTitle = (shortTitle || rawTitle)
+    .replace(/\([^)]*\b(?:feat\.?|ft\.?|with|remaster(?:ed)?|deluxe|explicit|bonus|from\s+the)\b[^)]*\)/gi, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\s+-\s+(?:\d{4}\s+)?remaster(?:ed)?.*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim() || rawTitle;
+
+  const primary = `${normArtist} ${cleanTitle}`.replace(/\s+/g, ' ').trim();
+  const fallbackRaw = `${rawArtist} ${rawTitle}`.replace(/\s+/g, ' ').trim();
+  const fallbackOfficial = `${normArtist} ${cleanTitle} official audio`.replace(/\s+/g, ' ').trim();
+  const out = [];
+  const add = q => {
+    const k = q.toLowerCase();
+    if (q.length >= 2 && !out.some(x => x.toLowerCase() === k)) out.push(q);
+  };
+  add(primary);
+  if (fallbackOfficial.toLowerCase() !== primary.toLowerCase()) add(fallbackOfficial);
+  if (fallbackRaw.toLowerCase() !== primary.toLowerCase()) add(fallbackRaw);
+  return out;
+}
+
+export function rankAudioMatches(items, track) {
+  const title = baseTitle(track?.title);
+  const shortTitle = track?.searchTitle ? baseTitle(track.searchTitle) : '';
+  const wantedTitles = [...new Set([title, shortTitle].filter(Boolean))];
+  const who = artist(track?.artist);
+  const expected = Number(track?.duration) || 0;
+  if (!title || !who) return [];
+
+  // Songs with several artists ("Jala, Buba Corelli", "Kesha, Dolly Parton"): any primary artist counts.
+  const crew = [...new Set([
+    who,
+    clean(track?.artist),
+    ...String(track?.artist || '')
+      .split(/\s*(?:,|&|\band\b|\bfeat\.?|\bft\.?|\bwith\b|\s[x×]\s)\s*/i)
+      .map(artist)
+      .filter(a => a && a.length > 1),
+  ].filter(Boolean))];
+  const crewCompact = crew.map(a => a.replace(/ /g, ''));
+
+  return (items || []).map(item => {
+    const rawTitle = String(item?.title || '');
+    const rawChannel = String(item?.channel || item?.author || '');
+    const name = baseTitle(rawTitle);
+    const fullNameClean = clean(rawTitle);
+    const channel = artist(rawChannel);
+    const channelCompact = channel.replace(/ /g, '');
+    const duration = Number(item?.duration) || 0;
+
+    const exactArtist = crew.some((a, i) =>
+      channel === a ||
+      channelCompact === crewCompact[i] ||
+      channel.startsWith(a + ' ') ||
+      channelCompact.startsWith(crewCompact[i] + 'music') ||
+      channelCompact.startsWith(crewCompact[i] + 'vevo')
+    );
+    const artistInTitle = crew.some(a => (' ' + name + ' ').includes(' ' + a + ' ')) ||
+      (' ' + fullNameClean + ' ').includes(' ' + clean(track?.artist) + ' ');
+    const matchedTitle = wantedTitles.find(wt => (' ' + name + ' ').includes(' ' + wt + ' ')) || '';
+    const titleInName = !!matchedTitle;
+
+    const liveOrEdit = isLiveOrEdit(item, track);
+    const conflicting = EDITION_REGEXES.some(({ re }) => re.test(fullNameClean) !== re.test(clean(track?.title)));
+
+    const delta = expected && duration ? Math.abs(expected - duration) : 0;
+    const wrongLength = duration < 20 || (expected && delta > Math.max(25, expected * 0.14));
+
     // Mashups, medleys and "song x song" blends contain the title and artist but are a different recording.
-    const songPart=String(item.title||'').toLowerCase().split(/\s[-–—]\s/).slice(1).join(' - ')||String(item.title||'').toLowerCase();
-    const blend=/\b(mashup|mash up|medley|megamix|bootleg|blend|vs|versus)\b/.test(name)||(/\s(x|×)\s/.test(` ${songPart.split(String(track.artist||'').toLowerCase()).join(' ')} `)&&!/\s(x|×)\s/.test(` ${String(track.title||'').toLowerCase()} `)&&!crew.some(a=>songPart.includes(a)));
-    const unwanted=blend||/\b(reaction|tutorial|bass boosted|tiktok version|1 hour|10 hours|full album)\b/.test(name);
-    // The song part of "Artist(s) - Song" titles; otherwise the whole title.
-    const afterDash=String(item.title||'').split(/\s[-–—]\s/).slice(1).join(' ');
-    let core=(afterDash?baseTitle(afterDash):name).split(/\b(?:official audio|official music video|official video|lyrics?|visuali[sz]er)\b/)[0].trim();
-    for(const prefix of [clean(track.artist),who])if(core.startsWith(prefix+' '))core=core.slice(prefix.length+1);
-    const ambiguous=title.split(' ').length===1&&core!==title;
-    const valid=titleInName&&(exactArtist||artistInTitle)&&!conflicting&&!wrongLength&&!unwanted&&!ambiguous;
-    // Why this upload was picked or passed over: shown in Playback details.
-    const why=valid?[exactArtist?'artist’s own channel':'artist in title',/\btopic\b/i.test(item.channel||'')?'official Topic channel':'',/official audio/i.test(item.title||'')?'official audio':'',delta?`${Math.round(delta)} s length difference`:'same length'].filter(Boolean).join(', ')
-      :[!titleInName?'title differs':'',!(exactArtist||artistInTitle)?'different artist':'',conflicting?'different version':'',wrongLength?'wrong length':'',unwanted?'not the song (mashup, reaction…)':'',ambiguous?'ambiguous title':''].filter(Boolean).join(', ');
-    return {...item,why,score:valid?100+(exactArtist?30:0)+(/\btopic\b/i.test(item.channel||'')?15:0)+(/official audio/i.test(item.title||'')?12:0)+(item.verified?5:0)-delta:0};
-  }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score);
+    const songPart = rawTitle.toLowerCase().split(/\s[-–—]\s/).slice(1).join(' - ') || rawTitle.toLowerCase();
+    const blend = /\b(mashup|mash up|medley|megamix|bootleg|blend|vs|versus)\b/.test(fullNameClean) ||
+      (/\s(x|×)\s/.test(` ${songPart.split(String(track?.artist || '').toLowerCase()).join(' ')} `) &&
+        !/\s(x|×)\s/.test(` ${String(track?.title || '').toLowerCase()} `) &&
+        !crew.some(a => songPart.includes(a)));
+    const unwanted = liveOrEdit || blend || (UNWANTED_TITLE_RE.test(fullNameClean) && !UNWANTED_TITLE_RE.test(clean(track?.title)));
+
+    // Single-word title disambiguation ("Boots" must not match "Boots & Boys",
+    // but "Kesha - Boots (Audio)" and "Kesha - Rainbow - Audio" DO match).
+    const afterDash = rawTitle.split(/\s[-–—]\s/).slice(1).join(' ');
+    let core = stripBenignTags(afterDash || rawTitle, matchedTitle || title);
+    for (const prefix of [...crew, clean(track?.artist)]) {
+      if (prefix && core.startsWith(prefix + ' ')) core = core.slice(prefix.length + 1).trim();
+    }
+    const checkTitle = matchedTitle || title;
+    const ambiguous = checkTitle.split(' ').length === 1 && core !== checkTitle;
+
+    const valid = titleInName && (exactArtist || artistInTitle) && !conflicting && !wrongLength && !unwanted && !ambiguous;
+
+    // Official studio audio signals vs music video / fan lyric signals.
+    const isTopic = /\btopic\b/i.test(rawChannel);
+    const isOfficialAudio = /\b(?:official\s+audio|audio)\b/i.test(rawTitle) && !/\b(?:music\s+video|official\s+video)\b/i.test(rawTitle);
+    const isMusicVideo = /\b(?:official\s+(?:music\s+)?video|music\s+video|from\s+.*\bfilm\b)\b/i.test(rawTitle);
+    const isFanLyrics = !exactArtist && /\b(?:lyrics?|lyric\s+video|subtitulada|traducida)\b/i.test(rawTitle);
+
+    const why = valid
+      ? [
+          exactArtist ? 'artist’s own channel' : 'artist in title',
+          isTopic ? 'official Topic channel' : '',
+          isOfficialAudio ? 'official audio' : '',
+          isMusicVideo ? 'music video' : '',
+          delta ? `${Math.round(delta)} s length difference` : 'same length',
+        ].filter(Boolean).join(', ')
+      : [
+          !titleInName ? 'title differs' : '',
+          !(exactArtist || artistInTitle) ? 'different artist' : '',
+          liveOrEdit || conflicting ? 'live performance or edit' : '',
+          wrongLength ? 'wrong length' : '',
+          blend ? 'not the song (mashup, reaction…)' : '',
+          ambiguous ? 'ambiguous title' : '',
+        ].filter(Boolean).join(', ');
+
+    let score = 0;
+    if (valid) {
+      score = 100
+        + (exactArtist ? 35 : 0)
+        + (isTopic ? 40 : 0)
+        + (isOfficialAudio ? 28 : 0)
+        + (item.verified ? 6 : 0)
+        + (delta <= 4 ? 16 : delta <= 10 ? 8 : 0)
+        - (isMusicVideo ? 24 : 0)
+        - (isFanLyrics ? 14 : 0)
+        - delta;
+      if (score < 1) score = 1;
+    }
+
+    return { ...item, why, score };
+  }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
 }
-export function chooseAudioFormat(formats,{quality='high',canPlay=()=>true}={}) {
-  const list=formats.filter(f=>/^audio\//.test(f.mime||'')&&/^https:\/\//.test(f.url||'')&&canPlay(f.mime+(f.codec&&!f.mime.includes('codecs=')?`; codecs="${f.codec}"`:'')));
-  const effective=f=>(Number(f.bitrate)||0)*(/opus/.test(f.mime+' '+f.codec)?1.15:1);
-  list.sort((a,b)=>effective(b)-effective(a));
-  return (quality==='low'?list.at(-1):list[0])||null;
+
+export function chooseAudioFormat(formats, { quality = 'high', canPlay = () => true } = {}) {
+  const list = formats.filter(f =>
+    /^audio\//.test(f.mime || '') &&
+    /^https:\/\//.test(f.url || '') &&
+    canPlay(f.mime + (f.codec && !f.mime.includes('codecs=') ? `; codecs="${f.codec}"` : ''))
+  );
+  const effective = f => (Number(f.bitrate) || 0) * (/opus/.test(f.mime + ' ' + f.codec) ? 1.15 : 1);
+  list.sort((a, b) => effective(b) - effective(a));
+  return (quality === 'low' ? list.at(-1) : list[0]) || null;
 }
+
 // A bounded race expands to additional servers only when earlier ones fail.
 // A low-bitrate result stays available as a last resort instead of winning first.
-export function raceAudioSources(sources,attempt,{signal,concurrency=4,quality='high',qualityWait=900}={}) {
-  return new Promise((resolve,reject)=>{
-    let cursor=0,active=0,finished=false,fallback=null,qualityTimer;
-    const cleanup=()=>{clearTimeout(qualityTimer);signal?.removeEventListener('abort',abort);};
-    const win=value=>{if(finished)return;finished=true;cleanup();resolve(value);};
-    const abort=()=>{if(finished)return;finished=true;cleanup();reject(new DOMException('Playback cancelled','AbortError'));};
-    const pump=()=>{
-      if(finished)return;
-      if(signal?.aborted){abort();return;}
-      while(active<concurrency&&cursor<sources.length){
-        const source=sources[cursor++];active++;
-        Promise.resolve().then(()=>attempt(source)).then(value=>{
-          if(finished||!value)return;
-          if(quality==='low'||value.bitrate>=96000||value.lossless)win(value);
-          else {if(!fallback||value.bitrate>fallback.bitrate)fallback=value;if(!qualityTimer)qualityTimer=setTimeout(()=>win(fallback),qualityWait);}
-        },()=>{}).finally(()=>{active--;if(finished)return;if(cursor===sources.length&&active===0){if(fallback)win(fallback);else{finished=true;cleanup();reject(new Error('No matching playable source'));}}else pump();});
+export function raceAudioSources(sources, attempt, { signal, concurrency = 4, quality = 'high', qualityWait = 900 } = {}) {
+  return new Promise((resolve, reject) => {
+    let cursor = 0, active = 0, finished = false, fallback = null, qualityTimer;
+    const cleanup = () => { clearTimeout(qualityTimer); signal?.removeEventListener('abort', abort); };
+    const win = value => { if (finished) return; finished = true; cleanup(); resolve(value); };
+    const abort = () => { if (finished) return; finished = true; cleanup(); reject(new DOMException('Playback cancelled', 'AbortError')); };
+    const pump = () => {
+      if (finished) return;
+      if (signal?.aborted) { abort(); return; }
+      while (active < concurrency && cursor < sources.length) {
+        const source = sources[cursor++]; active++;
+        Promise.resolve().then(() => attempt(source)).then(value => {
+          if (finished || !value) return;
+          if (quality === 'low' || value.bitrate >= 96000 || value.lossless) win(value);
+          else {
+            if (!fallback || value.bitrate > fallback.bitrate) fallback = value;
+            if (!qualityTimer) qualityTimer = setTimeout(() => win(fallback), qualityWait);
+          }
+        }, () => {}).finally(() => {
+          active--;
+          if (finished) return;
+          if (cursor === sources.length && active === 0) {
+            if (fallback) win(fallback);
+            else { finished = true; cleanup(); reject(new Error('No matching playable source')); }
+          } else pump();
+        });
       }
-      if(!sources.length){finished=true;cleanup();reject(new Error('No audio sources configured'));}
+      if (!sources.length) { finished = true; cleanup(); reject(new Error('No audio sources configured')); }
     };
-    signal?.addEventListener('abort',abort,{once:true});pump();
+    signal?.addEventListener('abort', abort, { once: true });
+    pump();
   });
 }

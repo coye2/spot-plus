@@ -28,8 +28,15 @@ import { featureFlags, isFeatureEnabled } from './feature-flags.js';
 import { scheduler } from './request-scheduler.js';
 import { allowPlaybackAction, allowRestricted, isFeatureRestricted } from './access.js';
 import { driveBridge } from './vehicle/drive-bridge.js';
+import {
+  configureAudioSession,
+  bufferedFraction,
+  SeekCoalescer,
+  GaplessScheduler,
+} from './playback-optimizer.js';
 
 export { connectivity, featureFlags, scheduler, driveBridge };
+let audioSessionInfo = configureAudioSession();
 
 export const AUDIO_CACHE = 'spotplus-audio-v1';
 export const RECOVERY_CHECKPOINT_KEY = 'spotplus.recoveryCheckpoint.v1';
@@ -236,11 +243,20 @@ export const duration = () => (isSpotifyOfficial() ? (spotifyPlayback.duration >
 export const position = () => (isSpotifyOfficial() ? spotifyPlayback.currentTime : yt.active ? yt.currentTime : (audio.currentTime || 0));
 export const isPaused = () => (isSpotifyOfficial() ? spotifyPlayback.paused : yt.active ? yt.paused : audio.paused);
 export const canSeek = () => !state.loading && !state.error && (isSpotifyOfficial() ? spotifyPlayback.active : yt.active ? yt.ready : isRealSrc());
+export const bufferedRatio = () => (isSpotifyOfficial() || yt.active || !isRealSrc()) ? 0 : bufferedFraction(audio, knownLength() || current()?.duration || 0);
+export const getAudioSessionInfo = () => ({
+  ...audioSessionInfo,
+  bufferHeadroomSec: isRealSrc() ? Math.round(bufferedAhead(audio) * 10) / 10 : 0,
+  bufferedRatio: bufferedRatio(),
+  gaplessArmed: gaplessScheduler.isArmed(),
+});
 export function pause() {
   userPaused = true;
   pendingPlay = false;
   continuity.intent = 'paused';
   continuity.pauseReason = 'user';
+  gaplessScheduler.cancel();
+  seekCoalescer.cancel();
   cancelActiveCrossfade();
   if (state.loading) {
     cancelLoad?.abort();
@@ -296,7 +312,9 @@ const continuity = {
   restoredFromCheckpoint: false,
 };
 let queueMutatedAt = 0;
-const nextBuffer = new NextAudioBuffer();
+const nextBuffer = new NextAudioBuffer(() => new Audio(), { onAttach: ensureAudioAttached });
+const gaplessScheduler = new GaplessScheduler();
+const seekCoalescer = new SeekCoalescer({ windowMs: 110 });
 const skipTracker = new SkipTracker();
 const activation = new ActivationTracker();
 let unlockedPrimary = audio;
@@ -680,11 +698,35 @@ function maybeMix() {
 }
 
 /** InstantPlay: when AutoMix is off or couldn't blend, hand off cleanly to a ready Player B right before 'ended'. */
-function maybeSeamless() {
+function armGapless() {
+  if (mixing || mixSeconds > 0 || effectsOn() || globalThis.document?.hidden || state.repeat === 'one' || state.index >= state.queue.length - 1 || !isRealSrc() || audio.paused || state.loading || isAirPlayActive()) {
+    gaplessScheduler.cancel();
+    return;
+  }
+  const nextTrack = state.queue[state.index + 1];
+  const key = nextTrack && api.streamKey(nextTrack);
+  if (!key || !nextBuffer.isReady(key, 2)) {
+    gaplessScheduler.cancel();
+    return;
+  }
+  gaplessScheduler.arm(key, {
+    currentTime: audio.currentTime || 0,
+    duration: mediaLength(),
+    playbackRate: audio.playbackRate || 1,
+  }, () => maybeSeamless(true));
+}
+
+function maybeSeamless(forced = false) {
   if (mixing || effectsOn() || globalThis.document?.hidden || state.repeat === 'one' || state.index >= state.queue.length - 1) return;
   const nextTrack = state.queue[state.index + 1];
   const key = nextTrack && api.streamKey(nextTrack);
-  if (!key || !nextBuffer.isReady(key, 2) || !seamlessHandoffWindow(audio, mediaLength())) return;
+  if (!key || !nextBuffer.isReady(key, 2)) return;
+  const len = mediaLength();
+  const inWindow = forced
+    ? (!audio.paused && len > 1.5 && (len - (audio.currentTime || 0)) <= 0.55)
+    : seamlessHandoffWindow(audio, len);
+  if (!inWindow) return;
+  gaplessScheduler.cancel();
   mixing = true;
   telemetry.recordTrackCompleted();
   onFinish(current());
@@ -907,24 +949,39 @@ export function unlockElement(element) {
   }).catch(() => {});
 }
 let connectionsWarmed = false;
+let unlockListenerBound = false;
+function bindUnlockListener() {
+  if (unlockListenerBound || typeof window === 'undefined') return;
+  unlockListenerBound = true;
+  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+}
+function unbindUnlockListener() {
+  if (!unlockListenerBound || typeof window === 'undefined') return;
+  unlockListenerBound = false;
+  window.removeEventListener('pointerdown', unlock, { capture: true });
+}
 function unlock() {
+  audioSessionInfo = configureAudioSession();
   if (!connectionsWarmed) {
     connectionsWarmed = true;
     api.warmConnections();
   }
   ensureAudioAttached(audio);
+  ensureAudioAttached(nextBuffer.spare);
   unlockElement(nextBuffer.spare);
   if (!plainSpare) {
     plainSpare = configureAudioElement(new Audio());
     plainSpare.preload = 'auto';
+    ensureAudioAttached(plainSpare);
     bindAudio(plainSpare);
     unlockElement(plainSpare);
   } else {
+    ensureAudioAttached(plainSpare);
     unlockElement(plainSpare);
   }
   const sparesReady = activation.isUnlocked(nextBuffer.spare) && activation.isUnlocked(plainSpare);
   if (audio.src) {
-    if (sparesReady) window.removeEventListener?.('pointerdown', unlock, { capture: true });
+    if (sparesReady) unbindUnlockListener();
     return;
   }
   audio.src = SILENT;
@@ -933,11 +990,11 @@ function unlock() {
     unlockedPrimary = audio;
     if (audio.src === SILENT) audio.pause();
     if (activation.isUnlocked(nextBuffer.spare) && activation.isUnlocked(plainSpare)) {
-      window.removeEventListener?.('pointerdown', unlock, { capture: true });
+      unbindUnlockListener();
     }
   }).catch(() => {});
 }
-window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+bindUnlockListener();
 const isRealSrc = () => audio.src && !audio.src.startsWith('data:');
 // Leaving the app must never stop the music. (iPhone fires 'pagehide' when a home-screen app is only
 // switched away from, so pausing there cut songs off. A truly closed app is ended by iOS itself.)
@@ -1005,6 +1062,8 @@ export function handOffForBackground() {
   if (!isCaptured(audio) || audio.paused || !isRealSrc() || isEmbed() || !plainSpare) return false;
   const old = audio, plain = plainSpare;
   plainSpare = null;
+  // Re-arm the tap listener so the next user gesture creates & unlocks a fresh plainSpare for future switches.
+  bindUnlockListener();
   return handOffToPlainElement(old, plain);
 }
 
@@ -1023,6 +1082,7 @@ export function handOffForAirPlay() {
   const old = audio;
   const plain = plainSpare || configureAudioElement(new Audio());
   plainSpare = null;
+  bindUnlockListener();
   return handOffToPlainElement(old, plain);
 }
 connectivity.setOnWirelessActive(() => handOffForAirPlay());
@@ -1136,6 +1196,8 @@ async function load(opts = {}) {
   if (!opts.keepSkip) previewUpgradeTries = 0;
   if (!opts.keepSkip) state.playbackId = (state.playbackId || 0) + 1;
   clearStall();
+  gaplessScheduler.cancel();
+  seekCoalescer.cancel();
   clearTimeout(pauseClearTimer);
   telemetry.noteListeningStop();
   yt.stop();
@@ -1698,6 +1760,7 @@ function skipNonMusic() {
 // A song reached its end (or a SponsorBlock outro that runs to the end was skipped).
 function songFinished() {
   clearStall();
+  gaplessScheduler.cancel();
   telemetry.noteListeningStop();
   if (userPaused) {
     setPhase(STATES.IDLE);
@@ -1777,6 +1840,7 @@ function bindAudio(media) {
     positionState();
     emit('state');
     prefetch();
+    armGapless();
   });
   listen('play', () => {
     clearTimeout(pauseClearTimer);
@@ -1790,6 +1854,7 @@ function bindAudio(media) {
   });
   listen('pause', () => {
     clearStall();
+    gaplessScheduler.cancel();
     syncPlaybackState(false);
     telemetry.noteListeningStop();
     // Classify pause cause cleanly: user action vs visibility glitch vs OS interruption vs loading/ended.
@@ -1865,6 +1930,10 @@ function bindAudio(media) {
       setPhase(audio.paused ? (current() ? STATES.PAUSED : STATES.IDLE) : STATES.PLAYING);
       emit('state');
     }
+    armGapless();
+  });
+  listen('ratechange', () => {
+    armGapless();
   });
   listen('progress', () => {
     // Track buffer throughput quietly — emitting full UI state on every HTTP chunk caused main-thread stutter.
@@ -1880,6 +1949,7 @@ function bindAudio(media) {
     if (now - lastPos > 1000) { lastPos = now; positionState(); }
     if (now - lastSave > 10000) { lastSave = now; save(); }
     maybeMix();
+    armGapless();
     maybeSeamless();
   });
   listen('ended', songFinished);
@@ -2075,15 +2145,26 @@ export function seek(sec, opts = {}) {
   }
   if (!isRealSrc()) return;
   const info = inspectSeek(audio, sec, duration());
-  telemetry.beginSeek(info.targetSec);
-  if (isFeatureEnabled('sPlusStateMachine') && !info.inBuffer) {
-    setPhase(STATES.SEEKING);
-    emit('state');
+  const commitSeek = (target) => {
+    if (!isRealSrc()) return;
+    const check = inspectSeek(audio, target, duration());
+    telemetry.beginSeek(check.targetSec);
+    if (isFeatureEnabled('sPlusStateMachine') && !check.inBuffer) {
+      setPhase(STATES.SEEKING);
+      emit('state');
+    }
+    audio.currentTime = check.targetSec;
+    if (check.inBuffer) telemetry.endSeek();
+    armGapless();
+    emit('time');
+    positionState(check.targetSec);
+  };
+  if (opts.coalesce === true && !info.inBuffer) {
+    seekCoalescer.schedule(info.targetSec, commitSeek);
+    return;
   }
-  audio.currentTime = info.targetSec;
-  if (info.inBuffer) telemetry.endSeek();
-  emit('time');
-  positionState(info.targetSec);
+  seekCoalescer.cancel();
+  commitSeek(info.targetSec);
 }
 export function setVolume(v) {
   volumeLevel = Math.max(0, Math.min(1, v));

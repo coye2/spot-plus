@@ -8,10 +8,12 @@ function configureMedia(media) {
 }
 
 export class NextAudioBuffer {
-  constructor(createAudio = () => new Audio()) {
+  constructor(createAudio = () => new Audio(), { onAttach = null } = {}) {
+    this._onAttach = typeof onAttach === 'function' ? onAttach : null;
     this.spare = createAudio();
     this.spare.preload = 'none';
     configureMedia(this.spare);
+    this._onAttach?.(this.spare);
     this.entry = null;
   }
   clear() {
@@ -39,6 +41,7 @@ export class NextAudioBuffer {
     this.clear();
     this.entry = { key, source, created: Date.now(), media: this.spare };
     configureMedia(this.spare);
+    this._onAttach?.(this.spare);
     if (cors) this.spare.crossOrigin = 'anonymous';
     else this.spare.removeAttribute?.('crossorigin');
     this.spare.preload = 'auto';
@@ -48,6 +51,7 @@ export class NextAudioBuffer {
   recycle(media) {
     this.spare = media;
     configureMedia(this.spare);
+    this._onAttach?.(this.spare);
     this.clear();
   }
 }

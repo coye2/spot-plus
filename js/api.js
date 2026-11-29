@@ -5,7 +5,7 @@
 // Requests go from the listener's browser to public providers; availability and CORS vary.
 import { getSettings, getVideoCache, setVideoCache } from './store.js';
 import {loopQuality, networkTimeoutMs, prefersAac} from './playback-policy.js';
-import {rankAudioMatches,chooseAudioFormat,raceAudioSources} from './audio-selection.js';
+import {rankAudioMatches,chooseAudioFormat,raceAudioSources,buildMatchQueries,isLiveOrEdit,normalizeStylized} from './audio-selection.js';
 import {corsOK, knownCors} from './cors-probe.js';
 import { router, validateSourceCandidate, isVerifiedEquivalent } from './source-router.js';
 import { memoryEngine } from './memory-engine.js';
@@ -15,6 +15,7 @@ import { parseEnhancedLRC } from './lyrics-engine.js';
 import { telemetry } from './playback-telemetry.js';
 import { isFeatureEnabled } from './feature-flags.js';
 import { scheduler } from './request-scheduler.js';
+import { selectPreconnectOrigins } from './playback-optimizer.js';
 
 scheduler.onShed = () => telemetry.recordShedRequest();
 
@@ -608,7 +609,8 @@ function probeRegions(trackId, regions, path, signal) {
         .then((r) => {
           noteWorkerLimit(r.status, performance.now() - started);
           if (r.status !== 206 && r.status !== 200) throw new Error('refused');
-          relayWarm.set(trackId, {region, until: Date.now() + WARM_MS});
+          const hdrDur = Number(r.headers?.get?.('X-Spotplus-Duration') || 0);
+          relayWarm.set(trackId, {region, until: Date.now() + WARM_MS, duration: Number.isFinite(hdrDur) && hdrDur > 0 ? hdrDur : 0});
           noteRelayRegion(region, true);
           resolve(region);
           for (const fn of relayReadyListeners) { try { fn(trackId, region); } catch { /* listener */ } }
@@ -629,10 +631,15 @@ export async function warmRelaySource(track, source, {regions = 1, signal} = {})
   const ready = warmRegion(track.id);
   const region = ready || await (relayWarming.get(track.id) || probeRegions(track.id, regionsFor(track.id).slice(0, regions),
     source.url.slice(source.url.indexOf('/yta')), signal));
-  if (region && region !== source.relayRegion) {
-    source.url = region + source.url.slice(source.url.indexOf('/yta'));
-    source.relayRegion = region;
+  if (region) {
+    if (region !== source.relayRegion) {
+      source.url = region + source.url.slice(source.url.indexOf('/yta'));
+      source.relayRegion = region;
+    }
     source.warm = true;
+    const w = relayWarm.get(track.id);
+    if (w?.duration > 0 && !(source.duration > 0)) source.duration = w.duration;
+    remember(streamKey(track, getSettings(), source.videoId || getVideoCache(track.id)?.id || ''), source);
   }
   return source;
 }
@@ -720,25 +727,13 @@ export function embedWait(t, now = Date.now()) {
 const matchMemo = new Map(); // normalized query -> { items, expires }
 const matchInFlight = new Map(); // normalized query -> Promise<items>
 const MATCH_MEMO_TTL = 10 * 60e3;
-async function bridgeMatches(t, signal) {
-  if (matchDown > Date.now()) throw new Error('Match lookup paused');
-  signal?.throwIfAborted?.();
-  const q = query(t);
+async function fetchBridgeItems(q, signal) {
   const key = q.toLowerCase();
-  const negKey = 'match:' + key;
-  if (isFeatureEnabled('sPlusNetworkTimeouts') && scheduler.negativeCache.has(negKey)) {
-    telemetry.recordNegativeCacheHit();
-    throw new Error('No match');
-  }
   const cached = matchMemo.get(key);
   if (cached && cached.expires > Date.now()) {
-    const matches = best(cached.items, t);
-    if (matches.length) {
-      telemetry.recordCoalescedRequest();
-      return matches;
-    }
+    telemetry.recordCoalescedRequest();
+    return cached.items;
   }
-  // Single-flight request coalescing: concurrent lookups for the same song share one /match request.
   let sharedJob = matchInFlight.get(key);
   if (sharedJob) {
     telemetry.recordCoalescedRequest();
@@ -755,12 +750,10 @@ async function bridgeMatches(t, signal) {
         noteWorkerLimit(r.status, performance.now() - started);
         if (r.status === 404) matchDown = Date.now() + 3600e3;
         if (!r.ok) throw new Error('Match lookup unavailable');
-        const items = ((await r.json()).items || []).slice(0, 8);
+        const items = ((await r.json()).items || []).slice(0, 12);
         if (items.length) {
           matchMemo.set(key, { items, expires: Date.now() + MATCH_MEMO_TTL });
           if (matchMemo.size > 200) matchMemo.delete(matchMemo.keys().next().value);
-        } else if (isFeatureEnabled('sPlusNetworkTimeouts')) {
-          scheduler.negativeCache.set(negKey, 60_000);
         }
         return items;
       } finally {
@@ -771,9 +764,55 @@ async function bridgeMatches(t, signal) {
     matchInFlight.set(key, sharedJob);
     sharedJob.catch(() => {});
   }
-  const items = await abortable(sharedJob, signal);
-  const matches = best(items, t);
-  if (!matches.length) throw new Error('No match');
+  return abortable(sharedJob, signal);
+}
+async function bridgeMatches(t, signal) {
+  if (matchDown > Date.now()) throw new Error('Match lookup paused');
+  signal?.throwIfAborted?.();
+  const queries = buildMatchQueries(t);
+  const primaryQ = queries[0] || query(t);
+  const negKey = 'match:' + primaryQ.toLowerCase();
+  if (isFeatureEnabled('sPlusNetworkTimeouts') && scheduler.negativeCache.has(negKey)) {
+    telemetry.recordNegativeCacheHit();
+    throw new Error('No match');
+  }
+  const seen = new Set();
+  const pool = [];
+  const merge = (items) => {
+    for (const item of items || []) {
+      if (item?.id && !seen.has(item.id)) { seen.add(item.id); pool.push(item); }
+    }
+  };
+  let lastErr = null;
+  try {
+    merge(await fetchBridgeItems(primaryQ, signal));
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    lastErr = e;
+  }
+  let matches = best(pool, t);
+  // If primary lookup missed or only yielded non-official/weak hits, run one clean fallback query
+  // (e.g., stripped featured credits / "official audio") before giving up.
+  const hasStrongStudio = matches.some((m) => m.score >= 135);
+  if ((!matches.length || !hasStrongStudio) && queries.length > 1) {
+    for (const fallbackQ of queries.slice(1, 2)) {
+      if (signal?.aborted) break;
+      try {
+        merge(await fetchBridgeItems(fallbackQ, signal));
+        matches = best(pool, t);
+        if (matches.length) break;
+      } catch (e) {
+        if (signal?.aborted) throw e;
+        lastErr = e;
+      }
+    }
+  }
+  if (!matches.length) {
+    if (!pool.length && !lastErr && isFeatureEnabled('sPlusNetworkTimeouts')) {
+      scheduler.negativeCache.set(negKey, 45_000);
+    }
+    throw lastErr || new Error('No match');
+  }
   return matches;
 }
 // The worker's /stream hands out YouTube links tied to Cloudflare's address, which phones cannot play. Off.
@@ -890,7 +929,7 @@ function orderedInstances(kind, inst, set) {
 }
 
 const best = rankAudioMatches;
-const query = (t) => `${t.artist} ${t.title}`.trim();
+const query = (t) => buildMatchQueries(t)[0] || `${t.artist} ${t.title}`.trim();
 
 async function pipedSearch(base, t, signal, ms = 2800) {
   for (const filter of ['music_songs', 'videos']) {
@@ -1027,6 +1066,8 @@ export function prefetchBackup(track) {
   monoSearch(monoSearchURL(MONO_BASE, track)).catch(() => {});
 }
 async function monochromeStream(base, track, signal, ms = 2200) {
+  // Ensure worker health has reported whether /mono proxy is active so the first song does not hit CORS directly.
+  if (!scKnown) await checkSoundcloud().catch(() => {});
   // Monochrome's own search can't be read by browsers (no CORS header); the Spot+ server relays it.
   const searched = monoSearch(monoSearchURL(base, track));
   const data = await Promise.race([searched, new Promise((_, no) => {
@@ -1037,7 +1078,7 @@ async function monochromeStream(base, track, signal, ms = 2200) {
   const wantInstrumental = /\binstrumental\b/i.test(`${track.title} ${track.artist}`);
   const items = rows.filter((row) => row && row.playable !== false && row.id && (wantInstrumental || !/\binstrumental\b/i.test(row.title || ''))).map((row) => ({
     id: String(row.id),
-    title: String(row.title || '').replace(/\s+-\s+.*\bremix\b.*/i, ''),
+    title: String(row.title || ''),
     channel: Array.isArray(row.artistNames) ? row.artistNames.filter(Boolean).join(', ') : '',
     duration: Math.round((Number(row.duration) || 0) / (Number(row.duration) > 10000 ? 1000 : 1)),
     verified: true,
@@ -1227,8 +1268,8 @@ export function rememberEmbed(t, id) {
   setVideoCache(t.id, { id, manual: !!old?.manual, matchVersion: 3, embedOk: true });
 }
 const NOT_THE_SONG = /\b(cover|karaoke|instrumental|8d|slowed|sped ?up|nightcore|reverb|bass ?boost|1 ?hour|loop|reaction|tutorial|lesson|piano version|guitar version)\b/i;
-const foldText = (v) => String(v || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-/** A wider net for YouTube's player: lyric videos, music videos, and live uploads of the same song. */
+const foldText = (v) => normalizeStylized(v).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** A wider net for fallback candidates: keeps official audio, lyric videos, and music videos of the exact studio track while strictly rejecting live performances and edits. */
 export function looseEmbedMatches(items, t) {
   const title = foldText(t.searchTitle || t.title), artistWords = foldText(t.artist).split(' ').filter((w) => w.length > 2);
   const own = `${t.title} ${t.album || ''}`;
@@ -1238,23 +1279,26 @@ export function looseEmbedMatches(items, t) {
     if (artistWords.length && !artistWords.some((w) => who.includes(w))) return false;
     if (NOT_THE_SONG.test(x.title) && !NOT_THE_SONG.test(own)) return false;
     if (/\bremix\b/i.test(x.title) && !/\bremix\b/i.test(own)) return false;
+    if (isLiveOrEdit(x, t)) return false;
     const d = Number(x.duration || x.lengthSeconds) || 0, want = Number(t.duration) || 0;
-    return !(d && want && (d < want * 0.8 || d > want * 1.6));
+    return !(d && want && (d < want * 0.8 || d > want * 1.45));
   });
 }
-/** More uploads to try after every candidate was blocked; empty when there are none left. */
+/** More studio uploads to try after every candidate was blocked; empty when there are none left. */
 export async function moreEmbedCandidates(t, tried = [], signal) {
   const skip = new Set([...tried, ...blockedSet()]);
-  // Lyric videos are uploaded by fan channels and are almost never blocked outside YouTube.
-  const lookups = [[query(t), ''], [query(t), '&type=video'], [query(t) + ' lyrics', '']].map(async ([q, extra]) => {
+  const q = query(t);
+  const lookups = [[q, ''], [q + ' official audio', ''], [q + ' topic', '']].map(async ([searchQ, extra]) => {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 3500);
     try {
-      const r = await fetch(MATCH_ENDPOINT + '?q=' + encodeURIComponent(q) + extra, {signal: signal ? AbortSignal.any([signal, ctl.signal]) : ctl.signal, credentials: 'omit'});
+      const r = await fetch(MATCH_ENDPOINT + '?q=' + encodeURIComponent(searchQ) + extra, {signal: signal ? AbortSignal.any([signal, ctl.signal]) : ctl.signal, credentials: 'omit'});
       return r.ok ? ((await r.json()).items || []) : [];
     } catch { return []; } finally { clearTimeout(timer); }
   });
   const all = (await Promise.all(lookups)).flat();
-  return uniq(looseEmbedMatches(all, t).map((x) => x.id)).filter((id) => !skip.has(id)).slice(0, 8);
+  const strict = best(all, t);
+  const picked = strict.length ? strict : looseEmbedMatches(all, t);
+  return uniq(picked.map((x) => x.id)).filter((id) => !skip.has(id)).slice(0, 8);
 }
 
 function youtubeEmbedStream(matches, t) {
@@ -1315,8 +1359,12 @@ async function resolveUncached(t, { skip = [], signal, cors = false, allowEmbed 
     throw new Error('Could not find a playable YouTube recording for this track.');
   }
 
-  // A user-selected YouTube Relay requires no public mirror registry.
-  const inst = ['ytrelay', 'soundcloud'].includes(set.source) ? {} : await instances();
+  // Skip unused Piped/Invidious mirror registry fetches when active sources don't need them.
+  const plannedKinds = kinds(set.source);
+  const needsPublicRegistry = plannedKinds.some((k) => k === 'piped' || k === 'invidious' || k === 'hifi');
+  const inst = needsPublicRegistry
+    ? await instances()
+    : { piped: PIPED_FALLBACK, invidious: INV_FALLBACK, jiosaavn: JIOSAAVN_FALLBACK, hifi: HIFI_FALLBACK };
   // Fast path: Invidious servers have a fixed audio address for every recording. With the recording
   // known (saved, or from the shared lookup) and a server that worked for you recently, start playing
   // right away instead of asking a server for the audio links first. Failures fall back to the full search.
@@ -1630,6 +1678,7 @@ function preconnect(url) {
 export function warmConnections(){
   checkRelayRegions();
   preconnect(MATCH_ENDPOINT);
+  for (const origin of selectPreconnectOrigins(relayRegionsUp(), 2)) preconnect(origin);
   preconnect(MONO_BASE);
   preconnect('https://saavn.sumit.co');
   preconnect('https://aac.saavncdn.com');

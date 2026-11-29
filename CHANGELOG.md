@@ -2,6 +2,21 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.10 — Full unlimited playback restored, studio-only song matching & Support & Spread Spot+
+_2026-11-29_
+
+- Fixed Kesha’s Rainbow album and stylized artist lookups (Ke$ha, P!nk, A$AP, Ty Dolla $ign, Joey Bada$$, MØ, H.E.R.) plus single-word “(Audio)” uploads that previously failed to match.
+- Upgraded song pulling consistency with automatic clean fallback queries, expanded 12-candidate matching, first-song Monochrome proxy readiness, and strict filtering that blocks live performances, concert/session recordings, clean/radio edits, sped-up/slowed/reverb, and fan edits so every search lands on clean, high-quality studio audio.
+- Removed all daily playback limits — skips, Insta Play, Insta Choose, seeking, downloads, repeat, Canvas, and next-song preloading are 100% free and unlimited for everyone again.
+- Added Support & Spread Spot+ ways to help Spot+ grow organically: one-tap Share Spot+ links, personalized 1080×1920 Spot+ Story cards, scannable in-app QR invites, peak-moment sharing after 4–5★ ratings, gentle milestone thank-you prompts, and an optional Supporter badge.
+
+## 2.2.9 — Fast-start playback engine, precision gapless transitions & iOS audio fluency
+_2026-11-28_
+
+- Faster song start without breaking the YouTube Relay: eliminated unnecessary blocking CORS network probes when effects/DSP are off, preconnected primary EU relay regions early in the document and connection warmer, skipped unused Piped/Invidious registry fetches on Automatic/Relay cold starts, fixed warmRelaySource to mark primary regions warm and read X-Spotplus-Duration headers, and added touch-down gesture-intent pre-warming that coalesces cleanly into playback with zero duplicate Worker requests.
+- Smoother iOS Safari & Home Screen PWA audio: configured navigator.audioSession.type = "playback" on iOS 17+, mounted Player B inside the audio host so iOS permits Stage B preloading, auto-replenished the plain background/AirPlay handoff element after each switch, and added AudioContext statechange auto-recovery so iOS calls, Siri, or app switches cannot leave captured audio silent.
+- Precision gapless handoff & butter-smooth controls: added a sub-30ms GaplessScheduler timer for zero-gap transitions, seek coalescing to prevent cellular HTTP Range floods during rapid skips/scrubs, O(1) validated storage caching for settings, video matches, and downloads, GPU-composited progress bars with live buffered headroom tracks, battery-safe 60fps Now Playing progress smoothing, and live startup/buffer diagnostics inside Playback details.
+
 ## 2.2.8 — Hardened Spotify helper updates (Helper 1.8.0)
 _2026-11-25_
 

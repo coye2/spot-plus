@@ -56,33 +56,67 @@ export function ratingText(rating) {
 }
 
 /** The dialog. Resolves with the stars chosen, 'later', or 'never'. */
-export function openDialog({current = 0} = {}) {
+export function openDialog({current = 0, onRate = null, onShare = null, repoUrl = 'https://github.com/coye2/spot-plus'} = {}) {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = 'rate-dialog';
     d.innerHTML = `<form method="dialog"><img src="icons/icon-192.png" alt="" width="64" height="64"><h3>Enjoying Spot+?</h3><p>Tap a star to rate it. It takes a second and helps more than you’d think.</p>
       <div class="rate-stars" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="${n === current}" aria-label="${n} star${n > 1 ? 's' : ''}" data-n="${n}"${n <= current ? ' class="on"' : ''}>★</button>`).join('')}</div>
       <p class="rate-thanks" hidden></p>
+      <div class="rate-boost" hidden>
+        <p class="rate-boost-copy">Spot+ is 100% free &amp; unlimited. Help more people find it!</p>
+        <div class="rate-boost-btns">
+          <button type="button" class="btn small primary" data-a="share">Share Spot+</button>
+          <a class="btn small" href="${repoUrl}" target="_blank" rel="noopener noreferrer" data-a="github">★ Star on GitHub</a>
+        </div>
+      </div>
       <div class="rate-actions"><button type="button" class="btn small" data-a="never">Don’t ask again</button><button type="button" class="btn small" data-a="later">Not now</button></div></form>`;
     document.body.append(d);
     let done = false;
-    const finish = (v) => { if (done) return; done = true; setTimeout(() => { d.close(); d.remove(); }, typeof v === 'number' ? 1100 : 0); resolve(v); };
+    let rated = 0;
+    const closeNow = () => { if (d.open) d.close(); d.remove(); };
+    const finish = (v, delay = 0) => {
+      if (done) return;
+      done = true;
+      resolve(v);
+      if (delay >= 0) setTimeout(closeNow, delay);
+    };
     const stars = [...d.querySelectorAll('.rate-stars button')];
     const light = (n) => stars.forEach((b) => b.classList.toggle('on', Number(b.dataset.n) <= n));
     for (const b of stars) {
       b.addEventListener('pointerenter', () => light(Number(b.dataset.n)));
       b.addEventListener('pointerleave', () => light(current));
       b.addEventListener('click', () => {
-        const n = Number(b.dataset.n); current = n; light(n);
+        const n = Number(b.dataset.n); current = n; rated = n; light(n);
         stars.forEach((x) => x.setAttribute('aria-checked', String(Number(x.dataset.n) === n)));
         const t = d.querySelector('.rate-thanks');
-        t.hidden = false; t.textContent = n >= 4 ? 'Thank you! That means a lot.' : 'Thanks for being honest. Spot+ keeps getting better.';
-        finish(n);
+        t.hidden = false;
+        if (n >= 4) {
+          t.textContent = 'Thank you! That means a lot.';
+          d.querySelector('.rate-boost').hidden = false;
+          d.querySelector('[data-a="never"]').hidden = true;
+          d.querySelector('[data-a="later"]').textContent = 'Done';
+          if (typeof onRate === 'function') onRate(n);
+          if (!done) { done = true; resolve(n); }
+        } else {
+          t.textContent = 'Thanks for being honest. Spot+ keeps getting better.';
+          finish(n, 1100);
+        }
       });
     }
-    d.querySelector('[data-a="later"]').addEventListener('click', () => finish('later'));
-    d.querySelector('[data-a="never"]').addEventListener('click', () => finish('never'));
-    d.addEventListener('cancel', () => finish('later'));
+    d.querySelector('[data-a="share"]').addEventListener('click', () => {
+      closeNow();
+      if (typeof onShare === 'function') onShare();
+    });
+    d.querySelector('[data-a="later"]').addEventListener('click', () => {
+      if (rated >= 4) { closeNow(); return; }
+      finish('later', 0);
+    });
+    d.querySelector('[data-a="never"]').addEventListener('click', () => finish('never', 0));
+    d.addEventListener('cancel', () => {
+      if (rated >= 4) { closeNow(); return; }
+      finish('later', 0);
+    });
     d.showModal();
   });
 }

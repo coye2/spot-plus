@@ -1141,7 +1141,11 @@ body[data-ui="spotplus"] .searchbox input { color: var(--text); }
     overflow: hidden;
   }
   body[data-ui="spotplus"] #barProg {
+    width: 100%;
     height: 100%;
+    transform-origin: left center;
+    transform: scaleX(var(--p-scale, 0));
+    will-change: transform;
     border-radius: 999px;
     background: color-mix(in srgb, var(--text) 90%, transparent);
   }
@@ -1444,7 +1448,13 @@ body[data-ui="spotplus"] .np-seek input[type="range"] {
   width: 100%;
   height: 7px;
   border-radius: 999px;
-  background: linear-gradient(to right, rgba(255, 255, 255, 0.94) var(--p, 0%), rgba(255, 255, 255, 0.22) var(--p, 0%));
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.94) var(--p, 0%),
+    rgba(255, 255, 255, 0.36) var(--p, 0%),
+    rgba(255, 255, 255, 0.36) max(var(--p, 0%), var(--buf, 0%)),
+    rgba(255, 255, 255, 0.18) max(var(--p, 0%), var(--buf, 0%))
+  );
   transition: height 150ms var(--sp-ease);
   cursor: pointer;
 }

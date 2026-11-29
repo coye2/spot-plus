@@ -1,12 +1,10 @@
-// Base-tier allowance shared by skips, Insta Play, and Insta Choose.
-// The cap is enforced twice: once for the device and once for the network address.
-// Full access (a verified GitHub star) is not capped.
+// Spot+ is 100% free and unlimited — no daily playback limits or feature gates.
+// Community links and optional GitHub/Discord supporter verification remain available.
 
+export const LIMITS_ENABLED = false;
 export const DAILY_LIMIT = 300;
 export const ACTIONS = Object.freeze(['skip', 'insta-play', 'insta-choose']);
-export const RESTRICTED_FEATURES = Object.freeze([
-  'skip', 'insta-play', 'insta-choose', 'seek', 'download', 'repeat', 'canvas', 'preload',
-]);
+export const RESTRICTED_FEATURES = Object.freeze([]);
 export const REPO = Object.freeze({
   owner: 'coye2',
   name: 'spot-plus',
@@ -41,6 +39,9 @@ export function normalizeLogin(input) {
 }
 
 export function quotaView({ deviceUsed = 0, ipUsed = 0, unlocked = false, limit = DAILY_LIMIT } = {}) {
+  if (!LIMITS_ENABLED) {
+    return { tier: 'full', limited: false, remaining: null, allowed: true, deviceUsed: 0, ipUsed: 0, limit: null, used: 0 };
+  }
   const device = clampCount(deviceUsed, limit);
   const ip = clampCount(ipUsed, limit);
   const used = Math.max(device, ip);
@@ -58,14 +59,10 @@ function clampCount(value, limit) {
   return Math.min(limit, n);
 }
 
-/**
- * Add `n` combined actions to both buckets.
- * A request is refused once either bucket is already at the limit, so clearing
- * site data (new device id, same network) or switching networks (same device)
- * does not mint a fresh allowance.
- */
+/** Usage tracking is a no-op while daily limits are removed. */
 export function addUsage({ deviceUsed = 0, ipUsed = 0, unlocked = false, limit = DAILY_LIMIT, trackIp = true } = {}, n = 1) {
   const before = quotaView({ deviceUsed, ipUsed, unlocked, limit });
+  if (!LIMITS_ENABLED) return { ...before, charged: 0 };
   const add = Math.floor(Number(n) || 0);
   if (unlocked || !before.allowed || add <= 0) return { ...before, charged: 0 };
   const amount = Math.min(add, limit);

@@ -178,11 +178,143 @@ export async function sharePlaylistCard(p, opts = {}) {
   const file = new File([blob], name, {type: 'image/png'});
   const link = opts.url || spotPlusPlaylistLink(p, { base: opts.base });
   if (navigator.canShare?.({files: [file]})) {
-    try { await navigator.share({files: [file], text: `${p?.title || 'Playlist'} on Spot+ ${link}`}); return 'shared'; }
+    try { await navigator.share({files: [file], text: `${p?.title || 'Playlist'} — listen free on Spot+ ${link}`}); return 'shared'; }
     catch (e) { if (e?.name === 'AbortError') return 'cancelled'; }
   }
   const url = URL.createObjectURL(blob);
   Object.assign(document.createElement('a'), {href: url, download: name}).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return 'downloaded';
+}
+
+/** Draws a 1080×1920 story card to share Spot+ itself, optionally featuring the listener's recent album art. */
+export async function makeAppShareCard({ topTracks = [], totalPlays = 0, accent = '#1ed760' } = {}) {
+  const W = 1080, H = 1920;
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const ctx = canvas.getContext('2d');
+  const covers = [...new Set((topTracks || []).map((t) => t?.coverXl || t?.cover).filter(Boolean))].slice(0, 4);
+  const [logo, ...arts] = await Promise.all([loadImage('icons/icon-192.png'), ...covers.map(loadImage)]);
+  const validArts = arts.filter(Boolean);
+
+  // Rich dark editorial backdrop with theme accent glow.
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#09150f');
+  bg.addColorStop(0.55, '#050807');
+  bg.addColorStop(1, '#000000');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  if (validArts[0]) {
+    ctx.save();
+    ctx.globalAlpha = 0.34;
+    ctx.filter = 'blur(70px) saturate(1.4)';
+    ctx.drawImage(validArts[0], -240, -160, H + 300, H + 300);
+    ctx.restore();
+  }
+  const glow = ctx.createRadialGradient(W * 0.5, 420, 80, W * 0.5, 420, 760);
+  glow.addColorStop(0, accent + '55');
+  glow.addColorStop(1, 'transparent');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Top brand header.
+  const pad = 110;
+  if (logo) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(pad, 150, 96, 96, 24);
+    ctx.clip();
+    ctx.drawImage(logo, pad, 150, 96, 96);
+    ctx.restore();
+  }
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#fff';
+  ctx.font = '800 54px Inter, system-ui, -apple-system, sans-serif';
+  ctx.fillText('Spot+', pad + 124, 214);
+  ctx.fillStyle = accent;
+  ctx.font = '700 28px Inter, system-ui, -apple-system, sans-serif';
+  ctx.fillText('100% FREE · NO ADS · NO LIMITS', pad + 124, 252);
+
+  // Editorial headline.
+  ctx.fillStyle = '#fff';
+  ctx.font = '800 94px Inter, system-ui, -apple-system, sans-serif';
+  ctx.fillText('Free music.', pad, 415);
+  ctx.fillText('Full songs.', pad, 520);
+  ctx.fillStyle = accent;
+  ctx.fillText('Zero ads.', pad, 625);
+
+  // Centerpiece: listener's top album covers mosaic (personal & shareable) or sleek branded showcase.
+  const box = 740, bx = (W - box) / 2, by = 710;
+  ctx.save();
+  ctx.shadowColor = '#000c';
+  ctx.shadowBlur = 70;
+  ctx.shadowOffsetY = 24;
+  ctx.fillStyle = '#121815';
+  ctx.beginPath();
+  ctx.roundRect(bx, by, box, box, 34);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(bx, by, box, box, 34);
+  ctx.clip();
+  if (validArts.length >= 4) {
+    const half = box / 2;
+    ctx.drawImage(validArts[0], bx, by, half, half);
+    ctx.drawImage(validArts[1], bx + half, by, half, half);
+    ctx.drawImage(validArts[2], bx, by + half, half, half);
+    ctx.drawImage(validArts[3], bx + half, by + half, half, half);
+  } else if (validArts.length >= 1) {
+    ctx.drawImage(validArts[0], bx, by, box, box);
+  } else {
+    const inner = ctx.createLinearGradient(bx, by, bx + box, by + box);
+    inner.addColorStop(0, accent);
+    inner.addColorStop(1, '#0b1e15');
+    ctx.fillStyle = inner;
+    ctx.fillRect(bx, by, box, box);
+    if (logo) ctx.drawImage(logo, bx + box * 0.25, by + box * 0.25, box * 0.5, box * 0.5);
+  }
+  ctx.restore();
+
+  // Caption under art.
+  ctx.fillStyle = '#ffffffcc';
+  ctx.font = '600 36px Inter, system-ui, -apple-system, sans-serif';
+  const caption = totalPlays >= 10
+    ? `${totalPlays.toLocaleString('en-US')} songs played · Custom themes · Rewind · Offline`
+    : 'Full songs · Synced lyrics · Custom themes · Offline';
+  ctx.fillText(fitText(ctx, caption, W - pad * 2, 36, 600), pad, by + box + 84);
+
+  // Clean bottom CTA pill-free strip.
+  ctx.fillStyle = '#ffffff18';
+  ctx.beginPath();
+  ctx.roundRect(pad, H - 230, W - pad * 2, 128, 28);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = '800 44px Inter, system-ui, -apple-system, sans-serif';
+  ctx.fillText('coye2.github.io/spot-plus', pad + 40, H - 168);
+  ctx.fillStyle = '#ffffffa8';
+  ctx.font = '500 30px Inter, system-ui, -apple-system, sans-serif';
+  ctx.fillText('Open free in any browser or install as an app', pad + 40, H - 126);
+
+  return await new Promise((resolve, reject) => {
+    try { canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The card couldn’t be made'))), 'image/png'); } catch (e) { reject(e); }
+  });
+}
+
+/** Shares the Spot+ story card image, or downloads it where image sharing isn't supported. */
+export async function shareAppCard(opts = {}) {
+  const blob = await makeAppShareCard(opts);
+  const name = 'Spot+ - Free Unlimited Music.png';
+  const file = new File([blob], name, { type: 'image/png' });
+  const text = `Try Spot+ — free, unlimited music with no ads ${APP_URL}`;
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Spot+ — Free, unlimited music', text }); return 'shared'; }
+    catch (e) { if (e?.name === 'AbortError') return 'cancelled'; }
+  }
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   return 'downloaded';
 }

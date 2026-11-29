@@ -6,7 +6,7 @@ import { DEV_ACCESS_STORAGE_KEY, DEV_ACCOUNT_CACHE_KEY, isAllowedSpotifyId, sha2
 import * as store from './store.js';
 import { installMark, signalsFromHere } from './referral.js';
 import {
-  ACTIONS, DAILY_LIMIT, RESTRICTED_FEATURES, addUsage, isKnownAction, quotaView, utcDay,
+  ACTIONS, DAILY_LIMIT, LIMITS_ENABLED, RESTRICTED_FEATURES, addUsage, isKnownAction, quotaView, utcDay,
 } from './access-policy.js';
 
 const KEY = 'spotplus.access.v1';
@@ -63,7 +63,7 @@ function read(storage) {
     base.synced = !!parsed.synced;
     for (const action of ACTIONS) base.counts[action] = Math.max(0, Math.floor(Number(parsed.counts?.[action]) || 0));
     base.warned = Array.isArray(parsed.warned) ? parsed.warned.filter((n) => WARN_AT.includes(n)) : [];
-    if (parsed.pending && /^[a-f0-9]{16,32}$/.test(parsed.pending.nonce) && parsed.pending.n > 0) {
+    if (LIMITS_ENABLED && parsed.pending && /^[a-f0-9]{16,32}$/.test(parsed.pending.nonce) && parsed.pending.n > 0) {
       base.pending = { nonce: parsed.pending.nonce, n: Math.min(DAILY_LIMIT, Math.floor(parsed.pending.n)), action: parsed.pending.action };
     }
     return base;
@@ -90,9 +90,10 @@ export function createLedger(storage = browserStorage(), clock = () => Date.now(
   const view = () => {
     roll();
     const exempt = !!state.exempt || !!ownerProof();
-    const quota = quotaView({ ...state, unlocked: state.unlocked || exempt });
+    const quota = quotaView({ ...state, unlocked: !LIMITS_ENABLED || state.unlocked || exempt });
     return {
       ...quota,
+      verified: !!state.login,
       exempt,
       login: state.login || '',
       oauth: !!state.oauth,
@@ -114,6 +115,7 @@ export function createLedger(storage = browserStorage(), clock = () => Date.now(
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     consume(action) {
       roll();
+      if (!LIMITS_ENABLED) return { ...view(), allowed: true, notice: '' };
       if (!isKnownAction(action)) return { ...view(), allowed: true, notice: '' };
       if (state.unlocked || state.exempt || ownerProof()) return { ...view(), allowed: true, notice: '' };
       const before = quotaView(state);
@@ -136,11 +138,11 @@ export function createLedger(storage = browserStorage(), clock = () => Date.now(
     applyServer(data, { authoritative = false } = {}) {
       if (!data || typeof data !== 'object') return view();
       const day = typeof data.day === 'string' ? data.day : state.day;
-      if (day !== state.day) state = fresh(day, data.unlocked ? { unlocked: true, login: data.login } : {});
-      state.deviceUsed = Math.max(state.deviceUsed, Math.floor(Number(data.deviceUsed) || 0));
-      state.ipUsed = Math.max(state.ipUsed, Math.floor(Number(data.ipUsed) || 0));
+      if (day !== state.day) state = fresh(day, data.unlocked || data.login ? { unlocked: true, login: data.login } : {});
+      state.deviceUsed = LIMITS_ENABLED ? Math.max(state.deviceUsed, Math.floor(Number(data.deviceUsed) || 0)) : 0;
+      state.ipUsed = LIMITS_ENABLED ? Math.max(state.ipUsed, Math.floor(Number(data.ipUsed) || 0)) : 0;
       if (data.exempt === true) state.exempt = true;
-      if (data.unlocked || data.exempt === true) {
+      if (data.unlocked || data.exempt === true || data.login) {
         state.unlocked = true;
         if (typeof data.login === 'string' && data.login) state.login = data.login;
       } else if (authoritative) {
@@ -156,19 +158,19 @@ export function createLedger(storage = browserStorage(), clock = () => Date.now(
     },
     takePending() {
       roll();
-      if (!state.pending) return null;
+      if (!LIMITS_ENABLED || !state.pending) return null;
       const batch = state.pending;
       state.pending = null;
       save();
       return batch;
     },
     restorePending(batch) {
-      if (!batch?.nonce) return;
+      if (!LIMITS_ENABLED || !batch?.nonce) return;
       if (state.pending) state.pending.n = Math.min(DAILY_LIMIT, state.pending.n + batch.n);
       else state.pending = batch;
       save();
     },
-    pending() { return state.pending ? { ...state.pending } : null; },
+    pending() { return LIMITS_ENABLED && state.pending ? { ...state.pending } : null; },
   };
 }
 
@@ -241,21 +243,23 @@ function notifyNotice(info) {
 }
 
 export function consumeAction(action) {
+  if (!LIMITS_ENABLED) return { ...snapshot(), allowed: true, notice: '' };
   const result = book().consume(action);
   if (result.allowed && isKnownAction(action)) scheduleFlush();
   return result;
 }
 
 export function isFeatureRestricted(feature = '') {
+  if (!LIMITS_ENABLED) return false;
   const snap = snapshot();
   if (snap.tier === 'full' || !snap.limited) return false;
   if (!feature) return true;
   return RESTRICTED_FEATURES.includes(feature);
 }
 
-/** Charge a base-tier action. `system` is for Jam follow and other non-user starts. */
+/** Playback actions are unconditionally unlimited when daily limits are off. */
 export function allowPlaybackAction(action) {
-  if (!action || action === 'system') return true;
+  if (!LIMITS_ENABLED || !action || action === 'system') return true;
   const result = consumeAction(action);
   if (!result.allowed) {
     notifyBlocked({ ...result, feature: action });
@@ -265,9 +269,9 @@ export function allowPlaybackAction(action) {
   return true;
 }
 
-/** User features that turn off only after the daily allowance is spent. */
+/** All playback features are unrestricted when daily limits are off. */
 export function allowRestricted(feature) {
-  if (!isFeatureRestricted(feature)) return true;
+  if (!LIMITS_ENABLED || !isFeatureRestricted(feature)) return true;
   notifyBlocked({ ...snapshot(), feature, allowed: false, reason: 'limited' });
   return false;
 }
@@ -280,14 +284,15 @@ let syncEnabled = false;
 let flushTimer = 0;
 let flushing = false;
 
-export function startAccessSync() {
-  syncEnabled = true;
-  scheduleFlush();
-  return refreshAccess();
+export function startAccessSync({ fetchRemote = LIMITS_ENABLED } = {}) {
+  syncEnabled = LIMITS_ENABLED;
+  if (LIMITS_ENABLED) scheduleFlush();
+  if (fetchRemote) return refreshAccess();
+  return Promise.resolve(snapshot());
 }
 
 function scheduleFlush() {
-  if (!syncEnabled) return;
+  if (!LIMITS_ENABLED || !syncEnabled) return;
   clearTimeout(flushTimer);
   flushTimer = setTimeout(() => { flushAccess().catch(() => {}); }, 350);
   flushTimer.unref?.();

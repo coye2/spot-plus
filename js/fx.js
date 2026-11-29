@@ -147,6 +147,16 @@ function ensurePitchWorklet() {
 
 function build() {
   ctx = new (globalThis.AudioContext || globalThis.webkitAudioContext)({latencyHint: 'playback'});
+  // iOS Safari can transition AudioContext to 'interrupted' or 'suspended' after calls, Siri,
+  // alarms, or app switches even while the captured <audio> element resumes playing.
+  ctx.addEventListener?.('statechange', () => {
+    if (!ctx) return;
+    if ((ctx.state === 'suspended' || ctx.state === 'interrupted') && !inBackground() && hasAnyPlayingCaptured()) {
+      ctx.resume().then(() => {
+        if (hasAnyPlayingCaptured()) syncPlaybackState(true);
+      }).catch(() => {});
+    }
+  });
   const input = ctx.createGain(), bass = ctx.createBiquadFilter(), lofi = ctx.createBiquadFilter(), dry = ctx.createGain(), wet = ctx.createGain(), convA = ctx.createConvolver(), convB = ctx.createConvolver(), gainA = ctx.createGain(), gainB = ctx.createGain(), pan = ctx.createStereoPanner(), lfo = ctx.createOscillator(), depth = ctx.createGain(), out = ctx.createGain();
   const masterGate = ctx.createGain();
   masterGate.gain.value = 1;
@@ -235,6 +245,13 @@ export async function prepare(media, url) {
   // Never force CORS or Web Audio capture during AirPlay wireless routing or background iOS playback.
   if (isWirelessAirPlay(media)) { media.removeAttribute('crossorigin'); return !sources.has(media); }
   if (inBackground() && !sources.has(media)) { media.removeAttribute('crossorigin'); return true; }
+  // Fast path: when effects, DSP, and visualizer are all off and the element isn't captured by
+  // Web Audio, skip the extra CORS Range probe completely so song start never pays a wasted RTT.
+  if (!wantGraph && !sources.has(media)) {
+    media.removeAttribute('crossorigin');
+    setBlocked(false);
+    return true;
+  }
   const ok = await corsOK(url);
   if (sources.has(media)) { setBlocked(!ok); return ok; }
   if (ok && wantGraph) media.crossOrigin = 'anonymous'; else media.removeAttribute('crossorigin');
@@ -441,6 +458,7 @@ export const resume = () => {
   if (!ctx) return;
   if (hasAnyPlayingCaptured()) syncPlaybackState(true);
 };
+export const getAudioContextState = () => ctx?.state || 'uninitialized';
 
 // Keep Web Audio routing synchronized whenever EQ / AutoEq / DSP settings change live.
 dsp.onDSPChange(() => {
