@@ -1516,6 +1516,14 @@ async function handleAct(act, el) {
       break;
     }
     case 'rate': await askRating(); break;
+    case 'lyric-share': {
+      const t = player.current(); if (!t) break;
+      const i = Math.max(0, lyr.active), lines = lyr.lines?.length ? lyr.lines.slice(i, i + 2).map((l) => l.text).filter(Boolean) : lyrPlain.split('\n').filter(Boolean).slice(0, 2);
+      const accent = getComputedStyle($('#np')).getPropertyValue('--song-color').trim() || '#1ed760';
+      toast('Making your lyrics card…');
+      try { const r = await share.shareCard(t, { accent, lyric: lines.join('\n') }); if (r === 'downloaded') toast('Lyrics card saved to your downloads'); } catch { toast('The lyrics card couldn’t be made'); }
+      break;
+    }
     case 'share-song': { const t = listOf(el.dataset.key)?.tracks?.[0]; if (t) songShareSheet(t); break; }
     case 'snake': openSnake(); break;
     case 'new-folder': {const name=await ask({title:'New folder',placeholder:'Folder name',ok:'Create'});if(name)go('#/folder/'+store.createFolder(name).id);break;}
@@ -2123,6 +2131,8 @@ function openNP(mode) {
   }
   setNPMode(mode || 'art');
   syncNP();
+  // The lyric preview in the cover view needs the lyrics too, not only the Lyrics tab.
+  if ((mode || 'art') === 'art') loadLyrics();
   syncStatusColor();
   syncVisualizer();
   syncTimeLoop();
@@ -2376,12 +2386,15 @@ async function renderActiveLyricsBody() {
   box.innerHTML = `${toolbar}<div class="ly-pad"></div>${linesHtml}<div class="ly-pad"></div>`;
   lyr.active = -1;
   lyr.word = -1;
+  updateLyricPreview(-1);
   syncLyrics();
 }
 async function loadLyrics() {
   const t = player.current();
   if (!t || !npOpen || lyr.id === t.id) return;
   lyr = { id: t.id, lines: null, translations: null, active: -1, word: -1 };
+  lyrPlain = '';
+  updateLyricPreview(-1);
   const box = $('#npLyrics');
   if (spoken.isSpoken(t)) { box.innerHTML = `<div class="ly-plain"><h3>${t.kind==='episode'?'Episode notes':'About this book'}</h3>${esc(t.notes||'No notes for this one.')}</div>`; return; }
   box.innerHTML = '<p class="muted pad center">Loading lyrics…</p>';
@@ -2391,8 +2404,33 @@ async function loadLyrics() {
   else if (r.synced?.length) {
     lyr.lines = r.synced;
     await renderActiveLyricsBody();
-  } else if (r.plain) box.innerHTML = `<div class="ly-plain">${esc(r.plain).replace(/\n/g, '<br>')}</div><p class="muted center small">Lyrics aren’t time-synced for this one.</p>`;
+  } else if (r.plain) { lyrPlain = r.plain; updateLyricPreview(-1); box.innerHTML = `<div class="ly-plain">${esc(r.plain).replace(/\n/g, '<br>')}</div><p class="muted center small">Lyrics aren’t time-synced for this one.</p>`; }
   else box.innerHTML = '<p class="muted pad center">♪ Instrumental ♪</p>';
+}
+// Spotify-style lyric preview in the player: the line being sung, large, above the title; and a Lyrics card
+// further down (scroll the player) with the lines around it, a share button and a button to open full lyrics.
+let lyrPlain = '';
+function updateLyricPreview(i = lyr.active) {
+  const line = $('#npLyricLine'), card = $('#npLyricsCard'), linesBox = $('#npLyricsCardLines');
+  if (!line || !card) return;
+  const t = player.current();
+  if (!t || lyr.id !== t.id || (!lyr.lines?.length && !lyrPlain)) { line.hidden = true; card.hidden = true; return; }
+  if (lyr.lines?.length) {
+    const text = i >= 0 ? String(lyr.lines[i]?.text || '').trim() : '';
+    if (line.dataset.text !== text) {
+      line.dataset.text = text;
+      line.classList.remove('in');
+      line.textContent = text;
+      line.hidden = !text;
+      if (text) requestAnimationFrame(() => line.classList.add('in'));
+    }
+    const from = Math.max(0, (i < 0 ? 0 : i) - 1), rows = lyr.lines.slice(from, from + 7);
+    linesBox.innerHTML = rows.map((l, k) => { const n = from + k; return `<p class="${n === i ? 'on' : n < i ? 'past' : ''}">${esc(l.text || '♪')}</p>`; }).join('');
+  } else {
+    line.hidden = true;
+    linesBox.innerHTML = lyrPlain.split('\n').filter(Boolean).slice(0, 7).map((l) => `<p>${esc(l)}</p>`).join('');
+  }
+  card.hidden = false;
 }
 function syncLyrics() {
   if (!lyr.lines || !npOpen || npMode === 'queue' || player.current()?.id !== lyr.id) return;
@@ -2404,6 +2442,7 @@ function syncLyrics() {
     $$('.ly.near', box).forEach((n) => n.classList.remove('near'));
     lyr.active = i;
     lyr.word = -1;
+    updateLyricPreview(i);
     const el = i >= 0 ? box.querySelector(`[data-li="${i}"]`) : null;
     if (el) {
       el.classList.add('on');
@@ -2578,7 +2617,9 @@ function viewProfile(){
 }
 function viewRecent(){const recent=store.getRecent(),k=reg(recent);return `<h1 class="settings-top">Recently played</h1>${recent.length?trackRows(recent,k):emptyState('Your listening starts here','Play something and it will appear here.','Browse music','#/search')}`;}
 function viewLocal(){const tracks=store.getLocalFiles(),k=reg(tracks);return `<h1 class="settings-top">Local files</h1><p class="muted">Audio you choose from your phone or computer, stored in this browser.</p><button class="btn white" data-act="import-local">Add audio files</button>${tracks.length?actions(k)+trackRows(tracks,k):emptyState('Bring your own music','Choose audio files you have permission to play. They stay on this device.')}`;}
-function homeDJ(){return `<div class="home-dj"><a class="dj-orb-small" href="#/dj" aria-label="Open Spot+ DJ"></a><form id="homeDJRequest"><label for="homeDJPrompt" class="sr-only">Tell DJ what to play</label><input id="homeDJPrompt" maxlength="300" placeholder="Tell DJ what to play" enterkeyhint="go"><button class="icon" type="button" data-act="dj-mic" aria-label="Talk to DJ">${I.mic}</button></form></div>`;}
+// Spotify's "Tell Spotify what to play": one pill with the dotted AI mark, the prompt, a Beta tag and the mic.
+const DJ_DOTS=`<svg viewBox="0 0 24 24" aria-hidden="true">${[[4,4,.35,1.6],[12,4,1,2.3],[20,4,.35,1.6],[4,12,1,2.3],[12,12,1,2.9],[20,12,1,2.3],[4,20,.35,1.6],[12,20,1,2.3],[20,20,.35,1.6]].map(([x,y,o,r],i)=>`<circle cx="${x}" cy="${y}" r="${r}" opacity="${o}" style="--d:${i*90}ms"/>`).join('')}</svg>`;
+function homeDJ(){return `<div class="home-dj dj-pill-wrap"><form id="homeDJRequest" class="dj-pill"><a class="dj-dots" href="#/dj" aria-label="Open Spot+ DJ">${DJ_DOTS}</a><label for="homeDJPrompt" class="sr-only">Tell Spot+ what to play</label><input id="homeDJPrompt" maxlength="300" placeholder="Tell Spot+ what to play" enterkeyhint="go" autocomplete="off"><span class="dj-beta">Beta</span><button class="icon dj-mic" type="button" data-act="dj-mic" aria-label="Talk to DJ">${I.mic}</button></form></div>`;}
 function viewDJ(){
  const s=store.getSettings(),k=reg(dj.state.tracks),v=dj.voice.state;
  return `<section class="dj-stage" id="djStage" data-phase="${v.phase}"><h1>DJ</h1><p>Your personal DJ picks the music and talks between songs. Ask for anything.</p><div class="dj-orbit" aria-hidden="true"><b>DJ</b></div><div class="dj-wave" aria-hidden="true">${Array.from({length:9},(_,i)=>'<i style="--i:'+i+'"></i>').join('')}</div><div class="dj-live-state" id="djPhase" ${v.phase==='idle'?'hidden':''}>${v.phase==='idle'?'':esc(v.phase)}</div><div class="dj-caption" id="djCaption" role="status">${esc(v.caption)}</div><div class="dj-transcript" id="djTranscript">${esc(v.transcript)}</div><button class="dj-edit" id="djEdit" data-act="dj-edit" ${v.transcript?'':'hidden'}>Edit what I heard</button>

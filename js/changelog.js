@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.11', date: '2026-12-07', title: 'Lyrics in the player, new DJ prompt', items: [
+    'The player shows the line being sung, large, right above the song title, like Spotify. Tap it to open full lyrics.',
+    'Scroll down in the player for the Lyrics card: the lines around the one being sung, a share button that makes a lyrics card for your story, and a button to open full lyrics.',
+    'The DJ prompt on Home has a new look: one rounded bar with the dotted DJ mark, “Tell Spot+ what to play”, a Beta tag and the mic.',
+  ]},
   {version: '2.2.10', date: '2026-11-29', title: 'Full unlimited playback restored, studio-only song matching & Support & Spread Spot+', items: [
     'Fixed Kesha’s Rainbow album and stylized artist lookups (Ke$ha, P!nk, A$AP, Ty Dolla $ign, Joey Bada$$, MØ, H.E.R.) plus single-word “(Audio)” uploads that previously failed to match.',
     'Upgraded song pulling consistency with automatic clean fallback queries, expanded 12-candidate matching, first-song Monochrome proxy readiness, and strict filtering that blocks live performances, concert/session recordings, clean/radio edits, sped-up/slowed/reverb, and fan edits so every search lands on clean, high-quality studio audio.',

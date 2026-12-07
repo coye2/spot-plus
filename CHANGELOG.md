@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.11 — Lyrics in the player, new DJ prompt
+_2026-12-07_
+
+- The player shows the line being sung, large, right above the song title, like Spotify. Tap it to open full lyrics.
+- Scroll down in the player for the Lyrics card: the lines around the one being sung, a share button that makes a lyrics card for your story, and a button to open full lyrics.
+- The DJ prompt on Home has a new look: one rounded bar with the dotted DJ mark, “Tell Spot+ what to play”, a Beta tag and the mic.
+
 ## 2.2.10 — Full unlimited playback restored, studio-only song matching & Support & Spread Spot+
 _2026-11-29_
 

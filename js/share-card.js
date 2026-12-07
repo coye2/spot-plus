@@ -49,7 +49,7 @@ function fitText(ctx, text, max, size, weight = 700) {
 }
 
 /** Draws the card. Returns a PNG Blob. */
-export async function makeCard(t, {accent = '#1ed760'} = {}) {
+export async function makeCard(t, {accent = '#1ed760', lyric = ''} = {}) {
   const W = 1080, H = 1920;
   const canvas = Object.assign(document.createElement('canvas'), {width: W, height: H});
   const ctx = canvas.getContext('2d');
@@ -64,6 +64,26 @@ export async function makeCard(t, {accent = '#1ed760'} = {}) {
   const shade = ctx.createLinearGradient(0, 0, 0, H);
   shade.addColorStop(0, '#0005'); shade.addColorStop(0.55, '#0007'); shade.addColorStop(1, '#000d');
   ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
+  // Lyrics card: the lines in large type on the song's color, with a small cover and the song underneath.
+  if (lyric) {
+    const x = 110, w = W - 220;
+    ctx.fillStyle = accent; ctx.globalAlpha = 0.55; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '800 76px Inter, system-ui, -apple-system, sans-serif';
+    const words = lyric.replace(/\s+/g, ' ').trim().split(' '), rows = [];
+    let row = '';
+    for (const word of words) { const next = row ? row + ' ' + word : word; if (ctx.measureText(next).width > w && row) { rows.push(row); row = word; } else row = next; }
+    if (row) rows.push(row);
+    const shown = rows.slice(0, 7), lh = 96, top = (H - shown.length * lh) / 2 - 60;
+    shown.forEach((r, k) => ctx.fillText(r, x, top + k * lh));
+    const by = top + shown.length * lh + 70;
+    if (art) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, by, 120, 120, 14); ctx.clip(); ctx.drawImage(art, x, by, 120, 120); ctx.restore(); }
+    ctx.font = '700 44px Inter, system-ui, -apple-system, sans-serif'; ctx.fillText(fitText(ctx, t.title || '', w - 150, 44), x + 150, by + 52);
+    ctx.fillStyle = '#ffffffc0'; ctx.fillText(fitText(ctx, t.artist || '', w - 150, 36, 500), x + 150, by + 104);
+    if (logo) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, H - 210, 72, 72, 18); ctx.clip(); ctx.drawImage(logo, x, H - 210, 72, 72); ctx.restore(); }
+    ctx.fillStyle = '#fff'; ctx.font = '800 40px Inter, system-ui, -apple-system, sans-serif'; ctx.fillText('Spot+', x + 96, H - 160);
+    return await new Promise((resolve, reject) => { try { canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The card couldn’t be made'))), 'image/png'); } catch (e) { reject(e); } });
+  }
   // The album art, large, with a soft shadow.
   const size = 820, x = (W - size) / 2, y = 330;
   ctx.save(); ctx.shadowColor = '#000a'; ctx.shadowBlur = 80; ctx.shadowOffsetY = 30;

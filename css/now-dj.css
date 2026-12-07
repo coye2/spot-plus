@@ -1,0 +1,54 @@
+/* Now Playing lyric preview and the Spotify-style DJ prompt. Loaded last, so these win over older layers. */
+
+/* ---- Lyric line: the line being sung, large and bold, between the cover and the title (cover view only). ---- */
+.np .np-lyric-line {
+  display: block; width: 100%; margin: 0 0 18px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
+  color: #fff; font: 800 clamp(22px, 6.4vw, 30px)/1.18 var(--font, Inter, system-ui, sans-serif); letter-spacing: -0.01em;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  text-shadow: 0 1px 12px #0004; opacity: 0; transform: translateY(6px); transition: opacity .32s ease, transform .32s ease;
+}
+.np .np-lyric-line.in { opacity: 1; transform: none; }
+.np .np-lyric-line[hidden], .np:not([data-mode="art"]) .np-lyric-line { display: none; }
+
+/* ---- Lyrics card: below the controls; scroll the player down to see it, like Spotify. ---- */
+.np[data-mode="art"] { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+.np-lyrics-card {
+  margin: 26px 0 8px; border-radius: 14px; padding: 16px 18px 20px; min-height: 280px;
+  background: color-mix(in srgb, var(--song-color, #b3262d) 82%, #fff 6%);
+  box-shadow: 0 10px 30px #0003; color: #fff;
+}
+.np-lyrics-card[hidden], .np:not([data-mode="art"]) .np-lyrics-card { display: none; }
+.np-lyrics-card header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.np-lyrics-card header b { font-size: 19px; font-weight: 800; }
+.np-lyrics-card header span { display: flex; gap: 10px; }
+.nlc-btn { width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+  background: #0000002e; color: #fff; }
+.nlc-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.nlc-btn:active { transform: scale(.94); }
+.nlc-lines { cursor: pointer; }
+.nlc-lines p { margin: 0 0 10px; font: 800 clamp(20px, 5.6vw, 26px)/1.25 var(--font, Inter, system-ui, sans-serif); color: #0009; transition: color .3s; }
+.nlc-lines p.on { color: #fff; }
+.nlc-lines p.past { color: #ffffffb3; }
+
+/* ---- DJ prompt: one rounded pill, dotted AI mark, Beta tag, mic. ---- */
+.home-dj.dj-pill-wrap { display: block; margin: 6px 0 26px; }
+.home-dj .dj-pill, body[data-ui="spotplus"] .home-dj .dj-pill {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 0 8px 0 14px;
+  border-radius: 999px; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: color-mix(in srgb, var(--text, #fff) 12%, var(--canvas, #121212));
+}
+.home-dj .dj-pill:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
+.dj-dots { flex: none; width: 30px; height: 30px; display: grid; place-items: center; }
+.dj-dots svg { width: 26px; height: 26px; fill: #1ed760; overflow: visible; }
+.dj-dots circle { transform-box: fill-box; transform-origin: center; animation: dj-dot 2.4s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes dj-dot { 0%, 100% { transform: scale(1); } 50% { transform: scale(.72); } }
+@media (prefers-reduced-motion: reduce) { .dj-dots circle { animation: none; } }
+.home-dj .dj-pill input, .home-dj .dj-pill input:focus {
+  flex: 1; min-width: 0; height: 56px; padding: 0; border: 0 !important; outline: 0; background: transparent !important; box-shadow: none !important;
+  color: var(--text, #fff); font-size: 17px !important; font-weight: 600; text-overflow: ellipsis;
+}
+.home-dj .dj-pill input::placeholder { color: color-mix(in srgb, var(--text, #fff) 58%, transparent); font-weight: 700; }
+.dj-beta { flex: none; padding: 3px 8px; border-radius: 5px; font-size: 14px; font-weight: 700; line-height: 1.2;
+  background: color-mix(in srgb, var(--text, #fff) 62%, transparent); color: var(--canvas, #121212); }
+.home-dj .dj-mic { flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--text, #fff); }
+.home-dj .dj-mic svg { width: 24px; height: 24px; }

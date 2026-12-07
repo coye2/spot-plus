@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="css/landing.css">
 <link rel="stylesheet" href="css/backgrounds.css">
 <link rel="stylesheet" href="css/spotplus-ui.css">
+<link rel="stylesheet" href="css/now-dj.css">
 <link rel="preconnect" href="https://api.deezer.com">
 <link rel="preconnect" href="https://e-cdns-images.dzcdn.net">
 <link rel="preconnect" href="https://spot-plus-canvas.pwr97pnmkn.workers.dev" crossorigin>
@@ -144,6 +145,7 @@
   </div>
   <div class="np-foot">
     <div class="np-canvas-status" id="npCanvasStatus" role="status"></div>
+    <button type="button" class="np-lyric-line" id="npLyricLine" data-act="np-tab" data-mode="lyrics" aria-label="Open lyrics" hidden></button>
     <div class="np-info">
       <div class="np-text"><div id="npTitle"></div><button id="npArtist" class="link" data-act="np-artist"></button></div>
       <button class="icon" data-role="like" data-act="like-current" aria-label="Like"></button>
@@ -167,6 +169,10 @@
     </div>
     <div class="np-src" id="npSrc"></div>
     <div class="spotify-counter" id="npPlays"></div>
+    <section class="np-lyrics-card" id="npLyricsCard" hidden aria-label="Lyrics preview">
+      <header><b>Lyrics</b><span><button class="nlc-btn" data-act="lyric-share" aria-label="Share lyrics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4.5 4.5-1.4 1.4L13 5.8V15h-2V5.8L8.9 7.9 7.5 6.5zM5 11h2v9h10v-9h2v11H5z"/></svg></button><button class="nlc-btn" data-act="np-tab" data-mode="lyrics" aria-label="Open full lyrics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-5.3 5.3-1.4-1.4L17.6 5H14zM3 14h2v3.6l5.3-5.3 1.4 1.4L6.4 19H10v2H3z"/></svg></button></span></header>
+      <div class="nlc-lines" id="npLyricsCardLines" data-act="np-tab" data-mode="lyrics"></div>
+    </section>
   </div>
 </div>
 
