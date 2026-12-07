@@ -513,7 +513,7 @@ async function viewHome() {
     ...[...store.getPlaylists()].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,4).map(p=>`<a class="quick-item" href="#/my/${p.id}">${plCover(p)}<b>${esc(p.name)}</b></a>`),
     ...recent.slice(0,3).map((t,i)=>`<button class="quick-item" data-act="track-play" data-key="${rk}" data-i="${i}">${img(t.cover)}<b>${esc(t.title)}</b></button>`),
   ];
-  const tools=[`<a class="quick-item" href="#/dj"><div class="ph-cover dj-tile">${I.dj}</div><b>Spot+ DJ</b></a>`,`<a class="quick-item" href="#/spotify"><div class="ph-cover grad2">${I.library}</div><b>Spotify collections</b></a>`,`<a class="quick-item" href="#/podcasts"><div class="ph-cover grad3">${I.mic}</div><b>Podcasts</b></a>`,`<a class="quick-item" href="#/audiobooks"><div class="ph-cover grad4">${I.library}</div><b>Audiobooks</b></a>`];
+  const tools=[`<a class="quick-item" href="#/dj" data-act="dj-sheet"><div class="ph-cover dj-tile">${I.dj}</div><b>Spot+ DJ</b></a>`,`<a class="quick-item" href="#/spotify"><div class="ph-cover grad2">${I.library}</div><b>Spotify collections</b></a>`,`<a class="quick-item" href="#/podcasts"><div class="ph-cover grad3">${I.mic}</div><b>Podcasts</b></a>`,`<a class="quick-item" href="#/audiobooks"><div class="ph-cover grad4">${I.library}</div><b>Audiobooks</b></a>`];
   // Like Spotify: a greeting, then eight tiles — your music first, Spot+ tools fill any space left.
   const greet=(h=>h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening')(new Date().getHours());
   const shortcuts = `<h1 class="home-greeting">${greet}</h1><div class="quick-grid">${[...mine.slice(0,8),...tools].slice(0,8).join('')}</div>`;
@@ -2096,7 +2096,7 @@ document.addEventListener('pointerdown', (e) => {
     isLocal: !!track.local,
     isDirect: !!track.direct,
   });
-  if (ok) api.prewarm(track);
+  if (ok) api.prewarm(track, { interactive: true });
 }, { passive: true });
 
 const vol = $('#vol');
@@ -2935,7 +2935,7 @@ $('#bgUpload').addEventListener('change',async e=>{const file=e.target.files?.[0
 // Start finding the audio the moment a finger or mouse touches a song, before the tap finishes.
 // On computers, hovering a song for a moment also starts finding it.
 let hoverTimer=0;document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const row=e.target.closest?.('.trow[data-list]');clearTimeout(hoverTimer);if(!row)return;hoverTimer=setTimeout(()=>{const t=listOf(row.dataset.list)?.tracks?.[Number(row.dataset.i)];if(t)api.prewarm(t);},180);},{passive:true});
-document.addEventListener('pointerdown',e=>{const row=e.target.closest('.trow[data-list]');if(!row)return;const t=listOf(row.dataset.list)?.tracks?.[Number(row.dataset.i)];if(t)api.prewarm(t);},{passive:true,capture:true});
+document.addEventListener('pointerdown',e=>{const row=e.target.closest('.trow[data-list]');if(!row)return;const t=listOf(row.dataset.list)?.tracks?.[Number(row.dataset.i)];if(t)api.prewarm(t,{interactive:true});},{passive:true,capture:true});
 document.addEventListener('contextmenu',e=>{const libraryRow=e.target.closest('[data-library-id]');if(libraryRow?.querySelector('[data-act="library-menu"]')){e.preventDefault();libraryMenu(libraryRow.dataset.libraryId);return;}const row=e.target.closest('[data-list]');if(row){const {tracks,meta}=listOf(row.dataset.list),index=+row.dataset.i;if(tracks[index]){e.preventDefault();trackSheet(tracks[index],{...meta,index});}}});
 $('#libraryResize').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();const bar=e.currentTarget;bar.setPointerCapture(e.pointerId);const move=ev=>{const width=Math.max(224,Math.min(420,ev.clientX-8));document.documentElement.style.setProperty('--sidebar',`${width}px`);bar.setAttribute('aria-valuenow',String(width));};const end=()=>{bar.removeEventListener('pointermove',move);bar.removeEventListener('pointerup',end);bar.removeEventListener('pointercancel',end);store.setSettings({sidebarWidth:Number(bar.getAttribute('aria-valuenow'))});};bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);});
 $('#libraryResize').addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();store.setSettings({sidebarWidth:Math.max(224,Math.min(420,Number($('#libraryResize').getAttribute('aria-valuenow'))+(e.key==='ArrowRight'?16:-16)))});applyPreferences();}});
@@ -3515,7 +3515,7 @@ function whatsNew(releases){
 {const fresh=unseenReleases();if(fresh.length&&!$('.lp'))setTimeout(()=>{if(sheet.hidden)whatsNew(fresh);},2200);markReleasesSeen();}
 let intentTimer;
 document.addEventListener('pointerover',event=>{const target=event.target.closest('[data-act="track-play"]');if(!target||store.getSettings().preloadNext===false)return;clearTimeout(intentTimer);intentTimer=setTimeout(()=>api.prewarm(listOf(target.dataset.key).tracks[+target.dataset.i]),140);});
-document.addEventListener('pointerdown',event=>{const target=event.target.closest('[data-act="track-play"]');if(target&&store.getSettings().preloadNext!==false)api.prewarm(listOf(target.dataset.key).tracks[+target.dataset.i]);},{passive:true});
+document.addEventListener('pointerdown',event=>{const target=event.target.closest('[data-act="track-play"]');if(target&&store.getSettings().preloadNext!==false)api.prewarm(listOf(target.dataset.key).tracks[+target.dataset.i],{interactive:true});},{passive:true});
 
 setTimeout(()=>dj.voice.warmVoice(),1200);
 

@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.19 — Tapped songs get backup servers too
+_2026-12-07_
+
+- Touching a song starts loading it before your finger lifts. That early load skipped the backup servers, so a refusal on the first server still meant a wait. It now asks the backups too, the same as a tap.
+- The Spot+ DJ tile on Home opens the new DJ panel instead of the full DJ page.
+
 ## 2.2.18 — Next song starts instantly with the screen off, faster starts
 _2026-12-07_
 

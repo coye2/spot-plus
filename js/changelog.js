@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.19', date: '2026-12-07', title: 'Tapped songs get backup servers too', items: [
+    'Touching a song starts loading it before your finger lifts. That early load skipped the backup servers, so a refusal on the first server still meant a wait. It now asks the backups too, the same as a tap.',
+    'The Spot+ DJ tile on Home opens the new DJ panel instead of the full DJ page.',
+  ]},
   {version: '2.2.18', date: '2026-12-07', title: 'Next song starts instantly with the screen off, faster starts', items: [
     'Screen off or app in the background: the next song’s audio link is now fetched as soon as you leave the app, not at a timed moment iOS delays. If a link is still on its way when a song ends, Spot+ holds iOS’s audio session open with silence so the phone doesn’t freeze the app, and the song starts the moment its link arrives.',
     'Faster first song: Spot+ now asks the servers that are actually working first. In tests on fresh songs, Europe and Germany were refusing most songs (Germany every one), and new devices used to try those two first. Cold starts dropped from 5–15 s on unlucky songs to about 1.5–2.5 s.',
