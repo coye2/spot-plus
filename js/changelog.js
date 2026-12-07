@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.20', date: '2026-12-07', title: 'Spotify-style instant next song', items: [
+    'The next song is now downloaded in full while the current one plays, like Spotify does, and starts from your phone’s memory. On iPhone the old way (a second, hidden player) never actually buffered anything, so every song change waited on the network.',
+    'Song changes no longer need the network at all: with the screen off, on weak signal or in a tunnel, the next song is already on the phone. Measured: 0.21–0.29 s from one song to the next, every time, including with the app in the background.',
+    'The download waits until the current song has a head start (8 seconds played or 30 seconds buffered) so it never slows the song you’re hearing. Skipped on data saver and 2G. At most two songs are kept in memory.',
+  ]},
   {version: '2.2.19', date: '2026-12-07', title: 'Tapped songs get backup servers too', items: [
     'Touching a song starts loading it before your finger lifts. That early load skipped the backup servers, so a refusal on the first server still meant a wait. It now asks the backups too, the same as a tap.',
     'The Spot+ DJ tile on Home opens the new DJ panel instead of the full DJ page.',

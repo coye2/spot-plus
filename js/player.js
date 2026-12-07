@@ -1,5 +1,6 @@
 // player.js — InstantPlay playback engine: state machine, generation control,
 // dual-element predictive buffering, adaptive stall recovery, lock-screen controls, and offline downloads.
+import * as trackPrefetch from './track-prefetch.js';
 import * as api from './api.js';
 import * as store from './store.js';
 import { NextAudioBuffer } from './audio-buffer.js';
@@ -1258,13 +1259,17 @@ async function load(opts = {}) {
   const allowWarmTake = !opts.keepSkip && (!effectsOn() || !!opts.mixSeconds || inBackground) && !isAirPlayActive();
   const streamKeyForTrack = allowWarmTake ? api.streamKey(t) : '';
   const warmed = streamKeyForTrack ? nextBuffer.take(streamKeyForTrack) : null;
+  // The whole song already downloaded while the last one played (track-prefetch): start it from memory.
+  const prebuf = streamKeyForTrack && !t.local && !opts.mixSeconds && !isCaptured(audio) ? trackPrefetch.takeAudio(streamKeyForTrack) : null;
   // On iOS Safari, secondary <audio> elements often stay at readyState 0 until played; swapping to a cold
   // element spins up a brand new AVPlayer (+300-600ms lag). Reuse the hot active element with the warmed URL instead.
   const reuseHotOnIOS = isIOS && !!warmed && !opts.mixSeconds && (warmed.media.readyState || 0) < 2 && !isCaptured(audio);
-  const bgSource = (inBackground || reuseHotOnIOS) && !isCaptured(audio)
-    ? (warmed?.source || (streamKeyForTrack && !t.local ? memoryEngine.getStream(streamKeyForTrack) : null))
-    : null;
-  const reuseActiveElement = (inBackground || reuseHotOnIOS) && !isCaptured(audio);
+  const bgSource = prebuf
+    ? {...prebuf.source, url: prebuf.objectUrl, remoteUrl: prebuf.source.url, prefetched: true, cacheLayer: 'prefetched'}
+    : (inBackground || reuseHotOnIOS) && !isCaptured(audio)
+      ? (warmed?.source || (streamKeyForTrack && !t.local ? memoryEngine.getStream(streamKeyForTrack) : null))
+      : null;
+  const reuseActiveElement = (inBackground || reuseHotOnIOS || !!prebuf) && !isCaptured(audio);
   telemetry.beginGeneration(my, {
     trackId: t.id,
     trigger: opts.keepSkip ? 'recover' : (opts.trigger || 'play'),
@@ -1390,7 +1395,8 @@ async function load(opts = {}) {
       if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
       state.source = bgSource;
       src = bgSource.url;
-      telemetry.markStage(my, 'resolveEnd', { cacheLayer: warmed ? 'warmed-buffer' : 'memory-cache', sourceKind: bgSource.kind, instance: bgSource.instance, cold: false, prepared: true });
+      if (bgSource.prefetched) objUrl = src; // revoked when the next song loads
+      telemetry.markStage(my, 'resolveEnd', { cacheLayer: bgSource.prefetched ? 'prefetched' : warmed ? 'warmed-buffer' : 'memory-cache', sourceKind: bgSource.kind, instance: bgSource.instance, cold: false, prepared: true });
     } else if (warmed) {
       if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
       state.source = warmed.source;
@@ -1731,6 +1737,10 @@ function prefetch() {
       let source = await (api.prewarm(next) || api.resolve(next));
       if (source?.kind === 'ytrelay') source = await api.warmRelaySource(next, source, { regions: 1 });
       if (source?.unready) return; // no region had it: it is looked up fresh, with backups, when reached
+      if (source?.kind === 'ytrelay' && source.warm && !next.local && trackPrefetch.canPrefetch(navigator.connection)) {
+        scheduleDownload(next, source, generation);
+        return; // a whole song in memory beats a second <audio> element (which doesn't buffer on iPhone)
+      }
 
       if (generation !== warmGeneration || !isPlaying() || state.loading) return;
       // Stage B: prepare Player B once full buffer headroom is met.
@@ -1740,11 +1750,32 @@ function prefetch() {
   prefetchTimer.unref?.();
 }
 
+let downloadTimer = 0;
+/**
+ * Download the next song in full, Spotify-style. Waits until the current song has a head start (8 s played or
+ * 30 s buffered) so the two don't compete for bandwidth; in the background it starts at once.
+ */
+function scheduleDownload(track, source, generation) {
+  clearTimeout(downloadTimer);
+  const attempt = () => {
+    if (generation !== warmGeneration || !current() || state.loading) return;
+    if (!globalThis.document?.hidden && position() < 8 && !audioHasHeadroom(audio, 30)) {
+      downloadTimer = setTimeout(attempt, 2000);
+      downloadTimer.unref?.();
+      return;
+    }
+    const key = api.streamKey(track);
+    trackPrefetch.cancelExcept(key);
+    trackPrefetch.prefetchAudio(key, source).then((ok) => telemetry.recordPrefetch?.(ok)).catch(() => {});
+  };
+  attempt();
+}
+
 // Cold start on the relay: while the first region is still asking YouTube, other regions are asked too. When one of
 // those has the song first and nothing has played yet, switch to it at once instead of waiting for the slow one.
 api.onRelayReady?.((trackId, region) => {
   const cur = current(), src = state.source;
-  if (!cur || String(cur.id) !== String(trackId) || src?.kind !== 'ytrelay' || src.relayRegion === region) return;
+  if (!cur || String(cur.id) !== String(trackId) || src?.kind !== 'ytrelay' || src.prefetched || src.relayRegion === region) return;
   if (!pendingPlay || userPaused || (audio.currentTime || 0) > 0 || (audio.readyState || 0) >= 2) return;
   const path = src.url.slice(src.url.indexOf('/yta'));
   playAssigned({...src, url: region + path, relayRegion: region, warm: true});

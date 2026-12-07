@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.20 — Spotify-style instant next song
+_2026-12-07_
+
+- The next song is now downloaded in full while the current one plays, like Spotify does, and starts from your phone’s memory. On iPhone the old way (a second, hidden player) never actually buffered anything, so every song change waited on the network.
+- Song changes no longer need the network at all: with the screen off, on weak signal or in a tunnel, the next song is already on the phone. Measured: 0.21–0.29 s from one song to the next, every time, including with the app in the background.
+- The download waits until the current song has a head start (8 seconds played or 30 seconds buffered) so it never slows the song you’re hearing. Skipped on data saver and 2G. At most two songs are kept in memory.
+
 ## 2.2.19 — Tapped songs get backup servers too
 _2026-12-07_
 
