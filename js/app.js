@@ -163,6 +163,7 @@ function openSheet({ head = '', items = [], body = '' }) {
   const list = items.filter(Boolean);
   sheetFocus=document.activeElement;
   sheetFns = list.map((x) => x.fn);
+  $('#sheetPanel').classList.remove('dj-sheet');
   $('#sheetPanel').innerHTML = `<div class="grab"></div><button class="icon sheet-close" data-act="sheet-close" aria-label="Close menu">${I.close}</button>${head}${body}<div class="sheet-list">${list.map((x, i) =>
     `<button class="sheet-item" data-act="sheet-pick" data-si="${i}">${x.icon || ''}<span>${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></button>`).join('')}</div>`;
   sheet.hidden = false;
@@ -1462,7 +1463,10 @@ async function handleAct(act, el) {
     case 'np-lyrics': openNP('lyrics');break;
     case 'q-up': player.moveQueue(+el.dataset.qi,+el.dataset.qi-1);break;
     case 'q-down': player.moveQueue(+el.dataset.qi,+el.dataset.qi+1);break;
-    case 'dj-mic': if(location.hash!=='#/dj'){go('#/dj');}dj.voice.listen();break;
+    case 'dj-mic': if(location.hash!=='#/dj'&&!$('#djSheetForm'))openDJSheet();dj.voice.listen();break;
+    case 'dj-sheet': openDJSheet();break;
+    case 'dj-sheet-send': await sendDJSheet(el.dataset.prompt);break;
+    case 'dj-expand': closeSheet();go('#/dj');break;
     case 'dj-suggestion': await dj.start(el.dataset.prompt);break;
     case 'dj-host': await dj.voice.preview(el.dataset.host);syncDJVoice();break;
     case 'search-clear': clearTimeout(searchTimer);$('#globalQ').value='';$('#globalClear').hidden=true;if($('#q')){$('#q').value='';$('#searchClear').hidden=true;runSearch('');}else go('#/search');(matchMedia('(min-width:768px)').matches?$('#globalQ'):$('#q'))?.focus();break;
@@ -2624,7 +2628,21 @@ function viewRecent(){const recent=store.getRecent(),k=reg(recent);return `<h1 c
 function viewLocal(){const tracks=store.getLocalFiles(),k=reg(tracks);return `<h1 class="settings-top">Local files</h1><p class="muted">Audio you choose from your phone or computer, stored in this browser.</p><button class="btn white" data-act="import-local">Add audio files</button>${tracks.length?actions(k)+trackRows(tracks,k):emptyState('Bring your own music','Choose audio files you have permission to play. They stay on this device.')}`;}
 // Spotify's "Tell Spotify what to play": one pill with the dotted AI mark, the prompt, a Beta tag and the mic.
 const DJ_DOTS=`<svg viewBox="0 0 24 24" aria-hidden="true">${[[4,4,.35,1.6],[12,4,1,2.3],[20,4,.35,1.6],[4,12,1,2.3],[12,12,1,2.9],[20,12,1,2.3],[4,20,.35,1.6],[12,20,1,2.3],[20,20,.35,1.6]].map(([x,y,o,r],i)=>`<circle cx="${x}" cy="${y}" r="${r}" opacity="${o}" style="--d:${i*90}ms"/>`).join('')}</svg>`;
-function homeDJ(){return `<div class="home-dj dj-pill-wrap"><form id="homeDJRequest" class="dj-pill"><a class="dj-dots" href="#/dj" aria-label="Open Spot+ DJ">${DJ_DOTS}</a><label for="homeDJPrompt" class="sr-only">Tell Spot+ what to play</label><input id="homeDJPrompt" maxlength="300" placeholder="Tell Spot+ what to play" enterkeyhint="go" autocomplete="off"><span class="dj-beta">Beta</span><button class="icon dj-mic" type="button" data-act="dj-mic" aria-label="Talk to DJ">${I.mic}</button></form></div>`;}
+function homeDJ(){return `<div class="home-dj dj-pill-wrap"><div class="dj-pill" id="homeDJRequest"><span class="dj-dots" aria-hidden="true">${DJ_DOTS}</span><button type="button" class="dj-pill-open" data-act="dj-sheet" aria-label="Tell Spot+ what to play">Tell Spot+ what to play</button><span class="dj-beta">Beta</span><button class="icon dj-mic" type="button" data-act="dj-mic" aria-label="Talk to DJ">${I.mic}</button></div></div>`;}
+const DJ_SUGGEST=['Something like what I played last night','Upbeat songs for a drive','Chill music to help me focus','Throwbacks from 2010 to 2017','Sad songs for a rainy day','Hype me up for the gym','Late night R&B','Songs I haven’t heard in a while'];
+const DJ_EXPAND='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function openDJSheet(){
+  const s=DJ_SUGGEST[Math.floor(Math.random()*DJ_SUGGEST.length)];
+  openSheet({body:`<div class="djs"><div class="djs-top"><button type="button" class="djs-suggest" data-act="dj-sheet-send" data-prompt="${esc(s)}"><span>${esc(s)}</span></button><button type="button" class="icon djs-expand" data-act="dj-expand" aria-label="Open the full DJ">${DJ_EXPAND}</button></div><form id="djSheetForm" class="djs-form"><label class="sr-only" for="djSheetPrompt">Talk to Spot+</label><input id="djSheetPrompt" maxlength="300" placeholder="Talk to Spot+" enterkeyhint="go" autocomplete="off"><button class="icon dj-mic" type="button" data-act="dj-mic" aria-label="Talk to DJ">${I.mic}</button></form><p class="djs-status" id="djSheetStatus" role="status" aria-live="polite"></p></div>`});
+  $('#sheetPanel').classList.add('dj-sheet');
+  $('#djSheetPrompt')?.focus();
+}
+async function sendDJSheet(prompt){
+  prompt=(prompt||'').trim();if(!prompt)return;
+  const st=$('#djSheetStatus');if(st)st.textContent='Picking your music…';
+  try{await dj.start(prompt);closeSheet();if(dj.state.message)toast(dj.state.message);}
+  catch(e){if(st)st.textContent=e.message||'The DJ couldn’t do that. Try asking another way.';}
+}
 function viewDJ(){
  const s=store.getSettings(),k=reg(dj.state.tracks),v=dj.voice.state;
  return `<section class="dj-stage" id="djStage" data-phase="${v.phase}"><h1>DJ</h1><p>Your personal DJ picks the music and talks between songs. Ask for anything.</p><div class="dj-orbit" aria-hidden="true"><b>DJ</b></div><div class="dj-wave" aria-hidden="true">${Array.from({length:9},(_,i)=>'<i style="--i:'+i+'"></i>').join('')}</div><div class="dj-live-state" id="djPhase" ${v.phase==='idle'?'hidden':''}>${v.phase==='idle'?'':esc(v.phase)}</div><div class="dj-caption" id="djCaption" role="status">${esc(v.caption)}</div><div class="dj-transcript" id="djTranscript">${esc(v.transcript)}</div><button class="dj-edit" id="djEdit" data-act="dj-edit" ${v.transcript?'':'hidden'}>Edit what I heard</button>
@@ -2652,6 +2670,7 @@ function syncDJVoice(){
  if($('#djStage')){const stage=$('#djStage');stage.dataset.phase=phase;stage.dataset.voice=v.lastVoice;stage.dataset.responseMs=String(v.responseMs);}
  if($('#djPhase')){const label={listening:'Listening…',thinking:'Thinking…',speaking:'Speaking'}[phase]||phase;$('#djPhase').textContent=phase==='idle'?'':label;$('#djPhase').hidden=phase==='idle';}
  if($('#djCaption'))$('#djCaption').textContent=v.caption;
+ if($('#djSheetStatus')&&phase!=='idle'){const lbl={listening:'Listening…',thinking:'Picking your music…',speaking:''}[phase]??'';$('#djSheetStatus').textContent=v.transcript||lbl;if(v.transcript&&$('#djSheetPrompt'))$('#djSheetPrompt').value=v.transcript;}
  if($('#djTranscript'))$('#djTranscript').textContent=v.transcript;
  if($('#djEdit'))$('#djEdit').hidden=!v.transcript;
  $$('[data-act="dj-mic"]').forEach(b=>{b.setAttribute('aria-pressed',String(v.phase==='listening'));b.setAttribute('aria-label',v.phase==='listening'?'Stop listening':'Talk to DJ');const label=b.querySelector('[data-mic-label]');if(label)label.textContent=v.phase==='listening'?'Stop listening':'Talk to DJ';});
@@ -2886,7 +2905,7 @@ function trapFocus(e,root){if(e.key!=='Tab')return;const focusable=$$('button:no
 document.addEventListener('keydown',e=>{if(!sheet.hidden)trapFocus(e,sheet);else if(npOpen&&matchMedia(MOBILE_QUERY).matches)trapFocus(e,np);if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();go('#/search');}if(!e.target.closest('input,textarea,select,button')&&e.altKey){if(e.key==='ArrowRight'){e.preventDefault();player.next();}if(e.key==='ArrowLeft'){e.preventDefault();player.prev();}}});
 document.addEventListener('submit',e=>{if(e.target.id==='catalogSearch'){e.preventDefault();clearTimeout(searchTimer);runSearch($('#q').value.trim());$('#q').blur();}});
 $('#globalSearch').addEventListener('submit',e=>{e.preventDefault();go(`#/search/${encodeURIComponent($('#globalQ').value.trim())}`);});
-document.addEventListener('submit',e=>{if(['djRequest','homeDJRequest'].includes(e.target.id)){e.preventDefault();const prompt=e.target.querySelector('input').value.trim();if(e.target.id==='homeDJRequest')go('#/dj');dj.start(prompt);}});
+document.addEventListener('submit',e=>{if(e.target.id==='djSheetForm'){e.preventDefault();sendDJSheet(e.target.querySelector('input').value);return;}if(['djRequest','homeDJRequest'].includes(e.target.id)){e.preventDefault();const prompt=e.target.querySelector('input').value.trim();if(e.target.id==='homeDJRequest')go('#/dj');dj.start(prompt);}});
 document.addEventListener('change',e=>{if(e.target.id==='djConversation')dj.voice.toggleConversation();});
 document.addEventListener('input',e=>{if(['libraryQ','pageLibraryQ'].includes(e.target.id)){libraryQuery=e.target.value;renderSidebar();}});
 $('#localFilesInput').addEventListener('change',async e=>{const files=[...e.target.files];if(!files.length)return;const progress=toast('Importing local audio…',{sticky:true});try{for(const file of files)await player.importLocalFile(file);progress.set(`Added ${plural(files.length,'audio file')}`);go('#/local');}catch(err){progress.set(err.message);}finally{progress.close(4000);e.target.value='';}});

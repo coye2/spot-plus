@@ -32,6 +32,7 @@
 
 /* ---- DJ prompt: one rounded pill, dotted AI mark, Beta tag, mic. ---- */
 .home-dj.dj-pill-wrap { display: block; margin: 6px 0 26px; }
+.home-dj .dj-pill { gap: 8px; }
 .home-dj .dj-pill, body[data-ui="spotplus"] .home-dj .dj-pill {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 0 8px 0 14px;
   border-radius: 999px; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
@@ -52,3 +53,27 @@
   background: color-mix(in srgb, var(--text, #fff) 62%, transparent); color: var(--canvas, #121212); }
 .home-dj .dj-mic { flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--text, #fff); }
 .home-dj .dj-mic svg { width: 24px; height: 24px; }
+
+/* ---- DJ sheet: Spotify-style "Talk to" panel instead of a full page. ---- */
+.home-dj .dj-pill-open { flex: 1; min-width: 0; height: 56px; padding: 0; text-align: left; background: none; border: 0;
+  color: color-mix(in srgb, var(--text, #fff) 58%, transparent); font: inherit; font-size: 16px; font-weight: 700; letter-spacing: -.2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+.home-dj .dj-pill-open:active { transform: none; }
+.sheet-panel.dj-sheet { padding: 14px 12px calc(10px + var(--sb, 0px));
+  background: linear-gradient(160deg, color-mix(in srgb, #8a5a4a 40%, var(--hover, #2a2a2a)), color-mix(in srgb, #4b3f6b 45%, var(--hover, #2a2a2a))); }
+.sheet-panel.dj-sheet .grab, .sheet-panel.dj-sheet .sheet-close, .sheet-panel.dj-sheet .sheet-list { display: none; }
+.djs-top { display: flex; align-items: center; gap: 8px; }
+.djs-suggest { flex: 1; min-width: 0; min-height: 50px; padding: 0 18px; border: 0; border-radius: 14px; text-align: left;
+  background: color-mix(in srgb, #fff 12%, transparent); color: var(--text, #fff); font: inherit; font-size: 16px; font-weight: 700;
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.djs-suggest span { display: block; white-space: nowrap; overflow: hidden; }
+.djs-expand { flex: none; width: 50px; height: 50px; border-radius: 50%; background: color-mix(in srgb, #fff 12%, transparent); color: var(--text, #fff); }
+.djs-expand svg { width: 22px; height: 22px; }
+.djs-form { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 0 4px; }
+.djs-form input, .djs-form input:focus { flex: 1; min-width: 0; height: 56px; border: 0 !important; outline: 0; background: transparent !important;
+  box-shadow: none !important; color: var(--text, #fff); font-size: 19px !important; font-weight: 700; caret-color: #1ed760; padding: 0 !important; }
+.djs-form input::placeholder { color: color-mix(in srgb, var(--text, #fff) 55%, transparent); }
+.djs-form .dj-mic { width: 44px; height: 44px; color: var(--text, #fff); }
+.djs-form .dj-mic[aria-pressed="true"] { color: #1ed760; }
+.djs-status { margin: 0 6px; min-height: 0; font-size: 13px; color: color-mix(in srgb, var(--text, #fff) 70%, transparent); }
+.djs-status:empty { display: none; }

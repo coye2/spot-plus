@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.12 — DJ opens right on Home
+_2026-12-07_
+
+- Tapping “Tell Spot+ what to play” now opens a small panel from the bottom of the screen, like Spotify, instead of the full DJ page. Type what you want or tap the suggestion and the music starts.
+- The mic in the panel listens right there, and the expand button opens the full DJ if you want voices and settings.
+
 ## 2.2.11 — Lyrics in the player, new DJ prompt
 _2026-12-07_
 

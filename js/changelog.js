@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.12', date: '2026-12-07', title: 'DJ opens right on Home', items: [
+    'Tapping “Tell Spot+ what to play” now opens a small panel from the bottom of the screen, like Spotify, instead of the full DJ page. Type what you want or tap the suggestion and the music starts.',
+    'The mic in the panel listens right there, and the expand button opens the full DJ if you want voices and settings.',
+  ]},
   {version: '2.2.11', date: '2026-12-07', title: 'Lyrics in the player, new DJ prompt', items: [
     'The player shows the line being sung, large, right above the song title, like Spotify. Tap it to open full lyrics.',
     'Scroll down in the player for the Lyrics card: the lines around the one being sung, a share button that makes a lyrics card for your story, and a button to open full lyrics.',
