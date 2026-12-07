@@ -251,6 +251,7 @@ export const getAudioSessionInfo = () => ({
   gaplessArmed: gaplessScheduler.isArmed(),
 });
 export function pause() {
+  endBridge(true);
   userPaused = true;
   pendingPlay = false;
   continuity.intent = 'paused';
@@ -349,6 +350,7 @@ function failAttempt(ticket, mediaErr = null) {
 }
 
 function assignSrc(url) {
+  endBridge();
   const ticket = ++liveAttempt;
   mediaTicket = ticket;
   if (typeof url === 'string' && url.includes('/yta?')) telemetry.recordRelayRequest('yta-get');
@@ -996,6 +998,38 @@ function unlock() {
 }
 bindUnlockListener();
 const isRealSrc = () => audio.src && !audio.src.startsWith('data:');
+// iOS closes a locked phone's audio session (and soon freezes the app) the moment nothing is playing. If the next
+// song's link is still on its way when a song ends in the background, play silence on the same element so the
+// session stays open; the real song replaces it as soon as its link arrives.
+let silenceUri = '', bridging = false;
+function silence() {
+  if (silenceUri) return silenceUri;
+  const rate = 8000, samples = rate / 2, bytes = new Uint8Array(44 + samples * 2), v = new DataView(bytes.buffer);
+  const tag = (o, t) => { for (let i = 0; i < 4; i++) bytes[o + i] = t.charCodeAt(i); };
+  tag(0, 'RIFF'); v.setUint32(4, 36 + samples * 2, true); tag(8, 'WAVE'); tag(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); tag(36, 'data'); v.setUint32(40, samples * 2, true);
+  let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  silenceUri = 'data:audio/wav;base64,' + btoa(bin);
+  return silenceUri;
+}
+function bridgeWithSilence() {
+  if (!globalThis.document?.hidden || isCaptured(audio) || isEmbed() || isSpotifyOfficial()) return false;
+  try {
+    bridging = true;
+    audio.loop = true;
+    suppressError = true;
+    audio.src = silence();
+    audio.play().catch(() => {});
+    return true;
+  } catch { bridging = false; audio.loop = false; return false; }
+}
+function endBridge(stop = false) {
+  if (!bridging) return;
+  bridging = false;
+  audio.loop = false;
+  if (stop) { try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch { /* ignore */ } }
+}
 // Leaving the app must never stop the music. (iPhone fires 'pagehide' when a home-screen app is only
 // switched away from, so pausing there cut songs off. A truly closed app is ended by iOS itself.)
 window.addEventListener('pagehide', () => {
@@ -1344,6 +1378,7 @@ async function load(opts = {}) {
     navigator.mediaSession.playbackState = (pendingPlay && !userPaused) ? 'playing' : 'paused';
   }
   positionState(restorePos);
+  if (reuseActiveElement && !bgSource && !warmed && !t.local && pendingPlay && !userPaused) bridgeWithSilence();
 
   try {
     let src;
@@ -1382,6 +1417,7 @@ async function load(opts = {}) {
           audio.pause();
           audio.removeAttribute('src');
           audio.load();
+          endBridge();
           spotifyToken = my;
           state.source = spSource;
           setPhase(pendingPlay ? STATES.PLAYING : STATES.IDLE);
@@ -1421,6 +1457,7 @@ async function load(opts = {}) {
         audio.pause();
         audio.removeAttribute('src');
         audio.load();
+        endBridge();
         ytToken = my;
         embedExtended = false;
         telemetry.markStage(my, 'mediaInit', { sourceKind: 'youtube-embed', instance: 'youtube.com' });
@@ -1535,6 +1572,7 @@ async function load(opts = {}) {
     telemetry.recordFailure(globalThis.navigator?.onLine === false ? 'network' : 'upstream');
     // Automatic never settles for a clip: a song with no full version anywhere is skipped, with a note.
     if (!state.offline && !t.local && !t.direct && store.getSettings().source === 'auto' && !opts.sourceOverride) { skipUnavailable(t); save(); return; }
+    endBridge(true);
     telemetry.markFailed(my);
     setPhase(STATES.FAILED);
     state.error = `Couldn’t play “${t.title}”. ${e.message}`;
@@ -1639,7 +1677,14 @@ function prefetch() {
       reason: 'legacy',
     };
 
-  if (!adaptive.stageA || !netProfile.preloadStageA || !next || !isPlaying() || state.loading) {
+  // Locked screen / app in the background: iOS slows timers and freezes the app soon after a song ends, so the next
+  // song's link must be ready now, not at a timed moment near the end.
+  const hidden = !!globalThis.document?.hidden;
+  if (hidden && store.getSettings().preloadNext !== false && next && !next.local) {
+    adaptive.stageA = true;
+    adaptive.delayMs = 0;
+  }
+  if (!adaptive.stageA || (!netProfile.preloadStageA && !hidden) || !next || !isPlaying() || state.loading) {
     if (!next || store.getSettings().preloadNext === false) nextBuffer.clear();
     if (next && isPlaying() && !state.loading && adaptive.delayMs > 0) {
       prefetchTimer = setTimeout(() => { if (generation === warmGeneration && isPlaying() && !state.loading) prefetch(); }, adaptive.delayMs);
@@ -1673,7 +1718,7 @@ function prefetch() {
       if (generation !== warmGeneration || !isPlaying() || state.loading) return;
       // Fast Stage A (especially critical on iPhone where navigator.connection is absent):
       // Pre-resolve and warm ONLY the immediate next track once the current song has >= 2s buffer or >= 0.4s playback.
-      const stageAReady = isEmbed() || audioHasHeadroom(audio, 2) || (audio.currentTime || 0) >= 0.4;
+      const stageAReady = hidden || isEmbed() || audioHasHeadroom(audio, 2) || (audio.currentTime || 0) >= 0.4;
       if (!stageAReady) {
         prefetchTimer = setTimeout(() => { if (generation === warmGeneration && isPlaying() && !state.loading) prefetch(); }, 650);
         prefetchTimer.unref?.();
@@ -1685,6 +1730,7 @@ function prefetch() {
       // Stage A: resolve candidate sources for next track and warm 1 relay edge early (bounded to 1 track).
       let source = await (api.prewarm(next) || api.resolve(next));
       if (source?.kind === 'ytrelay') source = await api.warmRelaySource(next, source, { regions: 1 });
+      if (source?.unready) return; // no region had it: it is looked up fresh, with backups, when reached
 
       if (generation !== warmGeneration || !isPlaying() || state.loading) return;
       // Stage B: prepare Player B once full buffer headroom is met.
@@ -1792,7 +1838,7 @@ function bindAudio(media) {
   boundAudio.add(media);
   configureAudioElement(media);
   allMedia.add(globalThis.WeakRef ? new WeakRef(media) : media);
-  const listen = (event, fn) => media.addEventListener(event, () => { if (media === audio) fn(); });
+  const listen = (event, fn) => media.addEventListener(event, () => { if (media === audio && !bridging) fn(); });
   // Only the current track may make sound: a spare/preloaded element that starts on its own is stopped at once.
   media.addEventListener('play', () => {
     if (media !== audio && media.src && !media.src.startsWith('data:')) media.pause();

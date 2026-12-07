@@ -25,16 +25,28 @@ export async function countInstall({standalone, storage = globalThis.localStorag
   if (data) try { storage.setItem(COUNTED, '1'); } catch { /* storage blocked */ }
   return data;
 }
-let lastBeat = 0, lastPlaying = null;
-/** Check in while music plays (about every 4 minutes), and once when it stops. */
-export function heartbeat(playing) {
-  const now = Date.now();
-  if (playing === lastPlaying && now - lastBeat < 230_000) return null;
-  if (!playing && !lastPlaying) return null;
+let lastBeat = 0, lastPlaying = null, stopTimer = null;
+const send = (playing) => {
   if (!scheduler.canRun(PRIORITY.ANALYTICS)) return null;
-  lastBeat = now; lastPlaying = playing;
+  lastBeat = Date.now(); lastPlaying = playing;
   const id = deviceId(); if (!id) return null;
   return post('/listening', {device: id, playing});
+};
+/**
+ * Check in while music plays (about every 4 minutes), and once when it stops. Song changes, buffering and quick
+ * pauses flip “playing” off and on within a second, so a stop is only reported after a minute of silence
+ * (each flip used to send a request: three or four per song start).
+ */
+export function heartbeat(playing, {stopDelayMs = 60_000} = {}) {
+  if (playing) {
+    clearTimeout(stopTimer); stopTimer = null;
+    if (lastPlaying === true && Date.now() - lastBeat < 230_000) return null;
+    return send(true);
+  }
+  if (lastPlaying !== true || stopTimer) return null;
+  stopTimer = setTimeout(() => { stopTimer = null; send(false); }, stopDelayMs);
+  stopTimer.unref?.();
+  return null;
 }
 export async function stats() {
   if (!scheduler.canRun(PRIORITY.ANALYTICS)) return null;

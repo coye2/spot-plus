@@ -488,8 +488,10 @@ export function noteRelaySong(ok) {
 // address that asked). A refused region is rested for 90 seconds.
 // Measured live 2026-11-19 (10 songs): Europe 8/10, main 2/10, US West 0/10. YouTube refuses Cloudflare's US
 // addresses far more, so Europe goes first; the order then adapts to what works on this device.
-export const RELAY_REGIONS = ['https://spot-plus-relay-eu.pwr97pnmkn.workers.dev', 'https://spot-plus-relay-de.pwr97pnmkn.workers.dev',
-  'https://spot-plus-canvas.pwr97pnmkn.workers.dev', 'https://spot-plus-relay-asia.pwr97pnmkn.workers.dev', 'https://spot-plus-relay-west.pwr97pnmkn.workers.dev'];
+// Order = first choice on a new device (each device then learns its own best). Measured 2026-12-07 on fresh songs:
+// main, Asia and US West started 5 of 6; Europe 2 of 6; Germany 0 of 6 (YouTube was refusing its addresses).
+export const RELAY_REGIONS = ['https://spot-plus-relay-west.pwr97pnmkn.workers.dev', 'https://spot-plus-canvas.pwr97pnmkn.workers.dev',
+  'https://spot-plus-relay-asia.pwr97pnmkn.workers.dev', 'https://spot-plus-relay-eu.pwr97pnmkn.workers.dev', 'https://spot-plus-relay-de.pwr97pnmkn.workers.dev'];
 const MAIN_REGION = 'https://spot-plus-canvas.pwr97pnmkn.workers.dev';
 // Per-region record of recent results on this device (kept between visits): the best region is asked first.
 const REGION_KEY = 'spotplus.relayRegions';
@@ -629,8 +631,11 @@ function probeRegions(trackId, regions, path, signal) {
 export async function warmRelaySource(track, source, {regions = 1, signal} = {}) {
   if (source?.kind !== 'ytrelay' || !track?.id || workerLimited()) return source;
   const ready = warmRegion(track.id);
-  const region = ready || await (relayWarming.get(track.id) || probeRegions(track.id, regionsFor(track.id).slice(0, regions),
-    source.url.slice(source.url.indexOf('/yta')), signal));
+  const path = source.url.slice(source.url.indexOf('/yta'));
+  let region = ready || await (relayWarming.get(track.id) || probeRegions(track.id, regionsFor(track.id).slice(0, regions), path, signal));
+  // That region refused the song (YouTube blocks some regions at times): try two others before the song is reached,
+  // instead of leaving it pointed at a region that will stall for seconds when it starts.
+  if (!region && !signal?.aborted && !workerLimited()) region = await probeRegions(track.id, regionsFor(track.id).slice(0, 2), path, signal);
   if (region) {
     if (region !== source.relayRegion) {
       source.url = region + source.url.slice(source.url.indexOf('/yta'));
@@ -640,6 +645,11 @@ export async function warmRelaySource(track, source, {regions = 1, signal} = {})
     const w = relayWarm.get(track.id);
     if (w?.duration > 0 && !(source.duration > 0)) source.duration = w.duration;
     remember(streamKey(track, getSettings(), source.videoId || getVideoCache(track.id)?.id || ''), source);
+  } else if (!signal?.aborted && !workerLimited()) {
+    // No region has it ready: drop the saved link so the song is looked up fresh (with backups) when it's reached.
+    forget(streamKey(track, getSettings(), source.videoId || getVideoCache(track.id)?.id || ''));
+    source.warm = false;
+    source.unready = true;
   }
   return source;
 }
@@ -668,8 +678,9 @@ export async function relayStream(track, signal, matches, { prewarm = false } = 
   // Cold start: while this region is asked, one secondary region is hedged ONLY for interactive playback
   // (never during background prewarm, where warmRelaySource already probes 1 region cleanly).
   if (!prewarm && !warm && track?.id && !relayWarming.has(track.id) && !workerLimited()) {
-    // One other region only: asking all of them for every song used up the free plan's daily requests.
-    const hedge = regionsFor(track.id).filter((b) => b !== region).slice(0, 1);
+    // Two other regions: YouTube refuses whole regions at times (one refused every song in a test), and with a single
+    // backup an unlucky pair meant a 5-second stall. Still far below asking all five for every song.
+    const hedge = regionsFor(track.id).filter((b) => b !== region).slice(0, 2);
     if (hedge.length) probeRegions(track.id, hedge, relayUrl('', id, alt, fmt)).catch(() => {});
   }
   return {url: relayUrl(region, id, alt, fmt), relayRegion: region, warm: !!warm, mime: fmt.includes('opus') ? 'audio/webm' : 'audio/mp4',
@@ -677,6 +688,7 @@ export async function relayStream(track, signal, matches, { prewarm = false } = 
     videoId: id, candidates: all.slice(0, 6), catalogId: id, title: pick.title, channel: pick.channel || pick.author, why: pick.why || '',
     duration: pick.duration || track.duration, alternatives: []};
 }
+const sourceRest = new Map();
 // Ask the worker once (on the first song) whether SoundCloud is set up, so nothing waits on it when it is not.
 let scKnown = '';
 // The worker relabels Monochrome's FLAC (sent as application/octet-stream) so Safari plays it.
@@ -1392,7 +1404,7 @@ async function resolveUncached(t, { skip = [], signal, cors = false, allowEmbed 
     if (activeKinds.includes('monochrome') && !skip.includes(MONO_BASE)) sources.push({ kind: 'monochrome', base: MONO_BASE });
     if (activeKinds.includes('jiosaavn')) {
       for (const base of orderedInstances('jiosaavn', inst, set).slice(0, 2)) {
-        if (!skip.includes(base)) sources.push({ kind: 'jiosaavn', base });
+        if (!skip.includes(base) && !(sourceRest.get(base) > Date.now())) sources.push({ kind: 'jiosaavn', base });
       }
     }
     if (activeKinds.includes('hifi')) {
@@ -1434,6 +1446,9 @@ async function resolveUncached(t, { skip = [], signal, cors = false, allowEmbed 
         return value;
       } catch (error) {
         if (!raceSignal.aborted) recordSpeed(base, performance.now() - began, false, { fatal: isFatalHttp(error) });
+        // A server that is down or rate-limiting (a network/CORS failure, 429 or 5xx) sits out for 10 minutes
+        // instead of costing a request on every song (JioSaavn's public server answered 429 to every song).
+        if (!raceSignal.aborted && kind === 'jiosaavn' && (error?.name === 'TypeError' || error?.status === 429 || error?.status >= 500)) sourceRest.set(base, Date.now() + 10 * 60e3);
         throw error;
       }
     }, { signal: raceSignal, quality: set.quality, concurrency: 8, qualityWait: 180 });

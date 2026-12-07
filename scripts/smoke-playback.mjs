@@ -8,7 +8,8 @@ import {spawn} from 'node:child_process';
 import {ALLOWED_ID_HASHES, DEV_ACCESS_STORAGE_KEY, createSessionToken} from '../js/maintenance.js';
 import {APP_VERSION} from '../js/changelog.js';
 
-const {chromium} = await import('playwright').catch(() => import(process.env.PLAYWRIGHT_CORE || 'playwright-core'));
+const pw = await import('playwright').catch(() => import(process.env.PLAYWRIGHT_CORE || 'playwright-core'));
+const chromium = process.env.BROWSER === 'webkit' ? pw.webkit : pw.chromium;
 // The worker only answers pages from Spot+'s own site and its local test address (port 8080).
 const port = '8080';
 const origin = 'http://127.0.0.1:' + port;
@@ -26,7 +27,7 @@ try {
   browser = await chromium.launch({
     headless: true,
     executablePath: process.env.CHROME || undefined,
-    args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
+    ...(process.env.BROWSER === 'webkit' ? {} : {args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required']}),
     ...(proxy ? {proxy: {server: proxy, bypass: '127.0.0.1,localhost'}} : {}),
   });
   const ctx = await browser.newContext({
@@ -131,8 +132,32 @@ try {
   const after = await snap();
   assert.ok(after.playing && after.pos > before.pos + 2, `kept playing while hidden: ${before.pos} -> ${after.pos}`);
   log(`OK  Hidden page: still playing (${before.pos.toFixed(1)}s -> ${after.pos.toFixed(1)}s)`);
-  await checkAdvance(1, 'Relay song 2 (hidden)');
+  // Locked screen: the next song must already have its link and start at once (iOS freezes the app otherwise).
+  {
+    const s = await snap();
+    await seek(s.elDur - 4);
+    const endAt = Date.now() + 4000;
+    await waitFor((x) => x.index === 2, 20000, 'Relay song 2 (hidden): moves to the next song');
+    const gapStart = Date.now();
+    await waitFor((x) => x.index === 2 && x.playing && x.pos > 0.2, 20000, 'Relay song 3 (hidden): sound');
+    const prepared = await page.evaluate(async () => (await import('./js/playback-telemetry.js')).snapshot?.()?.last?.prepared ?? null).catch(() => null);
+    log(`OK  Relay song 2 (hidden): next song audible ${((Date.now() - gapStart) / 1000).toFixed(2)}s after the switch (song ended ~${((gapStart - endAt) / 1000).toFixed(1)}s after the 4 s mark)${prepared == null ? '' : ', link ready in advance: ' + prepared}`);
+  }
   await checkSong(2, 'Relay song 3', {hidden: true});
+  // Locked screen with no link ready (preloading off): silence keeps the audio session open until the song starts.
+  {
+    await page.evaluate(async () => { (await import('./js/store.js')).setSettings({preloadNext: false}); (await import('./js/api.js')).clearStreamCache(); });
+    await page.evaluate(async () => { const p = await import('./js/player.js'); p.state.queue.push({id: 'e2e-levitating', title: 'Levitating', artist: 'Dua Lipa', duration: 203}); });
+    const s = await snap();
+    await page.evaluate(async () => { globalThis.__bridgeSeen = false; const p = await import('./js/player.js'); const tick = setInterval(() => { if (String(p.el.src).startsWith('data:audio/wav')) { globalThis.__bridgeSeen = true; clearInterval(tick); } }, 20); });
+    await seek(s.elDur - 2);
+    await waitFor((x) => x.index === 3, 15000, 'Cold hidden advance: switch');
+    const t = Date.now();
+    await waitFor((x) => x.index === 3 && x.playing && x.pos > 0.2, 30000, 'Cold hidden advance: sound');
+    const bridged = await page.evaluate(() => globalThis.__bridgeSeen);
+    log(`OK  Cold hidden advance: "Levitating" audible ${((Date.now() - t) / 1000).toFixed(1)}s after the switch; silence bridge ${bridged ? 'held the session' : 'not needed'}`);
+    await page.evaluate(async () => (await import('./js/store.js')).setSettings({preloadNext: true}));
+  }
   await page.evaluate(() => globalThis.__setHidden(false));
 
   // 3. Automatic mode, the default: whichever full-song source answers first.

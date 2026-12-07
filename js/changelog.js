@@ -1,6 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.18', date: '2026-12-07', title: 'Next song starts instantly with the screen off, faster starts', items: [
+    'Screen off or app in the background: the next song’s audio link is now fetched as soon as you leave the app, not at a timed moment iOS delays. If a link is still on its way when a song ends, Spot+ holds iOS’s audio session open with silence so the phone doesn’t freeze the app, and the song starts the moment its link arrives.',
+    'Faster first song: Spot+ now asks the servers that are actually working first. In tests on fresh songs, Europe and Germany were refusing most songs (Germany every one), and new devices used to try those two first. Cold starts dropped from 5–15 s on unlucky songs to about 1.5–2.5 s.',
+    'Cold starts ask two backup servers instead of one, so a refusal no longer means a 5-second wait.',
+    'When the next song’s server refuses it, two others are tried before you reach it. Skips with the next song ready measured 0.24–0.29 s.',
+    'Fewer wasted server requests: the “listening now” check-in no longer fires three or four times per song start, and a backup music server that is rate-limiting is skipped for 10 minutes instead of being asked on every song.',
+  ]},
   {version: '2.2.17', date: '2026-12-07', title: 'Spotify import works even when the phone site hides your library', items: [
     'Spotify’s phone website now hides your library from the helper. Helper 1.9.2 still hands Spot+ your account, and Spot+ brings in your public playlists itself through its own server: no Spotify session needed.',
     'For Liked Songs and private playlists, the panel tells you the one-tap fix: Request Desktop Website in Safari, then Read library again.',
