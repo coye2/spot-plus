@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.15', date: '2026-12-07', title: 'Spotify helper 1.9.0: a second way to read your library', items: [
+    'Spotify’s phone website no longer shows your library, and its own requests keep changing. If the helper’s usual read fails, it now reads your Liked Songs, playlists, albums and followed artists through Spotify’s official Web API with your signed-in session instead. Nothing has to show on the page.',
+    'If both ways fail, the panel shows both reasons, so the exact problem can be fixed.',
+  ]},
   {version: '2.2.14', date: '2026-12-07', title: 'Spotify helper 1.8.1: library reading fixed', items: [
     'Spotify updated its website and renamed the requests the helper uses to read your library and playlists, so syncing stopped after your profile loaded. Helper 1.8.1 uses Spotify’s new names.',
     'The helper now repairs itself next time: if Spotify renames those requests again, it reads the new names from Spotify’s own page and tries again, instead of failing.',

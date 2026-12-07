@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.15 — Spotify helper 1.9.0: a second way to read your library
+_2026-12-07_
+
+- Spotify’s phone website no longer shows your library, and its own requests keep changing. If the helper’s usual read fails, it now reads your Liked Songs, playlists, albums and followed artists through Spotify’s official Web API with your signed-in session instead. Nothing has to show on the page.
+- If both ways fail, the panel shows both reasons, so the exact problem can be fixed.
+
 ## 2.2.14 — Spotify helper 1.8.1: library reading fixed
 _2026-12-07_
 

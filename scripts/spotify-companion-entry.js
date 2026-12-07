@@ -1,5 +1,5 @@
 // Bundled with spotify-reader.js by build-companion.mjs. Runs only on open.spotify.com.
-/* global READ_QUERIES, SPOTIFY_QUERY_URL, COMPANION_VERSION, readSpotifyAccount, canAutoRead, encodeLibraryText, readSpotifyStats, readSpotifyProfile, SpotPlusSync */
+/* global webLibraryPathAllowed, readSpotifyAccountWeb, READ_QUERIES, SPOTIFY_QUERY_URL, COMPANION_VERSION, readSpotifyAccount, canAutoRead, encodeLibraryText, readSpotifyStats, readSpotifyProfile, SpotPlusSync */
 function runSpotifyCompanion(){
   if(location.origin!=='https://open.spotify.com'||document.getElementById('spotplus-companion'))return;
   const permittedOrigins=['https://coye2.github.io'];
@@ -114,15 +114,16 @@ function runSpotifyCompanion(){
   }
   // GET-only access to the allowlisted listening-stats paths on Spotify's public Web API,
   // using the web player's own authorization. Nothing is written to the account.
-  async function webGet(path){
-    if(!/^\/v1\/me\/(top\/(tracks|artists)\?time_range=(short|medium|long)_term&limit=50|player\/recently-played\?limit=50)$/.test(path))throw new Error('Only reading listening stats is supported.');
+  async function webGet(path,retry=true){
+    if(!/^\/v1\/me\/(top\/(tracks|artists)\?time_range=(short|medium|long)_term&limit=50|player\/recently-played\?limit=50)$/.test(path)&&!webLibraryPathAllowed(path))throw new Error('Only reading your music library is supported.');
     controller?.signal.throwIfAborted();
     if(!/^Bearer\s+\S+$/.test(credentials.authorization||''))throw new Error('Spotify session not ready.');
     const timeout=new AbortController(),id=setTimeout(()=>timeout.abort(),15000),abort=()=>timeout.abort();
     controller?.signal.addEventListener('abort',abort,{once:true});
     try{
       const response=await originalFetch('https://api.spotify.com'+path,{headers:{authorization:credentials.authorization,accept:'application/json'},credentials:'omit',cache:'no-store',redirect:'error',signal:timeout.signal});
-      if(!response.ok){const error=new Error('Spotify stats unavailable ('+response.status+').');error.status=response.status;throw error;}
+      if(response.status===429&&retry){const wait=Math.min(20,Math.max(1,Number(response.headers.get('retry-after'))||5));clearTimeout(id);await new Promise(r=>setTimeout(r,wait*1000));return webGet(path,false);}
+      if(!response.ok){const error=new Error('Spotify didn’t answer ('+response.status+').');error.status=response.status;throw error;}
       return await response.json();
     }finally{clearTimeout(id);controller?.signal.removeEventListener('abort',abort);}
   }
@@ -181,7 +182,15 @@ function runSpotifyCompanion(){
       library=null;libraryText=null;controller=new AbortController();controls(true);for(const id of ['copy','send','save'])root.getElementById(id).hidden=true;
       notify('reading');
       try{
-        library=await readSpotifyAccount(query,{signal:controller.signal,onProgress:status});
+        try{library=await readSpotifyAccount(query,{signal:controller.signal,onProgress:status});}
+        catch(error){
+          // The web player's own requests failed (Spotify changed them, or this phone site doesn't load them).
+          // Read the same library through Spotify's public Web API with this signed-in session instead.
+          if(controller.signal.aborted)throw error;
+          status('Trying another way…');
+          try{library=await readSpotifyAccountWeb(webGet,{signal:controller.signal,onProgress:status});}
+          catch(second){if(controller.signal.aborted)throw second;throw new Error(String(error.message||error)+' (Second try: '+String(second.message||second)+')');}
+        }
         // Listening stats ride along automatically. Optional: the library still sends if they fail.
         try{library.stats=await readSpotifyStats(webGet,{onProgress:status});publishStats(library.stats,library.account).catch(()=>{});}
         catch(error){if(controller.signal.aborted)throw error;library.stats=null;library.statsError=String(error.message||'Stats unavailable').slice(0,200);}

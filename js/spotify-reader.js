@@ -1,6 +1,6 @@
 // Read-only Spotify web-client adapter. No cookie access, login or audio extraction.
 // Request names/hashes describe Spotify's interface; see docs/spotify-helper.md.
-export const COMPANION_VERSION = '1.8.1';
+export const COMPANION_VERSION = '1.9.0';
 export const SPOTIFY_QUERY_URL = 'https://api-partner.spotify.com/pathfinder/v2/query';
 export const READ_QUERIES = Object.freeze({
   profileAttributes:'08ffb4730af3746e04a8301396f20875dbbce10c75243803091a9274eacc8ac0',
@@ -178,6 +178,74 @@ export async function readSpotifyAccount(query,{signal,onProgress=()=>{}}={}) {
   // Catch account switches during a long read.
   const end=(await query('profileAttributes',{})).data?.me?.profile?.username;
   if(end!==account.id)throw new Error('The Spotify account changed during sync. Please start again.');
+  return library;
+}
+
+// Second way in: Spotify's public Web API (api.spotify.com/v1), read with the same signed-in session. Used when the
+// web player's own requests fail, for example on phones where Spotify's site no longer shows the library.
+const WEB_ID='[A-Za-z0-9]{22}';
+const WEB_LIBRARY_PATHS=[
+  /^\/v1\/me$/,
+  /^\/v1\/me\/(tracks|playlists|albums)\?limit=50&offset=\d{1,5}$/,
+  new RegExp('^\\/v1\\/playlists\\/'+WEB_ID+'\\/(tracks|items)\\?limit=100&offset=\\d{1,5}$'),
+  new RegExp('^\\/v1\\/me\\/following\\?type=artist&limit=50(&after='+WEB_ID+')?$'),
+];
+export const webLibraryPathAllowed=path=>typeof path==='string'&&WEB_LIBRARY_PATHS.some(r=>r.test(path));
+export function readWebLibraryTrack(t){
+  const w=readWebTrack(t);
+  if(!w||t?.type&&t.type!=='track'||t?.is_local)return null;
+  return {id:'spotify:'+w.spotifyId,spotifyId:w.spotifyId,provider:'spotify-import',title:w.title,artist:w.artist,album:w.album,cover:w.cover,coverXl:w.cover,duration:w.duration,explicit:!!t.explicit,externalUrl:'https://open.spotify.com/track/'+w.spotifyId};
+}
+async function webPages(get,path,{key='items',max=10000,signal,step=50}={}){
+  const out=[];
+  for(let offset=0;offset<=max;offset+=step){
+    signal?.throwIfAborted();
+    const page=await get(path(offset));
+    const items=page?.[key]?.items??page?.items;
+    if(!Array.isArray(items))throw new Error('Spotify returned unexpected library data.');
+    out.push(...items);
+    const total=Number(page?.total??page?.[key]?.total);
+    if(!items.length||items.length<step||(Number.isFinite(total)&&out.length>=total)||!page?.next&&!page?.[key]?.next)return out;
+  }
+  throw new Error('This collection is too large for a phone sync. Use the Spotify data export instead.');
+}
+export async function readSpotifyAccountWeb(get,{signal,onProgress=()=>{}}={}){
+  onProgress('Reading your Spotify profile…');
+  const me=await get('/v1/me');
+  const id=cleanText(me?.id,120);
+  if(!id)throw new Error('Sign in to Spotify on this website, then try again.');
+  const account={id,name:cleanText(me.display_name,120)||id,avatar:(Array.isArray(me.images)?me.images:[]).map(i=>({url:i?.url,width:Number(i?.width)||0})).filter(i=>spotifyCover(i.url)),externalUrl:spotifyProfileURL(id)};
+  const library={app:'spotplus-account',version:2,complete:true,account,capturedAt:Date.now(),likes:[],likesUnreadable:0,playlists:[],albums:[],artists:[],skipped:0,via:'web-api'};
+  const tracks=items=>{const list=[];for(const it of items){const t=readWebLibraryTrack(it?.track??it?.item);if(t)list.push(t);else library.skipped++;}return [...new Map(list.map(t=>[t.id,t])).values()];};
+  onProgress('Reading Liked Songs…');
+  library.likes=tracks(await webPages(get,o=>'/v1/me/tracks?limit=50&offset='+o,{signal}));
+  onProgress('Reading your playlists…');
+  const lists=await webPages(get,o=>'/v1/me/playlists?limit=50&offset='+o,{signal,max:2000});
+  library.playlists=[...new Map(lists.filter(p=>new RegExp('^'+WEB_ID+'$').test(p?.id||'')).map(p=>[p.id,{id:p.id,type:'playlist',title:cleanText(p.name)||'Spotify playlist',cover:webImage(p.images),owner:cleanText(p.owner?.display_name||p.owner?.id)}])).values()];
+  onProgress('Reading your albums…');
+  library.albums=(await webPages(get,o=>'/v1/me/albums?limit=50&offset='+o,{signal,max:2000})).map(i=>i?.album).filter(a=>new RegExp('^'+WEB_ID+'$').test(a?.id||'')).map(a=>({id:a.id,type:'album',title:cleanText(a.name)||'Spotify album',cover:webImage(a.images),owner:webArtistNames(a.artists)}));
+  onProgress('Reading artists you follow…');
+  const artists=[];let after='';
+  for(let i=0;i<40;i++){
+    signal?.throwIfAborted();
+    const page=await get('/v1/me/following?type=artist&limit=50'+(after?'&after='+after:''));
+    const items=page?.artists?.items;if(!Array.isArray(items))throw new Error('Spotify returned unexpected artist data.');
+    artists.push(...items);after=page.artists.cursors?.after||'';
+    if(!after||!items.length||!new RegExp('^'+WEB_ID+'$').test(after))break;
+  }
+  library.artists=artists.map(readWebArtist).filter(Boolean).map(a=>({id:a.id,type:'artist',title:a.name,cover:a.cover,owner:''}));
+  let count=library.likes.length;
+  for(const [index,p] of library.playlists.entries()){
+    signal?.throwIfAborted();onProgress(`Reading playlist ${index+1} of ${library.playlists.length}: ${p.title}`);
+    let items=null;
+    for(const kind of ['tracks','items']){
+      try{items=await webPages(get,o=>'/v1/playlists/'+p.id+'/'+kind+'?limit=100&offset='+o,{signal,step:100});break;}
+      catch(e){if(![403,404].includes(e.status))throw e;}
+    }
+    if(!items){p.tracks=[];p.status='unavailable';continue;}
+    p.tracks=tracks(items);p.status='ready';count+=p.tracks.length;
+    if(count>20000)throw new Error('Your library exceeds this phone connector’s 20,000-track limit. Use the data export instead.');
+  }
   return library;
 }
 
