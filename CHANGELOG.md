@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.13 — Spotify “Open in app” fix in the connect guide
+_2026-12-07_
+
+- Spotify’s website on phones now says “Open in app” when you tap a playlist. The iPhone and Android connect steps now show the one-tap way around it: switch Safari or Firefox to the desktop website, and playlists open right in the browser so the helper can read them.
+
 ## 2.2.12 — DJ opens right on Home
 _2026-12-07_
 

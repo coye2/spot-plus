@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.13', date: '2026-12-07', title: 'Spotify “Open in app” fix in the connect guide', items: [
+    'Spotify’s website on phones now says “Open in app” when you tap a playlist. The iPhone and Android connect steps now show the one-tap way around it: switch Safari or Firefox to the desktop website, and playlists open right in the browser so the helper can read them.',
+  ]},
   {version: '2.2.12', date: '2026-12-07', title: 'DJ opens right on Home', items: [
     'Tapping “Tell Spot+ what to play” now opens a small panel from the bottom of the screen, like Spotify, instead of the full DJ page. Type what you want or tap the suggestion and the music starts.',
     'The mic in the panel listens right there, and the expand button opens the full DJ if you want voices and settings.',
