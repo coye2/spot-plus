@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.16', date: '2026-12-07', title: 'Spotify helper 1.9.1: no more empty library', items: [
+    'Spotify’s phone website can answer “0 liked songs, 0 playlists” even when your account is full. The helper now treats an empty answer as a problem and reads your library through Spotify’s Web API instead.',
+    'If Spotify still returns nothing, the panel says so and why, instead of “Ready” with nothing to paste.',
+  ]},
   {version: '2.2.15', date: '2026-12-07', title: 'Spotify helper 1.9.0: a second way to read your library', items: [
     'Spotify’s phone website no longer shows your library, and its own requests keep changing. If the helper’s usual read fails, it now reads your Liked Songs, playlists, albums and followed artists through Spotify’s official Web API with your signed-in session instead. Nothing has to show on the page.',
     'If both ways fail, the panel shows both reasons, so the exact problem can be fixed.',

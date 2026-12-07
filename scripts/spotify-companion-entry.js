@@ -191,6 +191,15 @@ function runSpotifyCompanion(){
           try{library=await readSpotifyAccountWeb(webGet,{signal:controller.signal,onProgress:status});}
           catch(second){if(controller.signal.aborted)throw second;throw new Error(String(error.message||error)+' (Second try: '+String(second.message||second)+')');}
         }
+        // Spotify's phone site can answer “nothing saved” even when the account has music. Treat an empty
+        // library as suspicious and ask the Web API too; keep whichever answer actually has music in it.
+        const size=l=>(l?.likes?.length||0)+(l?.playlists?.length||0)+(l?.albums?.length||0)+(l?.artists?.length||0);
+        if(!size(library)&&library.via!=='web-api'){
+          status('Spotify’s site showed an empty library. Checking another way…');
+          try{const web=await readSpotifyAccountWeb(webGet,{signal:controller.signal,onProgress:status});if(size(web))library=web;}
+          catch(error){if(controller.signal.aborted)throw error;library.webError=String(error.message||error).slice(0,200);}
+        }
+        if(!size(library))throw new Error('Spotify says this account ('+(library.account?.name||library.account?.id||'signed in')+') has no liked songs, playlists, albums or followed artists.'+(library.webError?' Web API: '+library.webError:'')+' If that’s wrong, make sure you’re signed in to the right account, or switch Safari to the desktop website (ᴀA → Request Desktop Website) and tap Read library again.');
         // Listening stats ride along automatically. Optional: the library still sends if they fail.
         try{library.stats=await readSpotifyStats(webGet,{onProgress:status});publishStats(library.stats,library.account).catch(()=>{});}
         catch(error){if(controller.signal.aborted)throw error;library.stats=null;library.statsError=String(error.message||'Stats unavailable').slice(0,200);}

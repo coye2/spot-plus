@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.16 — Spotify helper 1.9.1: no more empty library
+_2026-12-07_
+
+- Spotify’s phone website can answer “0 liked songs, 0 playlists” even when your account is full. The helper now treats an empty answer as a problem and reads your library through Spotify’s Web API instead.
+- If Spotify still returns nothing, the panel says so and why, instead of “Ready” with nothing to paste.
+
 ## 2.2.15 — Spotify helper 1.9.0: a second way to read your library
 _2026-12-07_
 
