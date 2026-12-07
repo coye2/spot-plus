@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.17 — Spotify import works even when the phone site hides your library
+_2026-12-07_
+
+- Spotify’s phone website now hides your library from the helper. Helper 1.9.2 still hands Spot+ your account, and Spot+ brings in your public playlists itself through its own server: no Spotify session needed.
+- For Liked Songs and private playlists, the panel tells you the one-tap fix: Request Desktop Website in Safari, then Read library again.
+
 ## 2.2.16 — Spotify helper 1.9.1: no more empty library
 _2026-12-07_
 

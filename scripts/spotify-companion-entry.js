@@ -199,7 +199,9 @@ function runSpotifyCompanion(){
           try{const web=await readSpotifyAccountWeb(webGet,{signal:controller.signal,onProgress:status});if(size(web))library=web;}
           catch(error){if(controller.signal.aborted)throw error;library.webError=String(error.message||error).slice(0,200);}
         }
-        if(!size(library))throw new Error('Spotify says this account ('+(library.account?.name||library.account?.id||'signed in')+') has no liked songs, playlists, albums or followed artists.'+(library.webError?' Web API: '+library.webError:'')+' If that’s wrong, make sure you’re signed in to the right account, or switch Safari to the desktop website (ᴀA → Request Desktop Website) and tap Read library again.');
+        // Still empty: Spotify's phone site hides the library from this session. Hand Spot+ the account so it can
+        // bring in the public playlists itself through its own server (no Spotify session needed for those).
+        if(!size(library))library.publicOnly=true;
         // Listening stats ride along automatically. Optional: the library still sends if they fail.
         try{library.stats=await readSpotifyStats(webGet,{onProgress:status});publishStats(library.stats,library.account).catch(()=>{});}
         catch(error){if(controller.signal.aborted)throw error;library.stats=null;library.statsError=String(error.message||'Stats unavailable').slice(0,200);}
@@ -207,11 +209,13 @@ function runSpotifyCompanion(){
         const unavailable=library.playlists.filter(p=>p.status==='unavailable').length;
         const unreadable=library.likesUnreadable+library.playlists.reduce((n,p)=>n+(p.unreadable||0),0);
         status('Ready for review: '+library.likes.length+' liked songs, '+library.playlists.length+' playlists'+(library.stats?', your top music and recent plays.':'.')+(unavailable?' '+unavailable+' unavailable; any saved copies will be kept.':'')+(unreadable?' Song entries with incomplete details: '+unreadable+'. Existing copies of affected collections will be kept; new collections contain the readable songs.':'')+(isIOS?' Tap Copy for Spot+, then open Spot+ and tap Paste from Spotify.':' Review and send your library to Spot+.'));
+        if(library?.publicOnly)status('Spotify’s phone site is hiding your library from this page'+(library.webError?' ('+library.webError+')':'')+'. Tap Copy for Spot+ anyway: Spot+ brings in your public playlists itself. For Liked Songs too, tap ᴀA → Request Desktop Website and Read library again.');
         encodeLibraryText(library).then(text=>{libraryText=text;},()=>{libraryText=null;});
         // iPhone without a Spot+ tab to message: Copy is the one button that matters.
         const pasteOnly=isIOS&&!window.opener;
         root.getElementById('copy').hidden=false;root.getElementById('send').hidden=pasteOnly;root.getElementById('save').hidden=false;
         if(pasteOnly){root.getElementById('read').hidden=true;status('Ready: '+library.likes.length+' liked songs, '+library.playlists.length+' playlists. Tap Copy for Spot+, then go back to Spot+.');}
+        if(library?.publicOnly)status('Spotify’s phone site is hiding your library from this page'+(library.webError?' ('+library.webError+')':'')+'. Tap Copy for Spot+ anyway: Spot+ brings in your public playlists itself. For Liked Songs too, tap ᴀA → Request Desktop Website and Read library again.');
         notify('done');
         if(sendLibrary()&&isIOS)status('Sent! Switch back to the Spot+ tab to apply your library.');
       }catch(error){library=null;allowAuthRetry=/sign in|session expired/i.test(error.message||'');status(error.message||'Sync could not complete. Your previous library is kept.');notify('error');}

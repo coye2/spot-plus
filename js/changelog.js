@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.17', date: '2026-12-07', title: 'Spotify import works even when the phone site hides your library', items: [
+    'Spotify’s phone website now hides your library from the helper. Helper 1.9.2 still hands Spot+ your account, and Spot+ brings in your public playlists itself through its own server: no Spotify session needed.',
+    'For Liked Songs and private playlists, the panel tells you the one-tap fix: Request Desktop Website in Safari, then Read library again.',
+  ]},
   {version: '2.2.16', date: '2026-12-07', title: 'Spotify helper 1.9.1: no more empty library', items: [
     'Spotify’s phone website can answer “0 liked songs, 0 playlists” even when your account is full. The helper now treats an empty answer as a problem and reads your library through Spotify’s Web API instead.',
     'If Spotify still returns nothing, the panel says so and why, instead of “Ready” with nothing to paste.',

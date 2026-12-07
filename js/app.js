@@ -3025,10 +3025,29 @@ function receiveSpotifyAccount(nonce){
   if(window.opener){pendingAccount={nonce,window:window.opener,started:Date.now()};setTimeout(()=>window.opener?.postMessage({type:'spotplus-receiver-ready',nonce},'https://open.spotify.com'),0);}
   return viewSpotifyAccount()+`<p class="connection-feedback" role="status">${window.opener?'Waiting for your library from Spotify. Keep its tab open.':'The browser disconnected the Spotify tab. Use Save library file on Spotify, then Import library file here.'}</p>`;
 }
+// Spotify's phone website hides the library from the helper. The helper still knows who you are, so read your
+// public playlists from your public Spotify profile through Spot+'s own server instead.
+async function fillFromPublicProfile(raw){
+  accountStatus('Spotify hid your library on its phone site. Bringing in your public playlists…');
+  const profile=await fetchPublic({user:raw.account.id}).catch(()=>null);
+  const lists=(profile?.playlists||[]).slice(0,60);
+  if(!lists.length)throw new Error('Spotify’s phone site hid your library, and your profile has no public playlists. On Spotify’s website tap ᴀA → Request Desktop Website, then Read library again.');
+  if(!raw.account.name&&profile.name)raw.account.name=profile.name;
+  const out=new Array(lists.length);let done=0;
+  const one=async i=>{const p=lists[i];
+    try{const d=await fetchPublic({playlist:p.id});
+      const tracks=(d.tracks||[]).filter(t=>t?.spotifyId).map(t=>({id:'spotify:'+t.spotifyId,spotifyId:t.spotifyId,provider:'spotify-import',title:t.title,artist:t.artist,album:t.album||'',cover:t.cover||'',coverXl:t.cover||'',duration:t.duration||0,explicit:!!t.explicit,externalUrl:'https://open.spotify.com/track/'+t.spotifyId}));
+      out[i]={id:p.id,type:'playlist',title:d.name||p.name,cover:d.cover||p.cover||'',owner:d.owner||'',tracks,status:'ready'};
+    }catch{out[i]={id:p.id,type:'playlist',title:p.name,cover:p.cover||'',owner:'',tracks:[],status:'unavailable'};}
+    accountStatus(`Bringing in your public playlists: ${++done} of ${lists.length}`);};
+  for(let i=0;i<lists.length;i+=4)await Promise.all([i,i+1,i+2,i+3].filter(k=>k<lists.length).map(one));
+  raw.playlists=out.filter(Boolean);
+}
 async function reviewSpotifyAccount(raw){
   if(accountReviewBusy)return false;
   accountReviewBusy=true;
   try{
+    if(raw?.publicOnly&&raw.account?.id)await fillFromPublicProfile(raw);
     const snapshot=validateAccountSnapshot(raw),previous=store.getSpotifyAccount();
     const changed=previous&&previous.account.id!==snapshot.account.id;
     const readNotice=accountReadNotice(snapshot);
