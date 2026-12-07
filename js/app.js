@@ -1739,9 +1739,14 @@ async function handleAct(act, el) {
           fetch('./js/changelog.js',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(parseVer).catch(()=>null),
           fetch('https://raw.githubusercontent.com/coye2/spot-plus/main/js/changelog.js',{cache:'no-store',credentials:'omit'}).then(r=>r.ok?r.text():'').then(parseVer).catch(()=>null),
         ]);
-        const latest=[localVer,remoteVer].filter(Boolean).sort((a,b)=>isNewer(a,b)?-1:isNewer(b,a)?1:0)[0]||null;
+        // Only the version the website actually serves can be installed. GitHub can be ahead of the site while a
+        // release is still publishing (or GitHub's publishing is down): then say it's on its way instead of
+        // clearing the app's files and reloading into the same version.
+        const latest=localVer;
         const reg=await navigator.serviceWorker?.getRegistration();
-        if(latest&&isNewer(latest,APP_VERSION)){
+        if(remoteVer&&isNewer(remoteVer,APP_VERSION)&&!(latest&&isNewer(latest,APP_VERSION))){
+          t.set(`${remoteVer} is on its way. It installs by itself as soon as it’s live, usually within a few minutes.`);t.close(5000);
+        }else if(latest&&isNewer(latest,APP_VERSION)){
           t.set(`Updating to ${latest}…`);
           if('caches' in window){const ks=await caches.keys().catch(()=>[]);await Promise.all(ks.filter(k=>k.startsWith('spotplus-shell-')).map(k=>caches.delete(k).catch(()=>{})));}
           const ready=new Promise(res=>{navigator.serviceWorker?.addEventListener('controllerchange',res,{once:true});setTimeout(res,window.__SPOTPLUS_PREVIEW__?1200:8000);});

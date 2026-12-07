@@ -8,6 +8,7 @@ _2026-12-07_
 - The player shows the line being sung, large, right above the song title, like Spotify. Tap it to open full lyrics.
 - Scroll down in the player for the Lyrics card: the lines around the one being sung, a share button that makes a lyrics card for your story, and a button to open full lyrics.
 - The DJ prompt on Home has a new look: one rounded bar with the dotted DJ mark, “Tell Spot+ what to play”, a Beta tag and the mic.
+- Check for updates no longer gets stuck on “Updating…” when a new version has been made but isn’t live on the website yet; it says it’s on its way.
 
 ## 2.2.10 — Full unlimited playback restored, studio-only song matching & Support & Spread Spot+
 _2026-11-29_

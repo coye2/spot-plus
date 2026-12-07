@@ -5,6 +5,7 @@ export const CHANGELOG = [
     'The player shows the line being sung, large, right above the song title, like Spotify. Tap it to open full lyrics.',
     'Scroll down in the player for the Lyrics card: the lines around the one being sung, a share button that makes a lyrics card for your story, and a button to open full lyrics.',
     'The DJ prompt on Home has a new look: one rounded bar with the dotted DJ mark, “Tell Spot+ what to play”, a Beta tag and the mic.',
+    'Check for updates no longer gets stuck on “Updating…” when a new version has been made but isn’t live on the website yet; it says it’s on its way.',
   ]},
   {version: '2.2.10', date: '2026-11-29', title: 'Full unlimited playback restored, studio-only song matching & Support & Spread Spot+', items: [
     'Fixed Kesha’s Rainbow album and stylized artist lookups (Ke$ha, P!nk, A$AP, Ty Dolla $ign, Joey Bada$$, MØ, H.E.R.) plus single-word “(Audio)” uploads that previously failed to match.',
