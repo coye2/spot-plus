@@ -1,13 +1,13 @@
 // Read-only Spotify web-client adapter. No cookie access, login or audio extraction.
 // Request names/hashes describe Spotify's interface; see docs/spotify-helper.md.
-export const COMPANION_VERSION = '1.8.0';
+export const COMPANION_VERSION = '1.8.1';
 export const SPOTIFY_QUERY_URL = 'https://api-partner.spotify.com/pathfinder/v2/query';
 export const READ_QUERIES = Object.freeze({
-  profileAttributes:'53bcb064f6cd18c23f752bc324a791194d20df612d8e1239c735144ab0399ced',
-  libraryV3:'390c78e5b951029bad359785e69b07b536a509c581cbcd0aded5e5067f187455',
+  profileAttributes:'08ffb4730af3746e04a8301396f20875dbbce10c75243803091a9274eacc8ac0',
+  libraryV3:'83c39c86ce0bd2f045ba068154ef1bf7a75483951fa1c7f1bf28a77b9540f38c',
   fetchLibraryTracks:'087278b20b743578a6262c2b0b4bcd20d879c503cc359a2285baf083ef944240',
-  fetchPlaylist:'cd2275433b29f7316176e7b5b5e098ae7744724e1a52d63549c76636b3257749',
-  getTrack:'612585ae06ba435ad26369870deaae23b5c8800a256cd8a57e08eddc25a37294',
+  fetchPlaylist:'9d10e82a075b6d371a5a8161fc8b1b802ca55971d52bb79d127a0251a432c57e',
+  getTrack:'e7b1bf4e95cb3d733d48b442f93006e9712fd504e8b88d7a82e6e3bac9306a6b',
 });
 const cleanText = (value, max=500) => typeof value==='string' ? value.slice(0,max) : '';
 export function spotifyId(value, type) {

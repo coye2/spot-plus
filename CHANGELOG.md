@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.14 — Spotify helper 1.8.1: library reading fixed
+_2026-12-07_
+
+- Spotify updated its website and renamed the requests the helper uses to read your library and playlists, so syncing stopped after your profile loaded. Helper 1.8.1 uses Spotify’s new names.
+- The helper now repairs itself next time: if Spotify renames those requests again, it reads the new names from Spotify’s own page and tries again, instead of failing.
+
 ## 2.2.13 — Spotify “Open in app” fix in the connect guide
 _2026-12-07_
 

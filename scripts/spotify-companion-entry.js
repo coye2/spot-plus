@@ -58,9 +58,28 @@ function runSpotifyCompanion(){
   function status(message){const p=host?.shadowRoot?.getElementById('status');if(p)p.textContent=message;}
   function notify(phase){if(bridge&&window.opener&&Date.now()-bridge.started<1800000)window.opener.postMessage({type:'spotplus-connection-status',nonce:bridge.nonce,phase},targetOrigin);}
   function controls(busy){for(const id of ['read','send','save']){const b=host?.shadowRoot?.getElementById(id);if(b)b.disabled=busy;}const cancel=host?.shadowRoot?.getElementById('cancel');if(cancel)cancel.hidden=!busy;}
-  async function query(name,variables){
+  // Spotify renames its request codes when it updates its website. If a request is refused as unknown, read the
+  // current codes (plain text, never run) from the web player file Spotify's own page loaded, then retry once.
+  let discovered=null;
+  function discoverQueries(){
+    if(discovered)return discovered;
+    discovered=(async()=>{
+      const src=[...document.scripts].map(s=>s.src).find(u=>/^https:\/\/open\.spotifycdn\.com\/cdn\/build\/web-player\/web-player\.[a-f0-9]+\.js$/.test(u));
+      if(!src)return 0;
+      const text=await (await originalFetch(src,{credentials:'omit',cache:'force-cache',redirect:'error'})).text();
+      let found=0;
+      for(const name of Object.keys(READ_QUERIES)){
+        const m=text.match(new RegExp('"'+name+'","query","([a-f0-9]{64})"'));
+        if(m&&observedQueries.get(name)?.hash!==m[1]){observedQueries.set(name,{hash:m[1],variables:observedQueries.get(name)?.variables||{}});found++;}
+      }
+      return found;
+    })().catch(()=>0);
+    return discovered;
+  }
+  async function query(name,variables,retried=false){
     if(!Object.hasOwn(READ_QUERIES,name))throw new Error('Only reading your music library is supported.');
     controller.signal.throwIfAborted();
+    if(!observedQueries.has(name))await discoverQueries();
     const known=observedQueries.get(name),headers={};
     for(const key of allowedHeaders)if(credentials[key])headers[key]=credentials[key];
     if(!/^Bearer\s+\S+$/.test(headers.authorization||''))throw new Error('Sign in to Spotify and open Your Library first. Then tap Read library. If needed, reload this Spotify tab after enabling the companion.');
@@ -73,9 +92,11 @@ function runSpotifyCompanion(){
       if(response.status===401)throw new Error('Your Spotify session expired. Reload Spotify and sign in again.');
       if(response.status===429)throw new Error('Spotify is limiting requests. Wait '+(Math.max(1,Number(response.headers.get('retry-after'))||60))+' seconds before syncing again.');
       if(response.status===403)throw new Error('Spotify refused this request. Open the collection on Spotify and try again.');
+      if(!response.ok&&!retried&&[400,404,412].includes(response.status)&&await discoverQueries())return query(name,variables,true);
       if(!response.ok)throw new Error('Spotify is temporarily unavailable ('+response.status+'). Your previous library is kept.');
       const result=await response.json();
       if(result.errors?.length){
+        if(!retried&&result.errors.some(e=>/PersistedQueryNotFound|persisted ?query/i.test(String(e.message||e.extensions?.code||'')))&&await discoverQueries())return query(name,variables,true);
         if(name==='getTrack'){const error=new Error('Spotify could not supply the missing song details.');error.code='metadata-unavailable';throw error;}
         if(name==='fetchPlaylist'&&result.errors.every(e=>['NOT_FOUND','PERMISSION_DENIED'].includes(e.extensions?.code))){const error=new Error('Playlist unavailable');error.code='unavailable';throw error;}
         throw new Error('Spotify’s web interface changed or this collection is unavailable. Open Liked Songs and a playlist on Spotify, then try again. Your saved library is kept.');

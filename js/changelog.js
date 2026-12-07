@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.14', date: '2026-12-07', title: 'Spotify helper 1.8.1: library reading fixed', items: [
+    'Spotify updated its website and renamed the requests the helper uses to read your library and playlists, so syncing stopped after your profile loaded. Helper 1.8.1 uses Spotify’s new names.',
+    'The helper now repairs itself next time: if Spotify renames those requests again, it reads the new names from Spotify’s own page and tries again, instead of failing.',
+  ]},
   {version: '2.2.13', date: '2026-12-07', title: 'Spotify “Open in app” fix in the connect guide', items: [
     'Spotify’s website on phones now says “Open in app” when you tap a playlist. The iPhone and Android connect steps now show the one-tap way around it: switch Safari or Firefox to the desktop website, and playlists open right in the browser so the helper can read them.',
   ]},
