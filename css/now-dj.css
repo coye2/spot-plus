@@ -77,3 +77,19 @@
 .djs-form .dj-mic[aria-pressed="true"] { color: #1ed760; }
 .djs-status { margin: 0 6px; min-height: 0; font-size: 13px; color: color-mix(in srgb, var(--text, #fff) 70%, transparent); }
 .djs-status:empty { display: none; }
+
+/* DJ panel conversation and recent requests */
+.djs-chat { display: flex; flex-direction: column; gap: 6px; margin: 8px 6px 2px; }
+.djs-chat p { margin: 0; max-width: 88%; padding: 9px 13px; border-radius: 16px; font-size: 15px; line-height: 1.35; }
+.djs-you { align-self: flex-end; background: #1ed760; color: #000; font-weight: 700; border-bottom-right-radius: 5px; }
+.djs-dj { align-self: flex-start; background: color-mix(in srgb, #fff 14%, transparent); color: var(--text, #fff); border-bottom-left-radius: 5px; }
+.djs-dj.err { background: color-mix(in srgb, #ff6b6b 22%, transparent); }
+.djs-typing { display: inline-flex; gap: 4px; padding: 3px 0; }
+.djs-typing i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .5; animation: djs-dot 1s infinite ease-in-out; }
+.djs-typing i:nth-child(2) { animation-delay: .15s; } .djs-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes djs-dot { 0%, 100% { transform: translateY(0); opacity: .35; } 50% { transform: translateY(-4px); opacity: 1; } }
+.djs-recent { display: flex; gap: 8px; overflow-x: auto; padding: 6px 4px 2px; scrollbar-width: none; }
+.djs-recent::-webkit-scrollbar { display: none; }
+.djs-chip { flex: none; padding: 8px 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, #fff 12%, transparent);
+  color: var(--text, #fff); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .djs-typing i { animation: none; } }

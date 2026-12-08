@@ -256,7 +256,8 @@ export function looserQueries(q) {
   }
   return out.slice(0, 10);
 }
-export async function buildPlaylist(q, size = 60) {
+// titleSongs:false for moods ("workout"), where songs literally named after the word are the wrong answer.
+export async function buildPlaylist(q, size = 60, {titleSongs = true} = {}) {
   // Deezer only finds playlists whose titles hold every word, so a request with no exact match is loosened.
   let lists = [];
   for (const form of looserQueries(q)) {
@@ -265,7 +266,7 @@ export async function buildPlaylist(q, size = 60) {
     if (lists.length >= 3) break;
   }
   lists = lists.slice(0, 4);
-  const songs = await jsonp('/search/track', {q, limit: 50}).then(data, () => []);
+  const songs = titleSongs || !lists.length ? await jsonp('/search/track', {q, limit: 50}).then(data, () => []) : [];
   const sources = await Promise.all(lists.map((p) => playlist(p.id).then((r) => r.tracks, () => [])));
   sources.push(songs.map((t) => normTrack(t)));
   const out = [], seen = new Set(), perArtist = new Map();

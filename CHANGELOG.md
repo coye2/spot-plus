@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.22 — The DJ understands you and talks back
+_2026-12-07_
+
+- Ask the DJ in plain words and it gets the vibe: “Hype me up for the gym” now plays real workout music instead of songs with “work out” in the title, “Throwbacks from 2010 to 2017” plays 2010s hits, “Chill country for a drive” plays country road-trip songs, and “Something like what I played last night” starts from your recent artist. Moods are built from real playlists on the topic.
+- The DJ panel answers you: your request, then the DJ’s reply and the first song, before it tucks itself away. If it can’t find something, it says so and stays open.
+- Your last five DJ requests are one tap away under the box.
+- A DJ mood mix used to come back empty without telling anyone (and fall back to a title search). Fixed.
+- Downloads shows how much space your songs use, and reminds you to add Spot+ to your Home Screen if Safari might clear them.
+
 ## 2.2.21 — Instant previous, smarter servers, playback report
 _2026-12-07_
 

@@ -839,7 +839,19 @@ function viewDownloads() {
   const k = reg(dls, { downloads: true });
   return header({ coverHtml: `<div class="ph-cover grad2 big">${I.download}</div>`, kicker: 'Offline', title: 'Downloads', sub: `${plural(dls.length, 'song')} saved on this device` })
     + (dls.length ? actions(k) : '')
+    + (dls.length ? `<p class="muted pad dl-storage" id="dlStorage" aria-live="polite"></p>` : '')
     + (dls.length ? trackRows(dls, k) : '<p class="muted pad">Download songs, albums or playlists to play them with no connection.</p>');
+}
+// How much room downloads take, and whether the phone has promised to keep them (Safari can clear site data
+// of web apps that aren't installed after a week unused).
+async function fillDownloadStorage() {
+  const el = $('#dlStorage'); if (!el) return;
+  try {
+    const [est, kept] = await Promise.all([navigator.storage?.estimate?.(), navigator.storage?.persisted?.()]);
+    if (!est) return;
+    const mb = (n) => n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1048576))} MB`;
+    el.textContent = `Using ${mb(est.usage || 0)} of about ${mb(est.quota || 0)} available.${kept ? ' Your phone will keep these.' : isStandalone() ? '' : ' Add Spot+ to your Home Screen so Safari doesn’t clear them.'}`;
+  } catch { /* not supported */ }
 }
 
 let installEvt = null;
@@ -1090,7 +1102,7 @@ async function route({ keepScroll = false } = {}) {
       lists.forEach((_, k) => { if (+k.slice(1) <= startSeq) lists.delete(k); });
       view.innerHTML = html;
       scene.mount(view, { onFocus: (focus) => { const cur = scene.normalizeScene(store.getSettings().scene); if (cur) store.setSettings({ scene: { ...cur, x: focus.x, y: focus.y } }); } });
-      hydrateStatistics(view);spArtists.fillPhotos(view);syncAvatars();if(view.querySelector('[data-live]'))refreshLive();if(view.querySelector('#devCredits'))refreshDev();if(location.hash==='#/rewind')hydrateRewind(view);
+      hydrateStatistics(view);if(view.querySelector("#dlStorage"))fillDownloadStorage();spArtists.fillPhotos(view);syncAvatars();if(view.querySelector('[data-live]'))refreshLive();if(view.querySelector('#devCredits'))refreshDev();if(location.hash==='#/rewind')hydrateRewind(view);
       syncVoices();
       view.setAttribute('aria-busy','false');
       renderSidebar();
@@ -2649,16 +2661,32 @@ function homeDJ(){return `<div class="home-dj dj-pill-wrap"><div class="dj-pill"
 const DJ_SUGGEST=['Something like what I played last night','Upbeat songs for a drive','Chill music to help me focus','Throwbacks from 2010 to 2017','Sad songs for a rainy day','Hype me up for the gym','Late night R&B','Songs I haven’t heard in a while'];
 const DJ_EXPAND='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function openDJSheet(){
-  const s=DJ_SUGGEST[Math.floor(Math.random()*DJ_SUGGEST.length)];
-  openSheet({body:`<div class="djs"><div class="djs-top"><button type="button" class="djs-suggest" data-act="dj-sheet-send" data-prompt="${esc(s)}"><span>${esc(s)}</span></button><button type="button" class="icon djs-expand" data-act="dj-expand" aria-label="Open the full DJ">${DJ_EXPAND}</button></div><form id="djSheetForm" class="djs-form"><label class="sr-only" for="djSheetPrompt">Talk to Spot+</label><input id="djSheetPrompt" maxlength="300" placeholder="Talk to Spot+" enterkeyhint="go" autocomplete="off"><button class="icon dj-mic" type="button" data-act="dj-mic" aria-label="Talk to DJ">${I.mic}</button></form><p class="djs-status" id="djSheetStatus" role="status" aria-live="polite"></p></div>`});
+  const used=new Set(djRecent().map(x=>x.toLowerCase())),pool=DJ_SUGGEST.filter(x=>!used.has(x.toLowerCase())),s=(pool.length?pool:DJ_SUGGEST)[Math.floor(Math.random()*(pool.length||DJ_SUGGEST.length))];
+  openSheet({body:`<div class="djs"><div class="djs-top"><button type="button" class="djs-suggest" data-act="dj-sheet-send" data-prompt="${esc(s)}"><span>${esc(s)}</span></button><button type="button" class="icon djs-expand" data-act="dj-expand" aria-label="Open the full DJ">${DJ_EXPAND}</button></div><form id="djSheetForm" class="djs-form"><label class="sr-only" for="djSheetPrompt">Talk to Spot+</label><input id="djSheetPrompt" maxlength="300" placeholder="Talk to Spot+" enterkeyhint="go" autocomplete="off"><button class="icon dj-mic" type="button" data-act="dj-mic" aria-label="Talk to DJ">${I.mic}</button></form><p class="djs-status" id="djSheetStatus" role="status" aria-live="polite"></p><div class="djs-chat" id="djSheetChat" role="status" aria-live="polite" hidden></div>${djRecent().length?`<div class="djs-recent" aria-label="Recent requests">${djRecent().map(p=>`<button type="button" class="djs-chip" data-act="dj-sheet-send" data-prompt="${esc(p)}">${esc(p)}</button>`).join('')}</div>`:''}</div>`});
   $('#sheetPanel').classList.add('dj-sheet');
   $('#djSheetPrompt')?.focus();
 }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const DJ_RECENT='spotplus.djRecent';
+const djRecent=()=>{try{const l=JSON.parse(localStorage.getItem(DJ_RECENT)||'[]');return Array.isArray(l)?l.filter(x=>typeof x==='string').slice(0,5):[];}catch{return [];}};
+const rememberDJ=p=>{try{localStorage.setItem(DJ_RECENT,JSON.stringify([p,...djRecent().filter(x=>x.toLowerCase()!==p.toLowerCase())].slice(0,5)));}catch{}};
+let djSheetCloseTimer=0;
 async function sendDJSheet(prompt){
   prompt=(prompt||'').trim();if(!prompt)return;
-  const st=$('#djSheetStatus');if(st)st.textContent='Picking your music…';
-  try{await dj.start(prompt);closeSheet();if(dj.state.message)toast(dj.state.message);}
-  catch(e){if(st)st.textContent=e.message||'The DJ couldn’t do that. Try asking another way.';}
+  clearTimeout(djSheetCloseTimer);
+  const chat=$('#djSheetChat'),input=$('#djSheetPrompt');
+  if(input){input.value='';input.blur();}
+  const say=(html,state='')=>{const st=$('#djSheetStatus');if(st)st.textContent='';if(chat){chat.innerHTML=`<p class="djs-you">${esc(prompt)}</p><p class="djs-dj ${state}">${html}</p>`;chat.hidden=false;}};
+  say('<span class="djs-typing" aria-label="Thinking"><i></i><i></i><i></i></span>');
+  const before=player.current()?.id;
+  dj.start(prompt).catch(()=>{});
+  for(let i=0;i<200&&dj.state.busy;i++)await sleep(100);
+  const now=player.current();
+  if(dj.state.active&&now&&now.id!==before){
+    rememberDJ(prompt);
+    say(`${esc(dj.state.message||'Here you go.')} First up: <b>${esc(now.title)}</b> by ${esc(now.artist)}.`,'ok');
+    djSheetCloseTimer=setTimeout(()=>{if($('#djSheetChat')&&!$('#djSheetPrompt')?.value)closeSheet();},2600);
+  }else say(esc(dj.state.message||'The DJ couldn’t find that. Try an artist, a song or a mood.'),'err');
 }
 function viewDJ(){
  const s=store.getSettings(),k=reg(dj.state.tracks),v=dj.voice.state;
