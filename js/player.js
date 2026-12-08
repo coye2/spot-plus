@@ -2673,6 +2673,18 @@ export async function download(t, onProgress = () => {}, signal) {
   await c.put(offKey(t.id), new Response(blob, { headers: { 'Content-Type': type } }));
   store.addDownload(t);
 }
+/* The whole song as a Blob, for Moments videos: from this device when saved, otherwise fetched
+   (not stored). Needs a source the browser can read, like downloads do. */
+export async function songBlob(t, signal) {
+  try { const c = await caches.open(AUDIO_CACHE); const hit = await c.match(offKey(t.id)); if (hit) return await hit.blob(); } catch {}
+  const r = await api.resolve(t, { cors: true, signal });
+  if (r.preview) throw new Error('This song only has a short preview right now. Try again in a moment.');
+  const res = await fetch(r.url, { signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const blob = new Blob([await res.arrayBuffer()], { type: (r.mime || 'audio/mp4').split(';')[0] });
+  if (blob.size < 50000) throw new Error('The song came back incomplete. Try again.');
+  return blob;
+}
 export async function removeDownload(id) {
   try { const c = await caches.open(AUDIO_CACHE); await c.delete(offKey(id)); } catch {}
   store.removeDownloadMeta(id);

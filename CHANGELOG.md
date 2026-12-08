@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.38 — Moments: turn any song into a video
+_2026-12-08_
+
+- New: Moments. Pick any song, add your photos and clips (the album art is added for you), choose a mood like Hype, Heartbreak, Nostalgic or Dreamy, and Spot+ edits the video: cuts on the beat, slow zooms, color, film grain, synced lyrics, a visualizer and the song name.
+- Layouts: full screen, collage, film strip or a lyrics card. Choose any part of the song, from 15 seconds up to the whole thing.
+- Videos are made on your phone and saved as MP4, ready to share to TikTok, Instagram or Messages, or to save to Photos. Everything you make lives in your Moments feed in Your Library.
+- Start one from any song’s ⋯ menu (Make a Moment) or from Moments in Your Library.
+
 ## 2.2.37 — Download any playlist, plus a Downloaded music folder
 _2026-12-08_
 

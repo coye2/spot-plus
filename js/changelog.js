@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.38', date: '2026-12-08', title: 'Moments: turn any song into a video', items: [
+    'New: Moments. Pick any song, add your photos and clips (the album art is added for you), choose a mood like Hype, Heartbreak, Nostalgic or Dreamy, and Spot+ edits the video: cuts on the beat, slow zooms, color, film grain, synced lyrics, a visualizer and the song name.',
+    'Layouts: full screen, collage, film strip or a lyrics card. Choose any part of the song, from 15 seconds up to the whole thing.',
+    'Videos are made on your phone and saved as MP4, ready to share to TikTok, Instagram or Messages, or to save to Photos. Everything you make lives in your Moments feed in Your Library.',
+    'Start one from any song’s ⋯ menu (Make a Moment) or from Moments in Your Library.',
+  ]},
   {version: '2.2.37', date: '2026-12-08', title: 'Download any playlist, plus a Downloaded music folder', items: [
     'The Spotify-style download button now shows up on your Spotify library copies too, including Spotify Liked Songs and every playlist, and on Spotify album and playlist links. Before, it only appeared on Spotify-free lists.',
     'Playlists you keep downloaded stay up to date: songs added to them later download by themselves.',

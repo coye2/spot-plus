@@ -4,6 +4,7 @@ export function libraryItems(data, {filter='all', query='', sort='recent', pins=
   const entries = [
     {id:'liked',title:'Liked Songs',type:'playlists',subtitle:`Playlist · ${data.likes.length} songs`,route:'#/liked',icon:'heartFill',className:'grad',order:Infinity},
     {id:'downloads',title:'Downloaded music',type:'downloaded',subtitle:`Folder · ${(data.kept||[]).length?`${(data.kept||[]).length} playlist${(data.kept||[]).length===1?'':'s'} · `:''}${data.downloads.length} songs`,route:'#/downloads',icon:'download',className:'grad2',order:Infinity-1},
+    {id:'moments',title:'Moments',type:'playlists',subtitle:'Your music videos and collages',route:'#/moments',icon:'note',className:'grad3',order:Infinity-1.5},
     ...(data.localFiles.length ? [{id:'local',title:'Local files',type:'downloaded',subtitle:`${data.localFiles.length} songs · On this device`,route:'#/local',icon:'note',order:Infinity-2}] : []),
     ...data.playlists.map((p,i)=>({id:p.id,title:p.name,type:'playlists',folderable:true,subtitle:`Playlist · ${p.tracks.length} songs`,route:`#/my/${p.id}`,cover:p.tracks.find(t=>t.cover)?.cover,order:p.created||data.playlists.length-i})),
     ...data.albums.map(a=>({id:`album-${a.id}`,title:a.title,type:'albums',subtitle:`Album · ${a.artist}`,route:`#/album/${a.id}`,cover:a.cover,order:a.saved||0})),

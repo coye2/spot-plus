@@ -1,5 +1,6 @@
 import { buildFeed } from './feed.js';
 import { needsReinstallTip, markTipSeen, isIOS } from './ios-launch-fix.js';
+import { initMoments, viewMoments, viewMomentNew, openMomentEditor } from './moments.js';
 const LAUNCH_SEARCH = location.search;
 import { rankSearch } from './search-rank.js';
 import {CanvasPlayer,canvasEnabled,setCanvasEnabled,findVisualLoop} from './canvas.js';
@@ -1041,6 +1042,8 @@ const routes = [
   [/^#\/liked$/, viewLiked],
   [/^#\/my\/(\w+)$/, viewMy],
   [/^#\/downloads$/, viewDownloads],
+  [/^#\/moments$/, viewMoments],
+  [/^#\/moments\/new$/, viewMomentNew],
   [/^#\/settings$/, viewSettings],
   [/^#\/profile$/, viewProfile],
   [/^#\/recent$/, viewRecent],
@@ -1395,6 +1398,7 @@ function trackSheet(t, meta = {}) {
       /^[A-Za-z0-9]{22}$/.test(t.spotifyId||'') && {icon:I.arrow,label:'Open Spotify player',fn:()=>go('#/spotify/track/'+t.spotifyId)},
       !t.local && { icon: I.mix, label: 'Start song mix', fn: () => startRadio(t) },
       !t.local && { icon: dl ? I.check : I.download, label: dl ? 'Remove download' : 'Download for offline', fn: () => (dl ? player.removeDownload(t.id).then(() => toast('Download removed')) : downloadTracks([t])) },
+      { icon: I.plus, label: 'Make a Moment', sub: 'A music video with your photos, lyrics and effects', fn: () => openMomentEditor(t) },
       !t.local && { icon: I.swap, label: 'Wrong song? Pick another version', fn: () => pickMatch(t) },
       t.local && {icon:I.trash,label:'Remove local copy',fn:async()=>{if(await confirmBox('Remove local audio?', 'The imported copy will be removed from this browser. Your original file is kept.')){await player.removeLocalFile(t.id);toast('Local copy removed');}}},
       t.artistId && { icon: I.person, label: 'Go to artist', fn: () => go(`#/artist/${t.artistId}`) },
@@ -3501,6 +3505,7 @@ function dismissWelcome(){try{localStorage.setItem('spotplus.welcome','1');}catc
   else if(needsReinstallTip({search:LAUNCH_SEARCH,standalone,ios:isIOS(navigator.userAgent,navigator.platform,navigator.maxTouchPoints),storage:localStorage}))
     {let tries=0;const t=setInterval(()=>{if(sheet.hidden&&!document.querySelector('dialog[open]')){clearInterval(t);showLockScreenFix();}else if(++tries>40)clearInterval(t);},3000);}
 }
+initMoments({ player, api, store, findVisualLoop, toast, esc, I, go, openSheet, route });
 window.dispatchEvent(new Event('spotplus-ready'));
 /* ---------------- Live counters & organic growth ---------------- */
 function supportShareContext(){
