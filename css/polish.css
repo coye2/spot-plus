@@ -522,3 +522,8 @@ html[data-maintenance="1"] .maint-screen{display:flex!important}
   .actions > .btn:not(.primary):not(.act-round) { padding-left: 12px; padding-right: 12px; gap: 6px; font-size: 13.5px; }
   .actions > .btn:not(.primary):not(.act-round) svg { width: 17px; height: 17px; }
 }
+/* Lock-screen fix guide (iOS) */
+.fix-head{padding-right:52px}
+.fix-head small{display:block;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.45;white-space:normal}
+.fix-steps{margin:4px 8px 10px;padding-left:20px;font-size:13px;line-height:1.55;color:var(--text)}
+.fix-steps li{margin:4px 0}

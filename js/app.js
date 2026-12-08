@@ -1,4 +1,6 @@
 import { buildFeed } from './feed.js';
+import { needsReinstallTip, markTipSeen, isIOS } from './ios-launch-fix.js';
+const LAUNCH_SEARCH = location.search;
 import { rankSearch } from './search-rank.js';
 import {CanvasPlayer,canvasEnabled,setCanvasEnabled,findVisualLoop} from './canvas.js';
 import {audioHasHeadroom} from './playback-policy.js';
@@ -949,7 +951,7 @@ async function viewSettings() {
     ${row(spotifyAccount || cachedLinks() ? 'Spotify account' : 'Connect Spotify', {href: '#/spotify-account', detail: spotifyAccount || cachedLinks() ? 'Your playlists, likes and stats' : 'Bring your playlists and likes'})}
     ${row('Downloads', {href: '#/downloads', detail: `${plural(dlCount, 'song')}${storage}`})}
     ${row('Add local audio files', {act: 'import-local'})}
-    <div class="set-pair"><span>Backup<small>Library, playlists, themes and settings.</small></span><div class="set-pair-btns"><button class="btn small" data-act="export">Export</button><label class="btn small">Import<input type="file" id="importFile" accept="application/json,.json" hidden></label></div></div>
+    ${isIOS(navigator.userAgent,navigator.platform,navigator.maxTouchPoints)?`<div class="set-pair"><span>Lock-screen player<small>If tapping it opens a different web app.</small></span><div class="set-pair-btns"><button class="btn small" data-act="lockscreen-fix">Fix</button></div></div>`:''}<div class="set-pair"><span>Backup<small>Library, playlists, themes and settings.</small></span><div class="set-pair-btns"><button class="btn small" data-act="export">Export</button><label class="btn small">Import<input type="file" id="importFile" accept="application/json,.json" hidden></label></div></div>
   </section>
 
   <section class="set-group"><h2>Devices</h2>
@@ -1809,15 +1811,8 @@ async function handleAct(act, el) {
       break;
     }
     case 'clear-matches': api.clearStreamCache();store.clearVideoCache(); toast('Song matches reset'); break;
-    case 'export': {
-      const blob = new Blob([JSON.stringify(store.exportData(), null, 1)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `spotplus-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      break;
-    }
+    case 'export': exportBackup(); break;
+    case 'lockscreen-fix': showLockScreenFix(); break;
     case 'clear-downloads':
       if (await confirmBox('Delete all downloads?', 'Downloaded songs will need internet again.')) { await player.clearDownloads(); toast('Downloads deleted'); route({ keepScroll: true }); }
       break;
@@ -3018,6 +3013,25 @@ function beginSpotifyConnection(){
   void login;
 }
 let awaitingPaste=false;
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(store.exportData(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `spotplus-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// Lock-screen player opening another web app: a one-time fix guide for Home Screen icons added before 2.2.36.
+function showLockScreenFix(){
+  markTipSeen(localStorage);
+  openSheet({
+    head:`<div class="sheet-head fix-head"><div><b>Fix the lock-screen player</b><small>On iPhone, tapping Spot+ on the lock screen can open a different web app. This Spot+ icon was added before the fix; adding it again links the lock screen to Spot+.</small></div></div>`,
+    body:`<ol class="fix-steps"><li>Tap <b>Save a backup</b> below (your library lives inside this icon).</li><li>Delete the Spot+ icon from your Home Screen.</li><li>Open <b>coye2.github.io/spot-plus</b> in Safari, then Share → <b>Add to Home Screen</b>.</li><li>Open the new icon and bring your backup back: <b>Settings → Backup → Import</b>.</li></ol>`,
+    items:[
+      {label:'Save a backup',sub:'Library, playlists and settings',fn:()=>{exportBackup();toast('Backup saved to Files');}},
+      {label:'Not now',sub:'Find this later in Settings',fn:()=>{}},
+    ]});
+}
 function isStandalone(){return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;}
 function openInSafari(url){if(isStandalone())location.href='x-safari-'+url;else window.open(url,'_blank','noopener');}
 // Coming back from Spotify: one tap pastes (iOS requires the tap for clipboard access).
@@ -3477,6 +3491,8 @@ function dismissWelcome(){try{localStorage.setItem('spotplus.welcome','1');}catc
   if(!deepLink&&shouldOnboard({standalone}))landing.then(()=>setTimeout(()=>showOnboarding({icons:I,standalone,platform:device,currentMode:store.getSettings().themeMode||'dark',
     canInstall:()=>!!installEvt,install:async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;},
     onTheme:patch=>store.setSettings(patch),onConnect:()=>go('#/spotify-account'),onRestore:()=>$('#welcomeBackup').click()}),400));
+  else if(needsReinstallTip({search:LAUNCH_SEARCH,standalone,ios:isIOS(navigator.userAgent,navigator.platform,navigator.maxTouchPoints),storage:localStorage}))
+    {let tries=0;const t=setInterval(()=>{if(sheet.hidden&&!document.querySelector('dialog[open]')){clearInterval(t);showLockScreenFix();}else if(++tries>40)clearInterval(t);},3000);}
 }
 window.dispatchEvent(new Event('spotplus-ready'));
 /* ---------------- Live counters & organic growth ---------------- */

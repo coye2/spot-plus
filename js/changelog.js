@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.36', date: '2026-12-08', title: 'Lock-screen player opens Spot+', items: [
+    'On iPhone, tapping Spot+ on the lock screen or in Control Center could open a different Home Screen web app. That’s an iOS bug, and it happens when a web app has no fixed identity. Spot+ now has one.',
+    'iOS only reads that identity when you add the app, so Spot+ icons added before today show a one-time guide: save a backup, delete the icon, add Spot+ again from Safari, then import the backup. You can also find it in Settings → Lock-screen player.',
+  ]},
   {version: '2.2.35', date: '2026-12-07', title: 'Lyrics show up for more songs', items: [
     'Lyrics now find songs whose names carry extras like “- 2004 Remaster”, “(feat. …)”, “Radio Edit”, “(Official Video)” or an “Artist - Song” YouTube title, and songs with several artists listed. In a test of messy song names, lyrics were found for 17 of 18 instead of 13.',
     'Spot+ now checks that found lyrics belong to the same song, by name, artist and length, so you see “no lyrics” rather than another song’s words.',

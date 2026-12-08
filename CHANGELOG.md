@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.36 — Lock-screen player opens Spot+
+_2026-12-08_
+
+- On iPhone, tapping Spot+ on the lock screen or in Control Center could open a different Home Screen web app. That’s an iOS bug, and it happens when a web app has no fixed identity. Spot+ now has one.
+- iOS only reads that identity when you add the app, so Spot+ icons added before today show a one-time guide: save a backup, delete the icon, add Spot+ again from Safari, then import the backup. You can also find it in Settings → Lock-screen player.
+
 ## 2.2.35 — Lyrics show up for more songs
 _2026-12-07_
 
