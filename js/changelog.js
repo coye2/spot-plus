@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.43', date: '2026-12-08', title: 'Get your downloads back', items: [
+    'New: Download my whole library, at the top of Downloaded music. One tap downloads Liked Songs and every playlist, including your Spotify copies, and keeps them downloaded as you add songs.',
+    'Backups now include which songs and playlists you downloaded. Importing a backup on a new phone or a re-added icon offers to download them all again.',
+    'The lock-screen fix guide now explains that downloaded songs stay with the old icon and need to download again.',
+    'Fixed: posting a Moment without a caption or nickname no longer cancels the post.',
+  ]},
   {version: '2.2.42', date: '2026-12-08', title: 'Moments: clean, whole songs, no picking', items: [
     'Moments now look clean by default: no lyrics, visualizer, grain, color tint or flashes unless you turn them on. Cuts follow the beat, with straight cuts when the song drives and soft dissolves when it breathes. The song credit is small text in the corner.',
     'Moments use the whole song by default. Best 1 min, Best 30s and Best 15s are still there and pick the strongest part.',

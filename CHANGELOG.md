@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.43 — Get your downloads back
+_2026-12-08_
+
+- New: Download my whole library, at the top of Downloaded music. One tap downloads Liked Songs and every playlist, including your Spotify copies, and keeps them downloaded as you add songs.
+- Backups now include which songs and playlists you downloaded. Importing a backup on a new phone or a re-added icon offers to download them all again.
+- The lock-screen fix guide now explains that downloaded songs stay with the old icon and need to download again.
+- Fixed: posting a Moment without a caption or nickname no longer cancels the post.
+
 ## 2.2.42 — Moments: clean, whole songs, no picking
 _2026-12-08_
 

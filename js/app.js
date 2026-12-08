@@ -142,7 +142,7 @@ function toast(msg, { sticky = false, action = null } = {}) {
   return { set: (m) => { el.dataset.msg = String(m); if (action && el.firstChild) el.firstChild.textContent = m; else el.textContent = m; }, close };
 }
 
-function ask({ title, message = '', value = '', placeholder = '', ok = 'OK', input = true }) {
+function ask({ title, message = '', value = '', placeholder = '', ok = 'OK', input = true, allowEmpty = false }) {
   return new Promise((resolve) => {
     const d = $('#dlg'), form = $('#dlgForm'), inp = $('#dlgInput'), cancel = $('#dlgCancel');
     $('#dlgTitle').textContent = title;
@@ -151,7 +151,7 @@ function ask({ title, message = '', value = '', placeholder = '', ok = 'OK', inp
     inp.hidden = !input; inp.value = value; inp.placeholder = placeholder;
     $('#dlgOk').textContent = ok;
     const finish = (v) => { form.removeEventListener('submit', onSubmit); cancel.removeEventListener('click', onCancel); d.removeEventListener('cancel', onCancel); if (d.open) d.close(); resolve(v); };
-    const onSubmit = (e) => { e.preventDefault(); finish(input ? inp.value.trim() || null : true); };
+    const onSubmit = (e) => { e.preventDefault(); finish(input ? inp.value.trim() || (allowEmpty ? '' : null) : true); };
     const onCancel = (e) => { e?.preventDefault?.(); finish(null); };
     form.addEventListener('submit', onSubmit);
     cancel.addEventListener('click', onCancel);
@@ -856,6 +856,7 @@ function viewDownloads() {
   const k = reg(dls, { downloads: true });
   const lists = renderLibraryItems({ filter: 'downloaded', flat: true, query: '', skip: 'downloads' });
   return header({ coverHtml: `<div class="ph-cover grad2 big">${I.download}</div>`, kicker: 'Folder · Offline', title: 'Downloaded music', sub: `${plural(dls.length, 'song')} saved on this device` })
+    + `<div class="pad dl-all-lib"><button class="btn white" data-act="download-library">${I.download}<span>Download my whole library</span></button></div>`
     + (dls.length ? actions(k) : '')
     + (dls.length ? `<p class="muted pad dl-storage" id="dlStorage" aria-live="polite"></p>` : '')
     + (lists ? `<section class="dl-folder"><h2>Downloaded playlists</h2><div class="library-list">${lists}</div></section>` : '')
@@ -1178,6 +1179,22 @@ async function downloadTracks(tracks,{keep='',quiet=false}={}) {
   await Promise.all([worker(),worker(),worker()]);
   const {failed,done}=dlJob,stopped=controller.signal.aborted;dlJob=null;refreshDl();
   if(tt){tt.set(stopped?'Download stopped':failed?`Downloaded ${done-failed}, ${failed} couldn’t download (try again later)`:`Downloaded ${plural(done,'song')}`);tt.close(3500);}
+}
+/* Every list in the library, kept downloaded: Liked Songs, your playlists and your Spotify copies. */
+function libraryKeepKeys(){
+  const keys=['liked',...store.getPlaylists().map(p=>'pl:'+p.id)];
+  const a=store.getSpotifyAccount();if(a){keys.push('sp:likes',...a.playlists.map(p=>'sp:'+p.id));}
+  return keys;
+}
+async function downloadWholeLibrary(){
+  const keys=libraryKeepKeys(),seen=new Set(),all=[];
+  for(const k of keys)for(const t of keptTracks(k))if(t&&!t.local&&!seen.has(String(t.id))){seen.add(String(t.id));all.push(t);}
+  const todo=all.filter(t=>!store.isDownloaded(t.id));
+  if(!todo.length){toast('Your whole library is already downloaded');return;}
+  if(!await ask({title:`Download ${plural(todo.length,'song')}?`,message:`Liked Songs and all ${plural(keys.length-1,'playlist')} will stay downloaded, including songs you add later. Best on Wi-Fi; you can keep using Spot+ while it works.`,ok:'Download',input:false}))return;
+  keys.forEach(k=>setKept(k,true));
+  try{await navigator.storage?.persist?.();}catch{}
+  downloadTracks(todo);
 }
 async function toggleListDownload(k,keep){
   const tracks=listOf(k).tracks,{state}=dlState(tracks,keep||k);
@@ -1824,6 +1841,7 @@ async function handleAct(act, el) {
     case 'clear-matches': api.clearStreamCache();store.clearVideoCache(); toast('Song matches reset'); break;
     case 'export': exportBackup(); break;
     case 'lockscreen-fix': showLockScreenFix(); break;
+    case 'download-library': downloadWholeLibrary(); break;
     case 'clear-downloads':
       if (await confirmBox('Delete all downloads?', 'Downloaded songs will need internet again.')) { await player.clearDownloads(); toast('Downloads deleted'); route({ keepScroll: true }); }
       break;
@@ -1941,7 +1959,7 @@ document.addEventListener('change', async (e) => {
   }
   if (t.dataset.setting) { try { const val = t.type==='checkbox'?t.checked:(t.type==='range'||t.type==='number'?Number(t.value):t.value.trim()); store.setSettings({ [t.dataset.setting]: val }); if(['automix','mixStyle','mixCurve'].includes(t.dataset.setting)){const m=automix.normalizeMixSettings(store.getSettings());player.setAutoMix(m.seconds,m.preferredStyle,m.curve);mixBadge();} applyPreferences(); toast('Saved'); } catch(err) { toast(err.message); } }
   if (['importFile','welcomeBackup'].includes(t.id) && t.files[0]) {
-    try { if(t.id==='welcomeBackup')dismissWelcome();if(t.files[0].size>30*1024*1024)throw new Error('Choose a Spot+ backup smaller than 30 MB.');const result=store.importData(JSON.parse(await t.files[0].text()));toast(result.spotifyAccount==='different-account-kept'?'Backup imported. Your current Spotify account copy was kept; the backup belongs to another account.':result.spotifyAccount==='newer-copy-kept'?'Backup imported. Your newer Spotify library copy was kept.':'Backup imported'); }
+    try { if(t.id==='welcomeBackup')dismissWelcome();if(t.files[0].size>30*1024*1024)throw new Error('Choose a Spot+ backup smaller than 30 MB.');const result=store.importData(JSON.parse(await t.files[0].text()));toast(result.spotifyAccount==='different-account-kept'?'Backup imported. Your current Spotify account copy was kept; the backup belongs to another account.':result.spotifyAccount==='newer-copy-kept'?'Backup imported. Your newer Spotify library copy was kept.':'Backup imported');if(result.redownload?.length)setTimeout(()=>openSheet({head:`<div class="sheet-title">Download your ${result.redownload.length} songs again?</div><p class="muted pad">Downloaded songs stay on the phone they were saved on, so Spot+ fetches them again. Best on Wi-Fi.</p>`,items:[{icon:I.download,label:`Download ${plural(result.redownload.length,'song')}`,sub:'You can keep using Spot+ while it works',fn:()=>downloadTracks(result.redownload)},{icon:I.close,label:'Not now',sub:'Find them later in Downloaded music',fn:()=>{}}]}),600); }
     catch (err) { toast(`Import failed: ${err.message}`); }
     t.value = '';
   }
@@ -3037,7 +3055,7 @@ function showLockScreenFix(){
   markTipSeen(localStorage);
   openSheet({
     head:`<div class="sheet-head fix-head"><div><b>Fix the lock-screen player</b><small>On iPhone, tapping Spot+ on the lock screen can open a different web app. This Spot+ icon was added before the fix; adding it again links the lock screen to Spot+.</small></div></div>`,
-    body:`<ol class="fix-steps"><li>Tap <b>Save a backup</b> below (your library lives inside this icon).</li><li>Delete the Spot+ icon from your Home Screen.</li><li>Open <b>coye2.github.io/spot-plus</b> in Safari, then Share → <b>Add to Home Screen</b>.</li><li>Open the new icon and bring your backup back: <b>Settings → Backup → Import</b>.</li></ol>`,
+    body:`<ol class="fix-steps"><li>Tap <b>Save a backup</b> below. Your library and settings live inside this icon, and the backup also lists your downloaded songs.</li><li>Delete the Spot+ icon from your Home Screen.</li><li>Open <b>coye2.github.io/spot-plus</b> in Safari, then Share → <b>Add to Home Screen</b>.</li><li>Open the new icon and bring your backup back: <b>Settings → Backup → Import</b>. Spot+ then offers to download your songs again (they can’t move between icons, so this takes a while on Wi-Fi).</li></ol>`,
     items:[
       {label:'Save a backup',sub:'Library, playlists and settings',fn:()=>{exportBackup();toast('Backup saved to Files');}},
       {label:'Not now',sub:'Find this later in Settings',fn:()=>{}},

@@ -530,3 +530,4 @@ html[data-maintenance="1"] .maint-screen{display:flex!important}
 /* Downloaded music folder */
 .dl-folder{margin:8px 0 20px}.dl-folder h2,.dl-all-head{font-size:18px;margin:16px 0 8px}
 .dl-folder .library-list{display:flex;flex-direction:column}
+.dl-all-lib{margin:4px 0 8px}.dl-all-lib .btn{display:inline-flex;align-items:center;gap:8px}.dl-all-lib svg{width:18px;height:18px}

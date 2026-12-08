@@ -188,10 +188,10 @@ function moreSheet(p, card) {
 
 async function postLocal(m, btn) {
   if (!social.displayName()) {
-    const name = await D.ask({ title: 'Your name on Moments', message: 'Shown on Moments you post. You can use a nickname.', placeholder: 'Nickname', ok: 'Continue' });
+    const name = await D.ask({ title: 'Your name on Moments', message: 'Shown on Moments you post. You can use a nickname.', placeholder: 'Nickname', ok: 'Continue', allowEmpty: true });
     if (name === null) return; social.setDisplayName(name || 'Spot+ listener');
   }
-  const caption = await D.ask({ title: 'Post to Moments', message: 'Anyone using Spot+ can see posted Moments. The video is stored on free public video hosts, and you can remove it later.', placeholder: 'Add a caption (optional)', ok: 'Post' });
+  const caption = await D.ask({ title: 'Post to Moments', message: 'Anyone using Spot+ can see posted Moments. The video is stored on free public video hosts, and you can remove it later.', placeholder: 'Add a caption (optional)', ok: 'Post', allowEmpty: true });
   if (caption === null) return;
   const t = D.toast('Posting…', { sticky: true }); btn && (btn.disabled = true);
   try {

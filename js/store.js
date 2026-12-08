@@ -332,7 +332,9 @@ export function importSpotify(bundle){
 /* ---------- Backup ---------- */
 export function exportData() {
   const account=getSpotifyAccount();
-  return { app: 'spotplus', version: 2, exported: new Date().toISOString(), likes: getLikes(), playlists: getPlaylists(), folders:getFolders(), recent: getRecent(), settings: getSettings(), albums:getAlbums(), artists:getArtists(), pins:getPins(), spotifyLinks:getSpotifyLinks(),spotifyAccount:account?validateAccountSnapshot(account):null,themes:getThemes(),plCovers: read('plCovers', {}),spotifyAdds: read('spotifyAdds', {}),vcache: read('vcache', {}) };
+  return { app: 'spotplus', version: 2, exported: new Date().toISOString(), likes: getLikes(), playlists: getPlaylists(), folders:getFolders(), recent: getRecent(), settings: getSettings(), albums:getAlbums(), artists:getArtists(), pins:getPins(), spotifyLinks:getSpotifyLinks(),spotifyAccount:account?validateAccountSnapshot(account):null,themes:getThemes(),plCovers: read('plCovers', {}),spotifyAdds: read('spotifyAdds', {}),vcache: read('vcache', {}),
+    // Which songs and lists are downloaded (not the audio itself), so a restore can fetch them again.
+    downloads: getDownloads(), keepDownloaded: (()=>{try{return JSON.parse(localStorage.getItem('spotplus.keepDownloaded')||'[]');}catch{return [];}})() };
 }
 export function importData(d) {
   if (!d || d.app !== 'spotplus') throw new Error('Not a Spot+ backup file');
@@ -363,7 +365,13 @@ export function importData(d) {
   for(const key of ['spotifyLinks','themes'])if(Array.isArray(d[key])){const merged=new Map([...read(key,[]),...d[key].filter(x=>x&&typeof x.id==='string')].map(x=>[x.id,x]));write(key,[...merged.values()]);}
   if(Array.isArray(d.folders))write('folders',mergeFolders(getFolders(),d.folders));
   migrateSavedSource();
-  return {spotifyAccount:accountResult};
+  // Downloads: the audio didn't travel with the backup, so hand the list back to be fetched again
+  // (only songs not already on this phone), and restore which lists stay downloaded.
+  let keep=[];try{keep=JSON.parse(localStorage.getItem('spotplus.keepDownloaded')||'[]');}catch{}
+  if(Array.isArray(d.keepDownloaded)){try{localStorage.setItem('spotplus.keepDownloaded',JSON.stringify([...new Set([...keep,...d.keepDownloaded.filter(k=>typeof k==='string')])]));}catch{}}
+  const have=new Set(getDownloads().map(t=>String(t.id)));
+  const redownload=(Array.isArray(d.downloads)?d.downloads:[]).filter(t=>t&&t.id!=null&&t.title&&!t.local&&!have.has(String(t.id))).slice(0,5000);
+  return {spotifyAccount:accountResult,redownload};
 }
 
 /** Library for syncing between your devices. */
