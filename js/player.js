@@ -2549,15 +2549,16 @@ function updateSession(t) {
   const setMeta = (artwork) => {
     try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || 'Spot+', artist: t.artist || '', album: t.album || '', artwork }); } catch {}
   };
-  setMeta(buildSessionArtwork(t));
-  // Then the same cover as a square image built into the details, so the lock screen, Control Center and AirPlay
-  // TVs/speakers show it without fetching anything (a Roku showed a music-note placeholder instead).
+  // iOS shows no artwork at all when the image it picks is too big, so start with only the small cover, then switch
+  // to one 512 px square copy made here (a blob: link, which iOS accepts; data: links didn't reach AirPlay TVs).
+  const small = buildSessionArtwork(t).filter((a) => /^(96|192|250)x/.test(a.sizes)).slice(-1);
+  setMeta(small.length ? small : buildSessionArtwork(t).slice(0, 1));
   squareArtwork(t).then((art) => {
-    if (art && lastSessionMetaKey === metaKey) setMeta([{ src: art, sizes: '600x600', type: 'image/jpeg' }, ...buildSessionArtwork(t)]);
+    if (art && lastSessionMetaKey === metaKey) setMeta([{ src: art, sizes: '512x512', type: 'image/jpeg' }]);
   }).catch(() => {});
 }
 
-// A square, letterbox-free copy of the cover (YouTube thumbnails carry black bars), 600 px, as a data: URL.
+// A square, letterbox-free copy of the cover (YouTube thumbnails carry black bars), 512 px, as a blob: URL.
 const squareArt = new Map();
 function squareArtwork(t) {
   const raw = t?.coverXl || t?.cover;
@@ -2580,19 +2581,23 @@ function squareArtwork(t) {
         if (/ytimg\.com|youtube\.com/.test(src) && Math.abs(sw / sh - 4 / 3) < .02) { const h = sw * 9 / 16; sy = (sh - h) / 2; sh = h; }
         const side = Math.min(sw, sh);
         sx += (sw - side) / 2; sy += (sh - side) / 2;
-        const size = Math.min(600, Math.max(300, Math.round(side)));
+        const size = Math.min(512, Math.max(300, Math.round(side)));
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = size;
         const ctx = canvas.getContext('2d');
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-        resolve(canvas.toDataURL('image/jpeg', .88));
+        canvas.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : null), 'image/jpeg', .86);
       } catch { resolve(null); } // a host without CORS: keep the plain link
     };
     img.src = src;
   });
   squareArt.set(src, job);
-  if (squareArt.size > 6) squareArt.delete(squareArt.keys().next().value);
+  if (squareArt.size > 6) {
+    const [oldKey, oldJob] = squareArt.entries().next().value;
+    squareArt.delete(oldKey);
+    oldJob.then((u) => { if (u) setTimeout(() => URL.revokeObjectURL(u), 60_000); });
+  }
   return job;
 }
 function positionState(overridePos = null) {

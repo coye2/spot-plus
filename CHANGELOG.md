@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.31 — Covers on AirPlay, cleaner screens
+_2026-12-07_
+
+- Album covers for the lock screen, Control Center and AirPlay are now one 512 px square image made on your phone. iOS shows no artwork at all when the image it picks is too big, and Spot+ used to offer a 1000 px one first.
+- Album, radio and artist mix pages fit their buttons on one row on phones, with Save as a round + button like Spotify.
+- Home’s top grid fills with your own music first (Liked Songs, mixes, playlists, recent songs); shortcuts only fill in for a new library, and the DJ tile is gone since the DJ bar sits right below.
+- Fixed overlapping labels on the Background page preview, a cut-off search box, the library sort button’s icon sitting under its label, tiny Edit profile / Share links on your profile, and Settings calling you “Your library” instead of your name.
+
 ## 2.2.30 — Instant, reliable playback over AirPlay
 _2026-12-07_
 

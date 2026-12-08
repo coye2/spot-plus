@@ -405,7 +405,7 @@ export function page({category = '', settings = {}, uploads: saved = [], viewpor
       <p class="bg-note">${picked ? esc(picked.name) : 'No background'} · ${tier === '4k' ? '4K file, cropped to this device' : '1920 file, cropped to this phone'} · Alpha Coders, Wallhaven, Openverse, your links and uploads</p>
     </div>
     <div class="bg-search-bar">
-      <label class="bg-search"><input id="bgSearch" type="search" value="${esc(activeSearchQuery)}" placeholder="Search ${phone ? 'phone ' : ''}wallpapers: Alpha Coders, Wallhaven, Openverse" aria-label="Search wallpapers" enterkeyhint="search" autocomplete="off"></label>
+      <label class="bg-search"><input id="bgSearch" type="search" value="${esc(activeSearchQuery)}" placeholder="Search wallpapers" aria-label="Search wallpapers" enterkeyhint="search" autocomplete="off"></label>
       <button type="button" class="btn small bg-search-clear" id="bgSearchClear" data-act="bg-reset-search"${activeSearchQuery ? '' : ' hidden'}>Clear</button>
       <button type="button" class="btn small" data-act="bg-link">From Pinterest or Google</button>
     </div>

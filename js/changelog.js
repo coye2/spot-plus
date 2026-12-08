@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.31', date: '2026-12-07', title: 'Covers on AirPlay, cleaner screens', items: [
+    'Album covers for the lock screen, Control Center and AirPlay are now one 512 px square image made on your phone. iOS shows no artwork at all when the image it picks is too big, and Spot+ used to offer a 1000 px one first.',
+    'Album, radio and artist mix pages fit their buttons on one row on phones, with Save as a round + button like Spotify.',
+    'Home’s top grid fills with your own music first (Liked Songs, mixes, playlists, recent songs); shortcuts only fill in for a new library, and the DJ tile is gone since the DJ bar sits right below.',
+    'Fixed overlapping labels on the Background page preview, a cut-off search box, the library sort button’s icon sitting under its label, tiny Edit profile / Share links on your profile, and Settings calling you “Your library” instead of your name.',
+  ]},
   {version: '2.2.30', date: '2026-12-07', title: 'Instant, reliable playback over AirPlay', items: [
     'Over AirPlay your iPhone now plays the music itself and streams the sound, so everything that makes Spot+ fast works on your TV or speaker too: the next song ready in memory (0.28 s song changes in testing), instant Previous, downloaded songs, and the screen-off safety net.',
     'Switching songs no longer interrupts the AirPlay connection, because the TV isn’t handed a new song to load each time.',

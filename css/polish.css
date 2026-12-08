@@ -508,3 +508,17 @@ html[data-maintenance="1"] .maint-screen{display:flex!important}
 @media (max-width:420px){.support-grid{grid-template-columns:1fr}}
 
 
+
+/* UI audit fixes (2026-12-07): tap targets and alignment found by the screen-by-screen audit. */
+.list-tools [data-act="library-sort"] { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; min-height: 36px; padding: 0 2px; }
+.list-tools [data-act="library-sort"] svg { width: 16px; height: 16px; flex: none; }
+.sec-head .link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 4px; }
+/* Album/radio actions on one row on phones, like Liked Songs: Save becomes a round + / ✓ button. */
+@media (max-width: 520px) {
+  .actions { gap: 5px; }
+  .actions > .btn.act-round { width: 34px; height: 34px; min-width: 34px; padding: 0; justify-content: center; border-radius: 50%; }
+  .actions > .btn.act-round span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .actions > .icon, .actions > button.icon { width: 34px; height: 34px; min-width: 34px; padding: 0; }
+  .actions > .btn:not(.primary):not(.act-round) { padding-left: 12px; padding-right: 12px; gap: 6px; font-size: 13.5px; }
+  .actions > .btn:not(.primary):not(.act-round) svg { width: 17px; height: 17px; }
+}
