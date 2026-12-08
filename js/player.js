@@ -126,6 +126,11 @@ connectivity.bindMedia(audio);
 let airPlayActive = false;
 export const isAirPlayActive = () => airPlayActive || !!audio?.webkitCurrentPlaybackTargetIsWireless || connectivity.state.airPlayActive;
 export const isWirelessOutputActive = () => isAirPlayActive() || connectivity.state.wirelessActive;
+// Does the receiver fetch the song itself? Chromecast-style casting always does; AirPlay only when iOS ignored our
+// sound-only request (x-webkit-wirelessvideoplaybackdisabled). Then songs must be web addresses, never this phone's
+// memory. With sound-only AirPlay the phone plays as usual, so instant next/previous and screen-off still work.
+export const receiverFetchesSong = () => (isAirPlayActive() && audio?.webkitWirelessVideoPlaybackDisabled !== true)
+  || (!!connectivity.state.wirelessActive && !isAirPlayActive());
 export const canAirPlay = () => typeof audio?.webkitShowPlaybackTargetPicker === 'function';
 export function showAirPlayPicker() {
   if (!canAirPlay()) return false;
@@ -1030,7 +1035,7 @@ function silence() {
   return silenceUri;
 }
 function bridgeWithSilence() {
-  if (!globalThis.document?.hidden || isCaptured(audio) || isEmbed() || isSpotifyOfficial() || isWirelessOutputActive()) return false;
+  if (!globalThis.document?.hidden || isCaptured(audio) || isEmbed() || isSpotifyOfficial() || receiverFetchesSong()) return false;
   try {
     bridging = true;
     logPlayback('silence bridge on (next link not ready, screen off)');
@@ -1132,7 +1137,7 @@ function airPlayFromAddress() {
   return true;
 }
 export function handOffForAirPlay() {
-  if (isWirelessOutputActive() && airPlayFromAddress()) return true;
+  if (receiverFetchesSong() && airPlayFromAddress()) return true;
   if (!isRealSrc() || isEmbed() || isSpotifyOfficial()) return false;
   if (!isCaptured(audio) && !audio.crossOrigin) {
     configureAudioElement(audio);
@@ -1283,12 +1288,12 @@ async function load(opts = {}) {
 
   const inBackground = !!globalThis.document?.hidden;
   const isIOS = prefersAac();
-  const allowWarmTake = !opts.keepSkip && (!effectsOn() || !!opts.mixSeconds || inBackground) && !isAirPlayActive();
+  const allowWarmTake = !opts.keepSkip && (!effectsOn() || !!opts.mixSeconds || inBackground) && !receiverFetchesSong();
   const streamKeyForTrack = allowWarmTake ? api.streamKey(t) : '';
   const warmed = streamKeyForTrack ? nextBuffer.take(streamKeyForTrack) : null;
   // The whole song already downloaded while the last one played (track-prefetch): start it from memory.
   // AirPlay/Cast: the TV downloads the song from its address itself, so a copy in this phone's memory (blob:) won't do.
-  const wirelessOut = isWirelessOutputActive();
+  const wirelessOut = receiverFetchesSong();
   const prebuf = streamKeyForTrack && !t.local && !opts.mixSeconds && !isCaptured(audio) && !wirelessOut ? trackPrefetch.takeAudio(streamKeyForTrack) : null;
   // On iOS Safari, secondary <audio> elements often stay at readyState 0 until played; swapping to a cold
   // element spins up a brand new AVPlayer (+300-600ms lag). Reuse the hot active element with the warmed URL instead.
@@ -1789,7 +1794,7 @@ function scheduleDownload(track, source, generation) {
   clearTimeout(downloadTimer);
   const attempt = () => {
     if (generation !== warmGeneration || !current() || state.loading) return;
-    if (isWirelessOutputActive()) return; // AirPlay/Cast plays from the song's address, not this phone's memory
+    if (receiverFetchesSong()) return; // the TV/Cast device fetches the song itself, so a copy here is no use
     if (!globalThis.document?.hidden && position() < 8 && !audioHasHeadroom(audio, 30)) {
       downloadTimer = setTimeout(attempt, 2000);
       downloadTimer.unref?.();

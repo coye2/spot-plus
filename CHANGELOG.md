@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.30 — Instant, reliable playback over AirPlay
+_2026-12-07_
+
+- Over AirPlay your iPhone now plays the music itself and streams the sound, so everything that makes Spot+ fast works on your TV or speaker too: the next song ready in memory (0.28 s song changes in testing), instant Previous, downloaded songs, and the screen-off safety net.
+- Switching songs no longer interrupts the AirPlay connection, because the TV isn’t handed a new song to load each time.
+- If a device ignores sound-only AirPlay, or you cast to a Chromecast-style speaker that fetches songs itself, Spot+ automatically sends songs from their web address instead.
+
 ## 2.2.29 — Album covers on your TV, lock screen and AirPlay
 _2026-12-07_
 

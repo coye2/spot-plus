@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.30', date: '2026-12-07', title: 'Instant, reliable playback over AirPlay', items: [
+    'Over AirPlay your iPhone now plays the music itself and streams the sound, so everything that makes Spot+ fast works on your TV or speaker too: the next song ready in memory (0.28 s song changes in testing), instant Previous, downloaded songs, and the screen-off safety net.',
+    'Switching songs no longer interrupts the AirPlay connection, because the TV isn’t handed a new song to load each time.',
+    'If a device ignores sound-only AirPlay, or you cast to a Chromecast-style speaker that fetches songs itself, Spot+ automatically sends songs from their web address instead.',
+  ]},
   {version: '2.2.29', date: '2026-12-07', title: 'Album covers on your TV, lock screen and AirPlay', items: [
     'Album covers now show on AirPlay TVs and speakers (a Roku TV showed a music-note placeholder) and more reliably on the lock screen and Control Center. Spot+ crops each cover into a clean square, removes the black bars from video thumbnails, and sends the image along with the song instead of a link the phone had to fetch.',
   ]},
