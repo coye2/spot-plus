@@ -844,6 +844,20 @@ function viewDownloads() {
 }
 // How much room downloads take, and whether the phone has promised to keep them (Safari can clear site data
 // of web apps that aren't installed after a week unused).
+// Opening a playlist or album: after a short look, find the first song's audio so the big Play button starts like a
+// skip instead of a cold start. One song per page, only when the page stays open, never on data saver.
+let listPrewarmTimer = 0;
+function scheduleListPrewarm(view) {
+  clearTimeout(listPrewarmTimer);
+  const btn = view.querySelector('[data-act="play-all"]');
+  if (!btn || store.getSettings().preloadNext === false || navigator.connection?.saveData || isFeatureRestricted('preload')) return;
+  const here = location.hash;
+  listPrewarmTimer = setTimeout(() => {
+    if (location.hash !== here || !btn.isConnected) return;
+    const first = visibleTracks(listOf(btn.dataset.key)?.tracks || [], store.getSettings())[0];
+    if (first && !first.local && !store.isDownloaded(first.id) && player.current()?.id !== first.id) api.prewarm(first);
+  }, 650);
+}
 async function fillDownloadStorage() {
   const el = $('#dlStorage'); if (!el) return;
   try {
@@ -1102,7 +1116,7 @@ async function route({ keepScroll = false } = {}) {
       lists.forEach((_, k) => { if (+k.slice(1) <= startSeq) lists.delete(k); });
       view.innerHTML = html;
       scene.mount(view, { onFocus: (focus) => { const cur = scene.normalizeScene(store.getSettings().scene); if (cur) store.setSettings({ scene: { ...cur, x: focus.x, y: focus.y } }); } });
-      hydrateStatistics(view);if(view.querySelector("#dlStorage"))fillDownloadStorage();spArtists.fillPhotos(view);syncAvatars();if(view.querySelector('[data-live]'))refreshLive();if(view.querySelector('#devCredits'))refreshDev();if(location.hash==='#/rewind')hydrateRewind(view);
+      hydrateStatistics(view);if(view.querySelector("#dlStorage"))fillDownloadStorage();scheduleListPrewarm(view);spArtists.fillPhotos(view);syncAvatars();if(view.querySelector('[data-live]'))refreshLive();if(view.querySelector('#devCredits'))refreshDev();if(location.hash==='#/rewind')hydrateRewind(view);
       syncVoices();
       view.setAttribute('aria-busy','false');
       renderSidebar();

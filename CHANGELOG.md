@@ -2,6 +2,16 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.24 — The right recording, first try
+_2026-12-07_
+
+- Song matching was tested on 80 songs, including ones famous for live, unplugged, remix, sped-up and demo versions (Layla, Take On Me, Heat Waves, Old Town Road…): 79 got the correct studio recording on the first try. The one miss was a club remix whose uploads are labeled differently.
+- Alternate mixes and versions are now rejected unless you asked for them: “Smells Like Teen Spirit” no longer plays the Devonshire Mix, and choir, mono, Spanish or sped-up versions are skipped. Remasters, Original Mix, Album Version and Taylor’s Version-style re-records still count as the song.
+- Songs Deezer labels “Radio Edit” (like Daft Punk’s Get Lucky) now match their normal upload when the length is the same, instead of finding nothing.
+- The artist’s own upload of the exact song is preferred over fan channels that call themselves “Official Audio”, and an upload a few seconds longer than the song (usually a video intro) now loses to one of the exact length.
+- Songs you played before are checked again under the new rules the next time they play.
+- Open a playlist or album and the first song is found while you look at it, so Play starts in about half a second.
+
 ## 2.2.23 — Simpler Spotify connect on phones
 _2026-12-07_
 

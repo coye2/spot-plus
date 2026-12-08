@@ -1,6 +1,14 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.24', date: '2026-12-07', title: 'The right recording, first try', items: [
+    'Song matching was tested on 80 songs, including ones famous for live, unplugged, remix, sped-up and demo versions (Layla, Take On Me, Heat Waves, Old Town Road…): 79 got the correct studio recording on the first try. The one miss was a club remix whose uploads are labeled differently.',
+    'Alternate mixes and versions are now rejected unless you asked for them: “Smells Like Teen Spirit” no longer plays the Devonshire Mix, and choir, mono, Spanish or sped-up versions are skipped. Remasters, Original Mix, Album Version and Taylor’s Version-style re-records still count as the song.',
+    'Songs Deezer labels “Radio Edit” (like Daft Punk’s Get Lucky) now match their normal upload when the length is the same, instead of finding nothing.',
+    'The artist’s own upload of the exact song is preferred over fan channels that call themselves “Official Audio”, and an upload a few seconds longer than the song (usually a video intro) now loses to one of the exact length.',
+    'Songs you played before are checked again under the new rules the next time they play.',
+    'Open a playlist or album and the first song is found while you look at it, so Play starts in about half a second.',
+  ]},
   {version: '2.2.23', date: '2026-12-07', title: 'Simpler Spotify connect on phones', items: [
     'The iPhone and Android connect steps now switch Spotify’s website to its desktop version up front. Spotify’s phone site hides your library, which made the helper read “0 songs”.',
   ]},

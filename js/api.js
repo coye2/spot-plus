@@ -438,6 +438,9 @@ export function instances(force = false) {
 }
 
 // Shared match & stream lookup on the Spot+ bridge: edge-cached search and stream resolution.
+// Bump when the upload ranking changes, so songs picked by the old rules are checked again (4: 2026-12-07, alternate
+// mixes/versions rejected, radio edits matched, artist art tracks preferred, length gaps weigh more).
+const MATCH_VERSION = 4;
 export const MATCH_ENDPOINT = 'https://spot-plus-canvas.pwr97pnmkn.workers.dev/match';
 export const STREAM_ENDPOINT = 'https://spot-plus-canvas.pwr97pnmkn.workers.dev/stream';
 // Full songs from SoundCloud's official API through the worker (off until the worker has a SoundCloud key).
@@ -1314,7 +1317,7 @@ export function rememberEmbed(t, id) {
   if (!t?.id || !/^[\w-]{11}$/.test(String(id || ''))) return;
   const old = getVideoCache(t.id);
   if (old?.manual && old.id !== id) return;
-  setVideoCache(t.id, { id, manual: !!old?.manual, matchVersion: 3, embedOk: true });
+  setVideoCache(t.id, { id, manual: !!old?.manual, matchVersion: MATCH_VERSION, embedOk: true });
 }
 const NOT_THE_SONG = /\b(cover|karaoke|instrumental|8d|slowed|sped ?up|nightcore|reverb|bass ?boost|1 ?hour|loop|reaction|tutorial|lesson|piano version|guitar version)\b/i;
 const foldText = (v) => normalizeStylized(v).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -1357,7 +1360,7 @@ function youtubeEmbedStream(matches, t) {
   const open = ids.filter((id) => !blocked.has(id));
   if (open.length) ids = open;
   if (!ids.length) return null;
-  if (known?.id !== ids[0]) setVideoCache(t.id, { id: ids[0], manual: !!known?.manual, matchVersion: 3 });
+  if (known?.id !== ids[0]) setVideoCache(t.id, { id: ids[0], manual: !!known?.manual, matchVersion: MATCH_VERSION });
   return {
     url: `https://www.youtube.com/embed/${ids[0]}`,
     videoId: ids[0],
@@ -1380,7 +1383,7 @@ async function resolveUncached(t, { skip = [], signal, cors = false, allowEmbed 
   }
 
   const stored = getVideoCache(t.id);
-  const cached = stored?.manual || stored?.matchVersion === 3 ? stored : null;
+  const cached = stored?.manual || stored?.matchVersion === MATCH_VERSION ? stored : null;
   const control = new AbortController();
   const isAuto = set.source === 'auto';
   const deadline = setTimeout(() => control.abort(), isAuto ? 14000 : 16000);
@@ -1530,7 +1533,7 @@ async function resolveUncached(t, { skip = [], signal, cors = false, allowEmbed 
       }
     }
     combined.throwIfAborted();
-    if (result.videoId) setVideoCache(t.id, { id: result.videoId, manual: !!cached?.manual, matchVersion: 3 });
+    if (result.videoId) setVideoCache(t.id, { id: result.videoId, manual: !!cached?.manual, matchVersion: MATCH_VERSION });
     return result;
   } catch {
     if (signal?.aborted) throw new DOMException('Playback cancelled', 'AbortError');
@@ -1542,7 +1545,7 @@ async function resolveUncached(t, { skip = [], signal, cors = false, allowEmbed 
         if (vid) {
           const bridged = await bridgeStream(vid, { signal, preferAac: prefersAac() || set.quality === 'low', timeoutMs: 1200 });
           if (bridged && (!cors || await corsOK(bridged.url))) {
-            setVideoCache(t.id, { id: vid, manual: false, matchVersion: 3 });
+            setVideoCache(t.id, { id: vid, manual: false, matchVersion: MATCH_VERSION });
             return bridged;
           }
         }
@@ -1673,7 +1676,7 @@ async function fastStream(t,{cached,shared,set,cors,skip,signal}){
   if (bridgeReady) {
     bridged = await bridgeStream(id, { signal, preferAac: !opus, timeoutMs: 650 });
   }
-  if(!cached?.id)setVideoCache(t.id,{id,manual:false,matchVersion:3});
+  if(!cached?.id)setVideoCache(t.id,{id,manual:false,matchVersion:MATCH_VERSION});
   const asAlt=source=>({url:source.url,mime:source.mime,bitrate:source.bitrate,instance:source.instance,kind:source.kind,fast:true,videoId:id});
   if(bridged?.url){
     const extraMirrors=instantMirrors(id, mirrorBases(set, skip, true), {opus}).map(asAlt);

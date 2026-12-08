@@ -90,7 +90,7 @@ const LIVE_TITLE_RE = /\b(?:live|concert|tour|festival|unplugged|tiny desk|color
 const LIVE_CHANNEL_RE = /\b(?:npr music|colors|a colors show|bbc radio 1|kexp|audiotree|mahogany|vevo live|vevo dscvr|vevo ctrl|the tonight show|jimmy kimmel|the late show|late night with|saturday night live|good morning america|siriusxm|capital fm|genius open mic)\b/;
 
 // Non-song / edit / junk title patterns (always rejected unless explicitly in track title).
-const UNWANTED_TITLE_RE = /\b(?:mashup|mash up|medley|megamix|bootleg|blend|versus|vs|reaction|tutorial|lesson|chords|tabs|synthesia|midi|bass boosted|bass boost|earrape|ear rape|muffled|underwater|from another room|in a bathroom|rain sounds|car bass|tiktok version|tiktok audio|fan made|fanmade|unofficial|amv|gmv|mmv|snippet|teaser|trailer|review|interview|behind the scenes|making of|breakdown|explained|1 hour|10 hours|full album|looped|loop)\b/;
+const UNWANTED_TITLE_RE = /\b(?:empty arena|in an empty|other room|another room|crowd sounds|mashup|mash up|medley|megamix|bootleg|blend|versus|vs|reaction|tutorial|lesson|chords|tabs|synthesia|midi|bass boosted|bass boost|earrape|ear rape|muffled|underwater|from another room|in a bathroom|rain sounds|car bass|tiktok version|tiktok audio|fan made|fanmade|unofficial|amv|gmv|mmv|snippet|teaser|trailer|review|interview|behind the scenes|making of|breakdown|explained|1 hour|10 hours|full album|looped|loop)\b/;
 
 // Benign studio release tags stripped when checking single-word title ambiguity.
 const BENIGN_PARENS_RE = /[([【][^)\]】]*(?:\b(?:official\s+audio|official\s+music\s+video|official\s+video|official\s+lyric\s+video|official\s+visuali[sz]er|lyric\s+video|lyrics?|visuali[sz]er|audio|explicit|album\s+version|original\s+version|studio\s+version|single\s+version|remaster(?:ed)?|hd|hq|4k|single|official|high\s+quality|full\s+song|music\s+video|on\s+screen|with\s+lyrics|from\s+the\s+motion\s+picture|from\s+rainbow|subtitulada|traducida)\b|\b(?:19|20)\d{2}\b)[^)\]】]*[)\]】]/gi;
@@ -108,6 +108,22 @@ function stripBenignTags(raw, wantedTitle) {
   )).replace(/\s+/g, ' ').trim();
   return stripped || cleaned;
 }
+
+// "(Devonshire Mix)", "- 2011 Mono Mix", "(Choir Version)", "[Spanish Version]": a different recording of the song,
+// unless the requested title names that same mix or version. The normal song's own labels are fine.
+const BENIGN_MIX_RE = /\b(?:original|album|main|single|radio|explicit|clean|remaster(?:ed)?|\d{4} remaster(?:ed)?|stereo)\s+(?:mix|version)\b|\b(?:taylor'?s|z&e'?s)\s+version\b/i;
+export function altMixOrVersion(itemTitle, trackTitle) {
+  const tags = String(itemTitle || '').match(/[([][^)\]]*\b(?:mix|version)\b[^)\]]*[)\]]|\s[-–—]\s[^-–—]*\b(?:mix|version)\b.*$/gi) || [];
+  const want = clean(trackTitle || '');
+  return tags.some((tag) => {
+    const words = clean(tag);
+    if (!words || BENIGN_MIX_RE.test(tag)) return false;
+    return !want.includes(words);
+  });
+}
+
+/** Deezer calls many standard singles "Radio Edit" / "Single Version"; the usual upload of the same length is that song. */
+const RADIO_EDIT_RE = /\b(?:radio edit|radio version|single version|edit)\b/i;
 
 /** True when a candidate represents a live performance or edit that was NOT requested by `track`. */
 export function isLiveOrEdit(item, track) {
@@ -131,6 +147,7 @@ export function isLiveOrEdit(item, track) {
     if (re.test(itemTitle) && !re.test(fullTitleClean)) return true;
   }
   if (UNWANTED_TITLE_RE.test(itemTitle) && !UNWANTED_TITLE_RE.test(trackText)) return true;
+  if (altMixOrVersion(rawTitle, track?.title)) return true;
 
   return false;
 }
@@ -209,7 +226,14 @@ export function rankAudioMatches(items, track) {
     const titleInName = !!matchedTitle;
 
     const liveOrEdit = isLiveOrEdit(item, track);
-    const conflicting = EDITION_REGEXES.some(({ re }) => re.test(fullNameClean) !== re.test(clean(track?.title)));
+    const lengthClose = expected && duration && Math.abs(expected - duration) <= 8;
+    const radioEditAsked = RADIO_EDIT_RE.test(String(track?.title || '')) && lengthClose;
+    const conflicting = EDITION_REGEXES.some(({ re, word }) => {
+      const inItem = re.test(fullNameClean), inTrack = re.test(clean(track?.title));
+      // The request says "Radio Edit"/"Edit" and this upload is the same length: it is that song, not missing an edit.
+      if (!inItem && inTrack && radioEditAsked && /\b(?:edit|radio edit|radio version|edited)\b/.test(word)) return false;
+      return inItem !== inTrack;
+    });
 
     const delta = expected && duration ? Math.abs(expected - duration) : 0;
     const wrongLength = duration < 20 || (expected && delta > Math.max(25, expected * 0.14));
@@ -259,15 +283,19 @@ export function rankAudioMatches(items, track) {
 
     let score = 0;
     if (valid) {
+      // The artist's own upload titled with just the song name and the same length is their official art track.
+      const artTrack = exactArtist && !isMusicVideo && (core === checkTitle || name === checkTitle) && delta <= 3;
       score = 100
         + (exactArtist ? 35 : 0)
         + (isTopic ? 40 : 0)
-        + (isOfficialAudio ? 28 : 0)
+        + (artTrack ? 30 : 0)
+        + (isOfficialAudio ? (exactArtist || isTopic ? 28 : 10) : 0)
         + (item.verified ? 6 : 0)
-        + (delta <= 4 ? 16 : delta <= 10 ? 8 : 0)
+        + (delta <= 2 ? 22 : delta <= 4 ? 16 : delta <= 10 ? 8 : 0)
         - (isMusicVideo ? 24 : 0)
         - (isFanLyrics ? 14 : 0)
-        - delta;
+        // Seconds off the real length usually mean a video intro/outro or a different edit: each one past 3 counts triple.
+        - delta - Math.max(0, delta - 3) * 2;
       if (score < 1) score = 1;
     }
 
