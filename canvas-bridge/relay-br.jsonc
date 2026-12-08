@@ -1,0 +1,13 @@
+// Another copy of the Spot+ server, run near aws:sa-east-1 (Brazil (Sao Paulo)) so it asks YouTube from different addresses.
+// YouTube refuses servers in bursts per address; the app races several regions and plays from the first that
+// has the song. Only the audio routes are used here. Deploy (kinako):  gh-deploy coye2/spot-plus canvas-bridge/relay-br.jsonc
+{
+  "name": "spot-plus-relay-br",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-19",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "placement": {"region": "aws:sa-east-1"},
+  "observability": {"enabled": true, "head_sampling_rate": 0.01}
+}
