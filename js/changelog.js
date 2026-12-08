@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.45', date: '2026-12-08', title: 'Steadier playback with the screen off', items: [
+    'When the next song isn’t ready while your screen is off, Spot+ now tries again 12, 30 and 60 seconds later while the current song plays, instead of waiting until the song is reached. YouTube’s refusals come in short bursts, so a second try usually works, and the next song then starts from memory.',
+    'Spot+ servers in US East, Australia and Brazil are now online and measured every hour. The app will start using any of them that prove reliable.',
+  ]},
   {version: '2.2.44', date: '2026-12-08', title: 'Install count shows right away', items: [
     'The install count and people listening now in Settings load as soon as you open the page. Before, they only appeared after about 2 minutes, so the count looked missing. Nothing was lost: Spot+ is at 1,124 installs.',
   ]},

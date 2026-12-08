@@ -3,7 +3,7 @@
 // YouTube is refusing (Germany refused every song on 2026-12-07) stops costing new devices seconds per song.
 import {writeFileSync} from 'node:fs';
 
-const REGIONS = ['relay-west', 'canvas', 'relay-asia', 'relay-eu', 'relay-de'];
+const REGIONS = ['relay-west', 'canvas', 'relay-asia', 'relay-eu', 'relay-de', 'relay-east', 'relay-au', 'relay-br'];
 const base = (r) => `https://spot-plus-${r}.pwr97pnmkn.workers.dev`;
 const SONGS = ['Sabrina Carpenter Espresso', 'The Weeknd Blinding Lights', 'Dua Lipa Levitating', 'Billie Eilish Birds of a Feather',
   'Chappell Roan Good Luck Babe', 'Hozier Too Sweet', 'Teddy Swims Lose Control', 'Benson Boone Beautiful Things', 'Kendrick Lamar Not Like Us',

@@ -33,11 +33,14 @@ const WORKER_HOSTS = new Set([
   'spot-plus-relay-de.pwr97pnmkn.workers.dev',
   'spot-plus-relay-asia.pwr97pnmkn.workers.dev',
   'spot-plus-relay-west.pwr97pnmkn.workers.dev',
+  'spot-plus-relay-east.pwr97pnmkn.workers.dev',
+  'spot-plus-relay-au.pwr97pnmkn.workers.dev',
+  'spot-plus-relay-br.pwr97pnmkn.workers.dev',
 ]);
 // Matches single-quoted worker URL literals in /js/*.js and replaces them with a
 // runtime browser-origin expression so reverse proxies (Cloud Run / nginx) never
 // bake http://localhost:3000 into preview bundles.
-const WORKER_LITERAL_RE = /'https:\/\/(spot-plus-(?:canvas|relay-(?:eu|de|asia|west))\.pwr97pnmkn\.workers\.dev)([^']*)'/g;
+const WORKER_LITERAL_RE = /'https:\/\/(spot-plus-(?:canvas|relay-(?:eu|de|asia|west|east|au|br))\.pwr97pnmkn\.workers\.dev)([^']*)'/g;
 const PREVIEW_PREFIX = '/__preview_worker/';
 const SPOTIFY_RELAY_PREFIX = '/__spotify_relay';
 const FORWARD_RES_HEADERS = [
@@ -119,8 +122,8 @@ const PREVIEW_SHIM = `(function(){
     }
   } catch (e) {}
 
-  var PREVIEW_WORKER_RE = /\\/__preview_worker\\/(spot-plus-(?:canvas|relay-(?:eu|de|asia|west))\\.pwr97pnmkn\\.workers\\.dev)(\\/.*)$/;
-  var DIRECT_WORKER_RE = /^https:\\/\\/(spot-plus-(?:canvas|relay-(?:eu|de|asia|west))\\.pwr97pnmkn\\.workers\\.dev)(\\/.*)$/;
+  var PREVIEW_WORKER_RE = /\\/__preview_worker\\/(spot-plus-(?:canvas|relay-(?:eu|de|asia|west|east|au|br))\\.pwr97pnmkn\\.workers\\.dev)(\\/.*)$/;
+  var DIRECT_WORKER_RE = /^https:\\/\\/(spot-plus-(?:canvas|relay-(?:eu|de|asia|west|east|au|br))\\.pwr97pnmkn\\.workers\\.dev)(\\/.*)$/;
 
   function isPreviewRoute(u) {
     if (!u) return false;

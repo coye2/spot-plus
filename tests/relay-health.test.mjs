@@ -12,7 +12,7 @@ test('a fresh relay check reorders regions: refused ones go last', () => {
   const order = api.relayReport().map((line) => line.split(' ')[0]);
   const pct = Object.fromEntries(api.relayReport().map((l) => [l.split(' ')[0], parseInt(l.split(' ')[1])]));
   assert.ok(pct.canvas > pct['relay-west'] && pct['relay-asia'] > pct['relay-de'], JSON.stringify(pct));
-  assert.equal(order.length, 5);
+  assert.equal(order.length, api.RELAY_REGIONS.length);
 });
 test('a stale check (over 6 hours old) is ignored', () => {
   assert.equal(api.applyRelayHealth({checkedAt: new Date(Date.now() - 7 * 36e5).toISOString(), regions: {}}), false);

@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.45 — Steadier playback with the screen off
+_2026-12-08_
+
+- When the next song isn’t ready while your screen is off, Spot+ now tries again 12, 30 and 60 seconds later while the current song plays, instead of waiting until the song is reached. YouTube’s refusals come in short bursts, so a second try usually works, and the next song then starts from memory.
+- Spot+ servers in US East, Australia and Brazil are now online and measured every hour. The app will start using any of them that prove reliable.
+
 ## 2.2.44 — Install count shows right away
 _2026-12-08_
 

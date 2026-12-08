@@ -1770,8 +1770,10 @@ function prefetch() {
 
       // Stage A: resolve candidate sources for next track and warm 1 relay edge early (bounded to 1 track).
       let source = await (api.prewarm(next) || api.resolve(next));
-      if (source?.kind === 'ytrelay') source = await api.warmRelaySource(next, source, { regions: 1 });
-      if (source?.unready) return; // no region had it: it is looked up fresh, with backups, when reached
+      if (source?.kind === 'ytrelay') source = await api.warmRelaySource(next, source, { regions: hidden ? 2 : 1 });
+      // No region had it: YouTube's refusals come in bursts, so try again while this song still plays (screen off,
+      // a song that starts from memory is the only kind iPhone reliably lets begin).
+      if (source?.unready) { retryWarm(next, generation); return; }
       if (source?.kind === 'ytrelay' && source.warm && !next.local && trackPrefetch.canPrefetch(navigator.connection)) {
         scheduleDownload(next, source, generation);
         return; // a whole song in memory beats a second <audio> element (which doesn't buffer on iPhone)
@@ -1783,6 +1785,24 @@ function prefetch() {
     } catch { /* Foreground playback retains its own retry path. */ }
   }, stageADelay);
   prefetchTimer.unref?.();
+}
+
+let retryWarmTimer = 0;
+const RETRY_WARM_WAITS = [12000, 30000, 60000];
+function retryWarm(track, generation, attempt = 0) {
+  clearTimeout(retryWarmTimer);
+  if (attempt >= RETRY_WARM_WAITS.length) return;
+  retryWarmTimer = setTimeout(async () => {
+    try {
+      if (generation !== warmGeneration || !isPlaying() || state.loading) return;
+      let source = await api.resolve(track);
+      if (source?.kind === 'ytrelay') source = await api.warmRelaySource(track, source, { regions: 3 });
+      if (generation !== warmGeneration) return;
+      if (source?.kind === 'ytrelay' && source.warm && !track.local && trackPrefetch.canPrefetch(navigator.connection)) { scheduleDownload(track, source, generation); return; }
+      if (source?.unready || source?.kind === 'ytrelay' && !source.warm) retryWarm(track, generation, attempt + 1);
+    } catch { retryWarm(track, generation, attempt + 1); }
+  }, RETRY_WARM_WAITS[attempt]);
+  retryWarmTimer.unref?.();
 }
 
 let downloadTimer = 0;
