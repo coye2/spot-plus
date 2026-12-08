@@ -48,3 +48,40 @@ test('relay: the next song is warmed ahead in several regions and plays from the
   // Playing it later uses the warmed region straight away.
   assert.equal((await relayStream(next, undefined, matches)).relayRegion, ready);
 });
+
+test('relay: a late successful probe cannot replace the first winner', async () => {
+  const api = await import('../js/api.js');
+  for (const r of api.RELAY_REGIONS) api.restRelayRegion(r, -1);
+  const waiting = new Map();
+  globalThis.fetch = (url, init = {}) => init.method === 'HEAD'
+    ? new Promise(resolve => waiting.set(new URL(url).origin, {resolve, signal: init.signal}))
+    : Promise.resolve(new Response('{}'));
+  const t = {...track, id: 'first-winner'};
+  const src = {kind: 'ytrelay', url: api.RELAY_REGIONS[0] + '/yta?id=aaaaaaaaaaa&fmt=aac'};
+  const events = [];
+  const off = api.onRelayReady((id, region) => { if (id === t.id) events.push(region); });
+  const job = api.warmRelaySource(t, src, {regions: 5});
+  const [first, second] = [...waiting.keys()];
+  waiting.get(first).resolve(new Response(null, {status: 206}));
+  await job;
+  assert.equal(waiting.get(second).signal.aborted, true);
+  // Simulate a response that was already in flight when cancellation happened.
+  waiting.get(second).resolve(new Response(null, {status: 206}));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal((await api.relayStream(t, undefined, matches, {prewarm: true})).relayRegion, first);
+  assert.deepEqual(events, [first]);
+  api.refuseRelayRegion(t.id, first);
+  const retry = await api.relayStream(t, undefined, matches, {prewarm: true});
+  assert.notEqual(retry.relayRegion, first, 'a refused warmed region must not be reused');
+  off();
+});
+
+test('relay: warming clears a previous unavailable result', async () => {
+  const api = await import('../js/api.js');
+  for (const r of api.RELAY_REGIONS) api.restRelayRegion(r, -1);
+  globalThis.fetch = async () => new Response(null, {status: 206});
+  const src = {kind: 'ytrelay', url: api.RELAY_REGIONS[0] + '/yta?id=aaaaaaaaaaa&fmt=aac', unready: true};
+  await api.warmRelaySource({...track, id: 'warm-again'}, src);
+  assert.equal(src.warm, true);
+  assert.equal(src.unready, undefined);
+});

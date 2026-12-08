@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.46', date: '2026-12-08', title: 'Relay recovery and complete-song preloading', items: [
+    'The first relay that answers stays selected. Slower checks can no longer switch playback to another server, and failed links are no longer remembered as ready.',
+    'If the next song fails to download, Spot+ tries another relay while the current song plays. Incomplete downloads are rejected instead of saved for playback.',
+    'Repeated playback failures keep your position in the song. Relay streams that end well before the expected duration now trigger recovery instead of skipping the rest of the song.',
+    'Hourly relay checks now read complete songs, so a server that answers but cuts off the audio fails the check.',
+  ]},
   {version: '2.2.45', date: '2026-12-08', title: 'Steadier playback with the screen off', items: [
     'When the next song isn’t ready while your screen is off, Spot+ now tries again 12, 30 and 60 seconds later while the current song plays, instead of waiting until the song is reached. YouTube’s refusals come in short bursts, so a second try usually works, and the next song then starts from memory.',
     'Spot+ servers in US East, Australia and Brazil are now online and measured every hour. The app will start using any of them that prove reliable.',

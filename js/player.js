@@ -579,7 +579,8 @@ function recoverMedia(mediaErr = null) {
   const cur = current();
   const failed = state.source;
   const alternatives = failed?.alternatives || [];
-  const started = (audio.currentTime || 0) > 0.35;
+  const recoveryPosition = restorePos || audio.currentTime || 0;
+  const started = recoveryPosition > 0.35;
 
   // Before audible output, swap valid full-length alternatives in place to avoid full reload glitches.
   if (!state.offline && !started && !failed?.preview && alternatives.length && startupSwaps < 3) {
@@ -601,7 +602,7 @@ function recoverMedia(mediaErr = null) {
     if (variant?.url && (variant.videoId === failed?.videoId || isVerifiedEquivalent(cur, { ...failed, ...variant }))) {
       api.reportPlaybackSource(failed, false);
       telemetry.endRecovery(recStart, true);
-      load({ keepSkip: true, startAt: audio.currentTime || 0, sourceOverride: { ...failed, ...variant, alternatives: rest } });
+      load({ keepSkip: true, startAt: recoveryPosition, sourceOverride: { ...failed, ...variant, alternatives: rest } });
       return;
     }
   }
@@ -636,7 +637,7 @@ function recoverMedia(mediaErr = null) {
     telemetry.endRecovery(recStart, true);
     // Asking YouTube again for an upload it just refused: use bounded exponential backoff with jitter.
     const again = retryRelay && api.relayAllAvoided((failed.candidates || [failed.videoId]).map((id) => ({id})));
-    const at = audio.currentTime || 0, mine = token;
+    const at = recoveryPosition, mine = token;
     if (again) {
       const waitMs = retryBackoffMs(errRetries, { baseMs: 900, maxMs: 3500 });
       const retryTimer = setTimeout(() => { if (mine === token && current() === cur && !userPaused) load({ keepSkip: true, startAt: at }); }, waitMs);
@@ -649,7 +650,7 @@ function recoverMedia(mediaErr = null) {
   if (relayFailed && !state.offline && !cur.local && failed.instance && !skipList.includes(failed.instance) && store.getSettings().source === 'auto') {
     skipList.push(failed.instance);
     telemetry.endRecovery(recStart, true);
-    load({ keepSkip: true, startAt: audio.currentTime || 0 });
+    load({ keepSkip: true, startAt: recoveryPosition });
     return;
   }
 
@@ -1798,7 +1799,7 @@ function retryWarm(track, generation, attempt = 0) {
       let source = await api.resolve(track);
       if (source?.kind === 'ytrelay') source = await api.warmRelaySource(track, source, { regions: 3 });
       if (generation !== warmGeneration) return;
-      if (source?.kind === 'ytrelay' && source.warm && !track.local && trackPrefetch.canPrefetch(navigator.connection)) { scheduleDownload(track, source, generation); return; }
+      if (source?.kind === 'ytrelay' && source.warm && !track.local && trackPrefetch.canPrefetch(navigator.connection)) { scheduleDownload(track, source, generation, attempt + 1); return; }
       if (source?.unready || source?.kind === 'ytrelay' && !source.warm) retryWarm(track, generation, attempt + 1);
     } catch { retryWarm(track, generation, attempt + 1); }
   }, RETRY_WARM_WAITS[attempt]);
@@ -1810,7 +1811,7 @@ let downloadTimer = 0;
  * Download the next song in full, Spotify-style. Waits until the current song has a head start (8 s played or
  * 30 s buffered) so the two don't compete for bandwidth; in the background it starts at once.
  */
-function scheduleDownload(track, source, generation) {
+function scheduleDownload(track, source, generation, attemptNumber = 0) {
   clearTimeout(downloadTimer);
   const attempt = () => {
     if (generation !== warmGeneration || !current() || state.loading) return;
@@ -1822,7 +1823,16 @@ function scheduleDownload(track, source, generation) {
     }
     const key = api.streamKey(track);
     trackPrefetch.cancelExcept(key);
-    trackPrefetch.prefetchAudio(key, source).then((ok) => telemetry.recordPrefetch?.(ok)).catch(() => {});
+    trackPrefetch.prefetchAudio(key, source).then((ok) => {
+      telemetry.recordPrefetch?.(ok);
+      if (ok || generation !== warmGeneration || !isPlaying() || state.loading || navigator.onLine === false) return;
+      // A HEAD success is not a complete song. Retire the failed link and warm another region.
+      api.refuseRelayRegion(track.id, source.relayRegion, 30000);
+      api.noteRelayRegion(source.relayRegion, false);
+      source.warm = false;
+      memoryEngine.forgetStream(key);
+      retryWarm(track, generation, attemptNumber);
+    }).catch(() => {});
   };
   attempt();
 }
@@ -1832,7 +1842,7 @@ function scheduleDownload(track, source, generation) {
 api.onRelayReady?.((trackId, region) => {
   const cur = current(), src = state.source;
   if (!cur || String(cur.id) !== String(trackId) || src?.kind !== 'ytrelay' || src.prefetched || src.relayRegion === region) return;
-  if (!pendingPlay || userPaused || (audio.currentTime || 0) > 0 || (audio.readyState || 0) >= 2) return;
+  if (!pendingPlay || userPaused || restorePos > 0 || (audio.currentTime || 0) > 0 || (audio.readyState || 0) >= 2) return;
   const path = src.url.slice(src.url.indexOf('/yta'));
   playAssigned({...src, url: region + path, relayRegion: region, warm: true});
 });
@@ -2089,7 +2099,18 @@ function bindAudio(media) {
     armGapless();
     maybeSeamless();
   });
-  listen('ended', songFinished);
+  listen('ended', () => {
+    const expected = knownLength();
+    const at = audio.currentTime || 0;
+    // A truncated relay response can end normally without a media error. Do not count half a song as finished.
+    if (state.source?.kind === 'ytrelay' && pendingPlay && !userPaused && expected > 0 &&
+        at < expected - Math.max(8, expected * 0.05)) {
+      logPlayback(`relay ended early at ${Math.round(at)} of ${Math.round(expected)} seconds`);
+      failAttempt(mediaTicket);
+      return;
+    }
+    songFinished();
+  });
   listen('error', () => {
     if (isRealSrc() && !suppressError) failAttempt(mediaTicket, audio.error);
   });

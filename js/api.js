@@ -660,6 +660,7 @@ const WARM_MS = 20 * 60e3;
 const relayRefused = new Map(); // track id -> Map(region -> until)
 export function refuseRelayRegion(trackId, region, ms = 5 * 60e3) {
   if (!trackId || !region) return;
+  if (relayWarm.get(trackId)?.region === region) relayWarm.delete(trackId);
   const m = relayRefused.get(trackId) || new Map();
   m.set(region, Date.now() + ms);
   relayRefused.set(trackId, m);
@@ -697,7 +698,7 @@ export const onRelayReady = (fn) => { relayReadyListeners.add(fn); return () => 
 const relayUrl = (region, id, alt, fmt) => `${region}/yta?id=${id}&fmt=${fmt}${alt.length ? '&alt=' + alt.join(',') : ''}`;
 function warmRegion(trackId) {
   const w = relayWarm.get(trackId);
-  return w && w.until > Date.now() && regionsUp.has(w.region) && !regionResting(w.region) ? w.region : '';
+  return w && w.until > Date.now() && regionsUp.has(w.region) && !regionResting(w.region) && !refusedFor(trackId, w.region) ? w.region : '';
 }
 /**
  * Asks the relay in a few regions at once (HEAD: the worker resolves the link and checks the first bytes, then
@@ -708,28 +709,42 @@ function probeRegions(trackId, regions, path, signal) {
   const headTimeout = isFeatureEnabled('sPlusNetworkTimeouts')
     ? networkTimeoutMs('head', globalThis.navigator?.connection)
     : 12000;
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), headTimeout);
-  const stop = () => ctl.abort();
-  signal?.addEventListener?.('abort', stop, {once: true});
+  const ctl = new AbortController();
+  let settled = false, finish;
+  const stop = () => finish('');
+  const timer = setTimeout(stop, headTimeout);
   let left = regions.length;
   const job = new Promise((resolve) => {
+    finish = (region) => {
+      if (settled) return;
+      settled = true;
+      resolve(region);
+      ctl.abort(); // The first successful region owns this result; cancel slower probes.
+    };
+    signal?.addEventListener?.('abort', stop, {once: true});
+    if (signal?.aborted) { finish(''); return; }
     for (const region of regions) {
       const started = performance.now();
       telemetry.recordRelayRequest('yta-head');
       fetch(region + path, {method: 'HEAD', headers: {Range: 'bytes=0-1'}, credentials: 'omit', signal: ctl.signal})
         .then((r) => {
+          if (settled) return;
           noteWorkerLimit(r.status, performance.now() - started);
           if (r.status !== 206 && r.status !== 200) throw new Error('refused');
           const hdrDur = Number(r.headers?.get?.('X-Spotplus-Duration') || 0);
           relayWarm.set(trackId, {region, until: Date.now() + WARM_MS, duration: Number.isFinite(hdrDur) && hdrDur > 0 ? hdrDur : 0});
           noteRelayRegion(region, true);
-          resolve(region);
+          finish(region);
           for (const fn of relayReadyListeners) { try { fn(trackId, region); } catch { /* listener */ } }
         })
         .catch(() => { if (!ctl.signal.aborted) { refuseRelayRegion(trackId, region); noteRelayRegion(region, false); } })
-        .finally(() => { if (--left === 0) resolve(''); });
+        .finally(() => { if (--left === 0) finish(''); });
     }
-  }).finally(() => { clearTimeout(timer); signal?.removeEventListener?.('abort', stop); relayWarming.delete(trackId); });
+  }).finally(() => {
+    clearTimeout(timer);
+    signal?.removeEventListener?.('abort', stop);
+    if (relayWarming.get(trackId) === job) relayWarming.delete(trackId);
+  });
   relayWarming.set(trackId, job);
   return job;
 }
@@ -751,6 +766,7 @@ export async function warmRelaySource(track, source, {regions = 1, signal} = {})
       source.relayRegion = region;
     }
     source.warm = true;
+    delete source.unready;
     const w = relayWarm.get(track.id);
     if (w?.duration > 0 && !(source.duration > 0)) source.duration = w.duration;
     remember(streamKey(track, getSettings(), source.videoId || getVideoCache(track.id)?.id || ''), source);

@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.46 — Relay recovery and complete-song preloading
+_2026-12-08_
+
+- The first relay that answers stays selected. Slower checks can no longer switch playback to another server, and failed links are no longer remembered as ready.
+- If the next song fails to download, Spot+ tries another relay while the current song plays. Incomplete downloads are rejected instead of saved for playback.
+- Repeated playback failures keep your position in the song. Relay streams that end well before the expected duration now trigger recovery instead of skipping the rest of the song.
+- Hourly relay checks now read complete songs, so a server that answers but cuts off the audio fails the check.
+
 ## 2.2.45 — Steadier playback with the screen off
 _2026-12-08_
 

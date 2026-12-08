@@ -16,7 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts/relay-health.mjs
+          sparse-checkout: |
+            scripts/relay-health.mjs
+            scripts/relay-probe.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:

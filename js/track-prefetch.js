@@ -39,7 +39,9 @@ export async function prefetchAudio(key, source, {fetcher = globalThis.fetch, ti
     const declared = Number(response.headers?.get?.('content-length')) || 0;
     if (declared > MAX_BYTES) return false;
     const blob = await response.blob();
-    if (!blob.size || blob.size > MAX_BYTES) return false;
+    if (controller.signal.aborted || !blob.size || blob.size > MAX_BYTES || (declared && blob.size !== declared)) return false;
+    const range = response.headers?.get?.('content-range');
+    if (range && !new RegExp(`^bytes 0-${blob.size - 1}/${blob.size}$`).test(range)) return false;
     const typed = blob.type ? blob : new Blob([blob], {type: source.mime || 'audio/mp4'});
     ready.set(key, {objectUrl: URL.createObjectURL(typed), bytes: typed.size, source: {...source}, at: Date.now()});
     evict();
@@ -48,7 +50,7 @@ export async function prefetchAudio(key, source, {fetcher = globalThis.fetch, ti
     return false;
   } finally {
     clearTimeout(timer);
-    pending.delete(key);
+    if (pending.get(key) === controller) pending.delete(key);
   }
 }
 

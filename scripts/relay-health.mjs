@@ -2,6 +2,7 @@
 // Phones read the result (relay-health.json on the relay-health branch) to try healthy regions first, so a region
 // YouTube is refusing (Germany refused every song on 2026-12-07) stops costing new devices seconds per song.
 import {writeFileSync} from 'node:fs';
+import {probeFullStream} from './relay-probe.mjs';
 
 const REGIONS = ['relay-west', 'canvas', 'relay-asia', 'relay-eu', 'relay-de', 'relay-east', 'relay-au', 'relay-br'];
 const base = (r) => `https://spot-plus-${r}.pwr97pnmkn.workers.dev`;
@@ -33,11 +34,11 @@ for (const q of pick(3)) {
 if (!ids.length) { console.log('No songs matched; leaving the last result in place.'); process.exit(0); }
 
 const regions = {};
-for (const r of REGIONS) {
-  const runs = await Promise.all(ids.map((id) => timed(`${base(r)}/yta?id=${id}&fmt=aac`, {method: 'HEAD', headers: {Range: 'bytes=0-1'}})));
-  const ok = runs.filter((x) => x.status === 206 || x.status === 200);
-  const times = ok.map((x) => x.ms).sort((a, b) => a - b);
+await Promise.all(REGIONS.map(async (r) => {
+  const runs = await Promise.all(ids.map((id) => probeFullStream(`${base(r)}/yta?id=${id}&fmt=aac`, {headers})));
+  const ok = runs.filter((x) => x.ok);
+  const times = ok.map((x) => x.firstByteMs).sort((a, b) => a - b);
   regions[base(r)] = {ok: ok.length, tried: runs.length, medianMs: times.length ? times[Math.floor(times.length / 2)] : null};
-  console.log(r.padEnd(11), `${ok.length}/${runs.length}`, runs.map((x) => `${x.status}:${x.ms}ms`).join(' '));
-}
+  console.log(r.padEnd(11), `${ok.length}/${runs.length}`, runs.map((x) => `${x.status}:${x.ms}ms:${x.bytes}B:${x.ok ? 'complete' : 'failed'}`).join(' '));
+}));
 writeFileSync('relay-health.json', JSON.stringify({checkedAt: new Date().toISOString(), songs: ids.length, regions}, null, 1) + '\n');

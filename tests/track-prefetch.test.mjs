@@ -39,3 +39,33 @@ test('a played song is kept for "previous" and goes first when memory is full', 
   assert.equal(m.hasAudio('played'), false);
   assert.equal(m.hasAudio('n1') && m.hasAudio('n2') && m.hasAudio('n3'), true);
 });
+
+test('rejects truncated bodies and partial ranges instead of caching a cut-off song', async () => {
+  for (const [key, headers] of [
+    ['short-body', {'content-length': '1000'}],
+    ['partial-body', {'content-length': '100', 'content-range': 'bytes 0-99/1000'}],
+    ['tail-body', {'content-length': '100', 'content-range': 'bytes 900-999/1000'}],
+  ]) {
+    const fetcher = async () => ({ok: true, headers: new Headers(headers), blob: async () => new Blob([new Uint8Array(100)])});
+    assert.equal(await m.prefetchAudio(key, {url: 'x'}, {fetcher}), false);
+    assert.equal(m.hasAudio(key), false);
+  }
+});
+
+test('a cancelled download cannot cache data or remove a replacement download', async () => {
+  m.clearAll();
+  let oldDone, newDone;
+  const response = () => ({ok: true, headers: new Headers(), blob: async () => new Blob(['song'])});
+  const old = m.prefetchAudio('race', {url: 'old'}, {fetcher: () => new Promise(resolve => { oldDone = resolve; })});
+  m.cancelExcept('other');
+  const fresh = m.prefetchAudio('race', {url: 'new'}, {fetcher: () => new Promise(resolve => { newDone = resolve; })});
+  oldDone(response());
+  assert.equal(await old, false);
+  assert.equal(m.hasAudio('race'), false);
+  let duplicated = false;
+  assert.equal(await m.prefetchAudio('race', {url: 'duplicate'}, {fetcher: async () => { duplicated = true; return response(); }}), false);
+  assert.equal(duplicated, false);
+  newDone(response());
+  assert.equal(await fresh, true);
+  assert.equal(m.takeAudio('race').source.url, 'new');
+});
