@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.23', date: '2026-12-07', title: 'Simpler Spotify connect on phones', items: [
+    'The iPhone and Android connect steps now switch Spotify’s website to its desktop version up front. Spotify’s phone site hides your library, which made the helper read “0 songs”.',
+  ]},
   {version: '2.2.22', date: '2026-12-07', title: 'The DJ understands you and talks back', items: [
     'Ask the DJ in plain words and it gets the vibe: “Hype me up for the gym” now plays real workout music instead of songs with “work out” in the title, “Throwbacks from 2010 to 2017” plays 2010s hits, “Chill country for a drive” plays country road-trip songs, and “Something like what I played last night” starts from your recent artist. Moods are built from real playlists on the topic.',
     'The DJ panel answers you: your request, then the DJ’s reply and the first song, before it tucks itself away. If it can’t find something, it says so and stays open.',

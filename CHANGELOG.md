@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.23 — Simpler Spotify connect on phones
+_2026-12-07_
+
+- The iPhone and Android connect steps now switch Spotify’s website to its desktop version up front. Spotify’s phone site hides your library, which made the helper read “0 songs”.
+
 ## 2.2.22 — The DJ understands you and talks back
 _2026-12-07_
 

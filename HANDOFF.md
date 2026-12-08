@@ -45,6 +45,27 @@ Key facts learned the hard way:
 - Safari misreads the duration of YouTube's fragmented audio (shows 6-9 min). The player uses the
   match's real length for relay sources (`knownLength()` in js/player.js).
 
+## Learned 2026-12-07 (2.2.18–2.2.23)
+- **Relay regions differ a lot.** Fresh-song HEAD checks: main, Asia, US West ~5/6 OK (0.3–0.8 s); Europe ~2/6;
+  Germany 0/6 (YouTube refuses its IPs). `RELAY_REGIONS` order is the new-device default; each device learns its own
+  odds, seeded by the hourly GitHub check (`.github/workflows/relay-health.yml` → `scripts/relay-health.mjs` →
+  `relay-health.json` on the `relay-health` branch, read via raw.githubusercontent.com; `applyRelayHealth` in api.js).
+- **iPhone doesn't buffer a second `<audio>`** until it plays, so "Player B" preloading did nothing there.
+  `js/track-prefetch.js` downloads the next relay song into a Blob (after 8 s played / 30 s buffered, at once when
+  hidden) and `load()` plays it from memory (`cacheLayer: 'prefetched'`); the last one is kept for Previous.
+- **Screen off:** prefetch runs stage A at once when `document.hidden`; if no link is ready when a song ends,
+  `bridgeWithSilence()` loops a silent WAV on the same element so iOS keeps the audio session (listeners ignore it).
+- **Touch prewarm** (`api.prewarm(t, {interactive:true})`) gets backup-region hedges; background prewarm doesn't.
+- **Playback log:** `js/playback-log.js` (localStorage, survives restarts) + Settings → Copy playback report.
+  Ask the owner for a report after any playback problem.
+- **Worker deploy workflow fails:** `CLOUDFLARE_ACCOUNT_ID` secret is empty (owner will add it later). Until then
+  worker changes go out only via Takumi on his PC. Pending worker idea: try alternate uploads in parallel and
+  a one-request `/play` (match + relay) to cut first-tap latency.
+- **Spotify helper:** Spotify's phone site hides the library and rate-limits the Web API (429). Phones should use
+  Request Desktop Website; helper 1.9.x falls back to the Web API, then to public playlists via the worker.
+- **DJ:** `moodFor()` in dj.js turns plain-words requests into moods/decades; moods use `api.buildPlaylist(q, n,
+  {titleSongs:false})`, which returns `{tracks, from}` (not an array).
+
 ## Open issues (in priority order)
 1. **Songs sometimes stop playing until the app is restarted (iPhone).** Cause not confirmed.
    Fixed suspects so far: /health failure disabled the relay for 5 min (1.9.40); a dropped relay
