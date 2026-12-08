@@ -1,5 +1,6 @@
 // player.js — InstantPlay playback engine: state machine, generation control,
 // dual-element predictive buffering, adaptive stall recovery, lock-screen controls, and offline downloads.
+import { logPlayback } from './playback-log.js';
 import * as trackPrefetch from './track-prefetch.js';
 import * as api from './api.js';
 import * as store from './store.js';
@@ -227,6 +228,7 @@ function setPhase(phase) {
     state.phaseHistory.push({ from: prev, to: phase, valid: canTransition(prev, phase), at: Date.now() });
     if (state.phaseHistory.length > 16) state.phaseHistory.shift();
   }
+  if (prev !== phase && phase !== STATES.PLAYING && phase !== STATES.IDLE) logPlayback(`phase ${prev}→${phase}`);
   state.phase = phase;
   state.loading = phase === STATES.RESOLVING || phase === STATES.PREPARING || phase === STATES.BUFFERING || phase === STATES.RECOVERING;
 }
@@ -302,7 +304,14 @@ let errRetries = 0;
 let startupSwaps = 0;
 let failStreak = 0;
 let skipList = [];
-let objUrl = null;
+let objUrl = null, objUrlKey = '', objUrlSource = null;
+// Let go of the in-memory song that was playing: a downloaded-ahead song is kept for "previous" / replay.
+function releaseObjUrl() {
+  if (!objUrl) return;
+  if (objUrlKey) trackPrefetch.giveBack(objUrlKey, {objectUrl: objUrl, bytes: 0, source: objUrlSource});
+  else URL.revokeObjectURL(objUrl);
+  objUrl = null; objUrlKey = ''; objUrlSource = null;
+}
 let restorePos = 0;
 let cancelLoad = null;
 let pendingPlay = true;
@@ -544,6 +553,7 @@ function recoverMedia(mediaErr = null) {
     readyState: audio.readyState || 0,
   });
 
+  logPlayback(`error ${diagnosis.category} (media code ${(mediaErr || audio.error)?.code || '-'}, ${state.source?.kind || '?'}${state.source?.relayRegion ? ' ' + state.source.relayRegion.replace(/^https:\/\/spot-plus-|\.pwr97pnmkn\.workers\.dev$/g, '') : ''}, ready ${audio.readyState}, ${globalThis.document?.hidden ? 'hidden' : 'visible'}, ${navigator.onLine === false ? 'offline' : 'online'})`);
   if (diagnosis.category === 'network_starvation') telemetry.recordFailure('network');
   else if (diagnosis.category === 'decoder_error' || diagnosis.category === 'unsupported_codec') telemetry.recordFailure('codec');
   else if (diagnosis.category === 'url_expired' || diagnosis.category === 'source_unreachable') telemetry.recordFailure('upstream');
@@ -1018,6 +1028,7 @@ function bridgeWithSilence() {
   if (!globalThis.document?.hidden || isCaptured(audio) || isEmbed() || isSpotifyOfficial()) return false;
   try {
     bridging = true;
+    logPlayback('silence bridge on (next link not ready, screen off)');
     audio.loop = true;
     suppressError = true;
     audio.src = silence();
@@ -1146,6 +1157,7 @@ function recoverAfterNetworkOrResume(trigger) {
 }
 
 globalThis.document?.addEventListener?.('visibilitychange', () => {
+  logPlayback(`screen ${globalThis.document?.hidden ? 'off / app in background' : 'on / app open'}${current() ? `, ${isPlaying() ? 'playing' : 'paused'} "${current().title}" at ${Math.round(position())}s` : ''}`);
   lastVisibilityChangeAt = performance.now();
   visibilityResumeAttempted = false;
   continuity.lastLifecycleEvent = globalThis.document.hidden ? 'hidden' : 'visible';
@@ -1276,6 +1288,7 @@ async function load(opts = {}) {
     prepared: !!(warmed || bgSource),
     cold: !warmed && !bgSource && !t.local,
   });
+  logPlayback(`load "${t.title}" by ${t.artist || '?'} (${opts.keepSkip ? 'retry' : opts.trigger || 'play'}${inBackground ? ', screen off' : ''}${prebuf ? ', from memory' : bgSource ? ', link ready' : warmed ? ', preloaded' : t.local ? ', local' : ', cold'})`);
 
   // Always cancel any earlier in-flight crossfade before starting a new transition or skip.
   cancelActiveCrossfade();
@@ -1392,25 +1405,25 @@ async function load(opts = {}) {
     if (my !== token) return;
 
     if (bgSource) {
-      if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+      releaseObjUrl();
       state.source = bgSource;
       src = bgSource.url;
-      if (bgSource.prefetched) objUrl = src; // revoked when the next song loads
+      if (bgSource.prefetched) { objUrl = src; objUrlKey = streamKeyForTrack; objUrlSource = prebuf.source; } // kept for "previous" when the next song loads
       telemetry.markStage(my, 'resolveEnd', { cacheLayer: bgSource.prefetched ? 'prefetched' : warmed ? 'warmed-buffer' : 'memory-cache', sourceKind: bgSource.kind, instance: bgSource.instance, cold: false, prepared: true });
     } else if (warmed) {
-      if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+      releaseObjUrl();
       state.source = warmed.source;
       src = warmed.source.url;
       telemetry.markStage(my, 'resolveEnd', { cacheLayer: 'warmed-buffer', sourceKind: warmed.source.kind, instance: warmed.source.instance, cold: false, prepared: true });
     } else if (blob) {
-      if (objUrl) URL.revokeObjectURL(objUrl);
+      releaseObjUrl();
       objUrl = URL.createObjectURL(blob);
       src = objUrl;
       state.offline = true;
       state.source = { url: src, mime: blob.type || 'audio/mpeg', kind: 'offline-blob', instance: 'device', cacheLayer: 'offline-cache' };
       telemetry.markStage(my, 'resolveEnd', { cacheLayer: 'offline-cache', sourceKind: 'offline-blob', instance: 'device', cold: false });
     } else {
-      if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+      releaseObjUrl();
       // Official Spotify Playback path when selected by the listener; failures fall back cleanly to YouTube Relay.
       if (!t.local && !t.direct && store.getSettings().source === 'spotify' && !opts.sourceOverride && !opts.skipSpotify) {
         try {
@@ -1836,6 +1849,7 @@ function skipNonMusic() {
 
 // A song reached its end (or a SponsorBlock outro that runs to the end was skipped).
 function songFinished() {
+  logPlayback(`ended "${current()?.title || '?'}"${globalThis.document?.hidden ? ' (screen off)' : ''}`);
   clearStall();
   gaplessScheduler.cancel();
   telemetry.noteListeningStop();
@@ -1914,6 +1928,7 @@ function bindAudio(media) {
     if (state.startupMs == null && startedAt && isRealSrc()) state.startupMs = Math.round((first || performance.now()) - startedAt);
     telemetry.noteListeningStart();
     api.reportPlaybackSource(state.source, true, { startupMs: state.startupMs || 0 });
+    { const src = state.source || {}; logPlayback(`playing "${current()?.title || '?'}" after ${state.startupMs ?? '?'} ms via ${src.kind || '?'}${src.cacheLayer ? '/' + src.cacheLayer : ''}${src.relayRegion ? ' ' + src.relayRegion.replace(/^https:\/\/spot-plus-|\.pwr97pnmkn\.workers\.dev$/g, '') : ''}`); }
     positionState();
     emit('state');
     prefetch();

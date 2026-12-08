@@ -20,13 +20,22 @@ test('refuses error pages, oversize files and failed requests', async () => {
   assert.equal(await m.prefetchAudio('e', {url: 'x'}, {fetcher: async () => { throw new TypeError('offline'); }}), false);
   for (const k of 'bcde') assert.equal(m.hasAudio(k), false);
 });
-test('keeps at most two songs in memory', async () => {
+test('keeps at most three songs in memory', async () => {
   m.clearAll();
-  for (const k of ['x', 'y', 'z']) await m.prefetchAudio(k, {url: k}, {fetcher: ok(100)});
-  assert.deepEqual(['x', 'y', 'z'].map(m.hasAudio), [false, true, true]);
+  for (const k of ['w', 'x', 'y', 'z']) await m.prefetchAudio(k, {url: k}, {fetcher: ok(100)});
+  assert.deepEqual(['w', 'x', 'y', 'z'].map(m.hasAudio), [false, true, true, true]);
 });
 test('skips data saver and 2G', () => {
   assert.equal(m.canPrefetch({saveData: true}), false);
   assert.equal(m.canPrefetch({effectiveType: 'slow-2g'}), false);
   assert.equal(m.canPrefetch({effectiveType: '4g'}), true);
+});
+test('a played song is kept for "previous" and goes first when memory is full', async () => {
+  m.clearAll();
+  m.giveBack('played', {objectUrl: 'blob:test/played', source: {url: 'p'}});
+  for (const k of ['n1', 'n2']) await m.prefetchAudio(k, {url: k}, {fetcher: ok(100)});
+  assert.deepEqual(['played', 'n1', 'n2'].map(m.hasAudio), [true, true, true]);
+  await m.prefetchAudio('n3', {url: 'n3'}, {fetcher: ok(100)});
+  assert.equal(m.hasAudio('played'), false);
+  assert.equal(m.hasAudio('n1') && m.hasAudio('n2') && m.hasAudio('n3'), true);
 });

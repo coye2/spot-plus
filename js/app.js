@@ -987,7 +987,9 @@ async function viewSettings() {
       ${isStandalone() ? '' : '<button class="btn small primary" data-act="open-landing">Install Spot+</button>'}
       <button class="btn small${isStandalone() ? ' primary' : ''}" data-act="check-update">Check for updates</button>
       <button class="btn small" data-act="changelog">Changelog</button>
+      <button class="btn small" data-act="playback-report">Copy playback report</button>
     </div>
+    <p class="settings-note">Songs stopped, skipped or started slowly? Copy the report right after and send it to the developer: it lists what the player did, on this device only.</p>
     <div class="settings-divider"></div>
     <div class="credits" id="devCredits">
       <div class="credit-card"><img class="credit-pfp" src="${esc(devCache?.avatar || 'icons/icon-192.png')}" alt="" width="64" height="64"><div><b class="credit-name">${esc(devCache?.name || 'Coye | NXInfinity DEV')}</b><small class="credit-user">${devCache?.username ? '@' + esc(devCache.username) : 'Spot+ developer'}</small></div></div>
@@ -1734,6 +1736,21 @@ async function handleAct(act, el) {
     case 'gen-remove': {genOpts[el.dataset.type].splice(+el.dataset.i,1);saveGen();route({keepScroll:true});break;}
     case 'gen-save': {if(!genResult)break;const p=store.createPlaylist(genResult.name,genResult.tracks);toast(`Saved “${genResult.name}”`);go('#/my/'+p.id);break;}
     case 'changelog': whatsNew(CHANGELOG_ALL); break;
+    case 'playback-report': {
+      const [{telemetry},{playbackLog}]=await Promise.all([import('./playback-telemetry.js'),import('./playback-log.js')]);
+      const snap=telemetry.snapshot(),set=store.getSettings(),cur=player.current();
+      const lat=Object.entries(snap.latencies).filter(([,v])=>v.n).map(([k,v])=>`${k}: median ${Math.round(v.p50)} ms, p95 ${Math.round(v.p95)} ms (${v.n})`);
+      const c=snap.counters;
+      const text=[`Spot+ ${APP_VERSION} playback report, ${new Date().toString().slice(0,24)}`,
+        `Device: ${navigator.userAgent}`,`Installed: ${isStandalone()?'yes':'no'} · online: ${navigator.onLine!==false} · screen: ${document.hidden?'off':'on'}`,
+        `Settings: source ${set.source||'auto'}, preload next ${set.preloadNext!==false?'on':'off'}, quality ${set.quality||'high'}, crossfade ${set.automix||'0'} s`,
+        `Now: ${cur?`"${cur.title}" by ${cur.artist}, ${player.isPlaying()?'playing':'paused'} at ${Math.round(player.position())}s, phase ${player.state.phase}, via ${player.state.source?.kind||'-'}`:'nothing loaded'}`,
+        `Starts: ${c.startsSucceeded}/${c.startsAttempted} · stalls ${c.stalls} · recoveries ${c.recoveriesSucceeded}/${c.recoveriesAttempted} · failures ${JSON.stringify(c.failureBreakdown)}`,
+        ...lat,'Relay regions: '+api.relayReport().join(' · '),'','Recent player steps:',...playbackLog()].join('\n');
+      try{await navigator.clipboard.writeText(text);toast('Playback report copied. Paste it to the developer.');}
+      catch{openSheet({title:'Playback report',body:`<textarea class="report-text" readonly rows="14">${esc(text)}</textarea><p class="settings-note">Select all and copy.</p>`});}
+      break;
+    }
     case 'check-update': {
       const t=toast('Checking for updates…',{sticky:true});
       const isNewer=(a,b)=>{const pa=String(a||'').split('.').map(Number),pb=String(b||'').split('.').map(Number);for(let i=0;i<Math.max(pa.length,pb.length);i++){const d=(pa[i]||0)-(pb[i]||0);if(d)return d>0;}return false;};

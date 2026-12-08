@@ -504,7 +504,43 @@ export function noteRelayRegion(base, ok) {
   regionScore[base] = r;
   try { localStorage.setItem(REGION_KEY, JSON.stringify(regionScore)); } catch { /* storage full */ }
 }
-const regionOdds = (base) => { const r = regionScore[base] || {ok: 0, fail: 0}; return (r.ok + 1) / (r.ok + r.fail + 2); };
+// Shared starting point: an hourly GitHub check asks every region for real songs (scripts/relay-health.mjs) and
+// publishes how each did. A new device uses that until its own songs say otherwise (6 songs' worth of weight).
+const HEALTH_KEY = 'spotplus.relayHealth';
+const HEALTH_URL = 'https://raw.githubusercontent.com/coye2/spot-plus/relay-health/relay-health.json';
+let healthPrior = (() => {
+  try { const c = JSON.parse(localStorage.getItem(HEALTH_KEY) || 'null'); return c && Date.now() - c.checked < 6 * 36e5 ? c.prior : {}; } catch { return {}; }
+})();
+export function applyRelayHealth(report, nowMs = Date.now()) {
+  const checked = Date.parse(report?.checkedAt || '');
+  if (!checked || nowMs - checked > 6 * 36e5) return false; // stale: the check stopped running
+  const prior = {};
+  for (const b of RELAY_REGIONS) {
+    const r = report.regions?.[b];
+    if (r && r.tried > 0) prior[b] = (r.ok + 0.5) / (r.tried + 1);
+  }
+  healthPrior = prior;
+  try { localStorage.setItem(HEALTH_KEY, JSON.stringify({checked, fetched: nowMs, prior})); } catch { /* ignore */ }
+  return true;
+}
+async function loadRelayHealth() {
+  try {
+    const c = JSON.parse(localStorage.getItem(HEALTH_KEY) || 'null');
+    if (c && Date.now() - c.fetched < 36e5) return;
+    const res = await fetch(HEALTH_URL, {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout?.(6000)});
+    if (res.ok) applyRelayHealth(await res.json());
+  } catch { /* offline or GitHub unreachable: keep what we have */ }
+}
+if (globalThis.document && typeof fetch === 'function') setTimeout(loadRelayHealth, 1200);
+const regionOdds = (base) => {
+  const r = regionScore[base] || {ok: 0, fail: 0}, p = healthPrior[base];
+  return p == null ? (r.ok + 1) / (r.ok + r.fail + 2) : (r.ok + 1 + 6 * p) / (r.ok + r.fail + 2 + 6);
+};
+// For the playback report: how each relay region has done on this device.
+export const relayReport = () => RELAY_REGIONS.map((b) => {
+  const r = regionScore[b] || {ok: 0, fail: 0};
+  return `${b.replace(/^https:\/\/spot-plus-|\.pwr97pnmkn\.workers\.dev$/g, '')} ${Math.round(regionOdds(b) * 100)}% (${(+r.ok || 0).toFixed(1)} ok / ${(+r.fail || 0).toFixed(1)} refused)`;
+});
 const regionRest = new Map();
 export function restRelayRegion(base, ms = 90e3) { if (base) regionRest.set(base, Date.now() + ms); }
 const regionResting = (base) => (regionRest.get(base) || 0) > Date.now();

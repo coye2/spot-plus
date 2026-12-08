@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.21', date: '2026-12-07', title: 'Instant previous, smarter servers, playback report', items: [
+    'Going back a song is instant: the song you just heard stays in memory, so Previous plays it again without the network (measured 0.22 s).',
+    'Spot+ now checks every relay server once an hour with real songs and every phone uses the results, so a server YouTube is refusing is tried last from the very first song instead of costing seconds until your phone learns it.',
+    'Settings → About → Copy playback report: if a song stops, skips or starts slowly, copy this right after and send it. It lists the player’s recent steps (song loads, where the audio came from, stalls, errors, screen on/off) and how each server has done on your phone. It stays on your device until you copy it, and it survives the app being closed.',
+  ]},
   {version: '2.2.20', date: '2026-12-07', title: 'Spotify-style instant next song', items: [
     'The next song is now downloaded in full while the current one plays, like Spotify does, and starts from your phone’s memory. On iPhone the old way (a second, hidden player) never actually buffered anything, so every song change waited on the network.',
     'Song changes no longer need the network at all: with the screen off, on weak signal or in a tunnel, the next song is already on the phone. Measured: 0.21–0.29 s from one song to the next, every time, including with the app in the background.',

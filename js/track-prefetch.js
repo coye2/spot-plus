@@ -8,8 +8,10 @@ const ready = new Map(); // key -> {objectUrl, bytes, source, at}
 const pending = new Map(); // key -> AbortController
 
 function evict() {
-  while (ready.size > KEEP) {
-    const [key, entry] = ready.entries().next().value;
+  // Up to two songs ahead plus the one just played (for an instant "previous"); a played song goes first.
+  while (ready.size > KEEP + 1) {
+    const played = [...ready].find(([, e]) => e.played);
+    const [key, entry] = played || ready.entries().next().value;
     ready.delete(key);
     try { URL.revokeObjectURL(entry.objectUrl); } catch { /* already gone */ }
   }
@@ -59,6 +61,16 @@ export function takeAudio(key) {
 }
 
 export const hasAudio = (key) => ready.has(key);
+
+/** A song that just played from memory: keep it for "previous" / replay instead of throwing it away. */
+export function giveBack(key, entry) {
+  if (!key || !entry?.objectUrl) return;
+  const old = ready.get(key);
+  if (old && old.objectUrl !== entry.objectUrl) { try { URL.revokeObjectURL(entry.objectUrl); } catch { /* gone */ } return; }
+  for (const [k, e] of ready) if (e.played && k !== key) { ready.delete(k); try { URL.revokeObjectURL(e.objectUrl); } catch { /* gone */ } }
+  ready.set(key, {...entry, played: true, at: Date.now()});
+  evict();
+}
 
 /** Stop downloads for songs that are no longer next. */
 export function cancelExcept(keep) {

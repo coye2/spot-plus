@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.21 — Instant previous, smarter servers, playback report
+_2026-12-07_
+
+- Going back a song is instant: the song you just heard stays in memory, so Previous plays it again without the network (measured 0.22 s).
+- Spot+ now checks every relay server once an hour with real songs and every phone uses the results, so a server YouTube is refusing is tried last from the very first song instead of costing seconds until your phone learns it.
+- Settings → About → Copy playback report: if a song stops, skips or starts slowly, copy this right after and send it. It lists the player’s recent steps (song loads, where the audio came from, stalls, errors, screen on/off) and how each server has done on your phone. It stays on your device until you copy it, and it survives the app being closed.
+
 ## 2.2.20 — Spotify-style instant next song
 _2026-12-07_
 
