@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.29', date: '2026-12-07', title: 'Album covers on your TV, lock screen and AirPlay', items: [
+    'Album covers now show on AirPlay TVs and speakers (a Roku TV showed a music-note placeholder) and more reliably on the lock screen and Control Center. Spot+ crops each cover into a clean square, removes the black bars from video thumbnails, and sends the image along with the song instead of a link the phone had to fetch.',
+  ]},
   {version: '2.2.28', date: '2026-12-07', title: 'AirPlay streams the sound from your phone', items: [
     'AirPlay now works like Apple Music and Spotify: your iPhone plays the song and streams just the sound to the TV or speaker. Before, iPhone handed the TV the song’s address to play itself, which some TVs (like Roku TVs) couldn’t handle, so they spun forever.',
     'The playback report now records when AirPlay turns on or off and any waiting during AirPlay.',

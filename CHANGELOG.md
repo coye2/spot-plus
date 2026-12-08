@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.29 — Album covers on your TV, lock screen and AirPlay
+_2026-12-07_
+
+- Album covers now show on AirPlay TVs and speakers (a Roku TV showed a music-note placeholder) and more reliably on the lock screen and Control Center. Spot+ crops each cover into a clean square, removes the black bars from video thumbnails, and sends the image along with the song instead of a link the phone had to fetch.
+
 ## 2.2.28 — AirPlay streams the sound from your phone
 _2026-12-07_
 

@@ -2541,14 +2541,54 @@ function updateSession(t) {
   const metaKey = `${t.id || ''}|${t.title || ''}|${t.artist || ''}|${t.album || ''}|${t.cover || ''}|${t.coverXl || ''}`;
   if (metaKey === lastSessionMetaKey && navigator.mediaSession.metadata) return;
   lastSessionMetaKey = metaKey;
-  try {
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: t.title || 'Spot+',
-      artist: t.artist || '',
-      album: t.album || '',
-      artwork: buildSessionArtwork(t),
-    });
-  } catch {}
+  const setMeta = (artwork) => {
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || 'Spot+', artist: t.artist || '', album: t.album || '', artwork }); } catch {}
+  };
+  setMeta(buildSessionArtwork(t));
+  // Then the same cover as a square image built into the details, so the lock screen, Control Center and AirPlay
+  // TVs/speakers show it without fetching anything (a Roku showed a music-note placeholder instead).
+  squareArtwork(t).then((art) => {
+    if (art && lastSessionMetaKey === metaKey) setMeta([{ src: art, sizes: '600x600', type: 'image/jpeg' }, ...buildSessionArtwork(t)]);
+  }).catch(() => {});
+}
+
+// A square, letterbox-free copy of the cover (YouTube thumbnails carry black bars), 600 px, as a data: URL.
+const squareArt = new Map();
+function squareArtwork(t) {
+  const raw = t?.coverXl || t?.cover;
+  if (!raw || typeof document === 'undefined' || typeof Image === 'undefined') return Promise.resolve(null);
+  const src = resolveArtworkUrl(raw);
+  if (!src || src.startsWith('data:')) return Promise.resolve(null);
+  if (squareArt.has(src)) return squareArt.get(src);
+  const job = new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    const timer = setTimeout(() => resolve(null), 8000);
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.onload = () => {
+      clearTimeout(timer);
+      try {
+        let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+        if (!sw || !sh) return resolve(null);
+        // YouTube 4:3 thumbnails of 16:9 videos: drop the black bars before squaring.
+        if (/ytimg\.com|youtube\.com/.test(src) && Math.abs(sw / sh - 4 / 3) < .02) { const h = sw * 9 / 16; sy = (sh - h) / 2; sh = h; }
+        const side = Math.min(sw, sh);
+        sx += (sw - side) / 2; sy += (sh - side) / 2;
+        const size = Math.min(600, Math.max(300, Math.round(side)));
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', .88));
+      } catch { resolve(null); } // a host without CORS: keep the plain link
+    };
+    img.src = src;
+  });
+  squareArt.set(src, job);
+  if (squareArt.size > 6) squareArt.delete(squareArt.keys().next().value);
+  return job;
 }
 function positionState(overridePos = null) {
   if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
