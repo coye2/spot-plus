@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.25', date: '2026-12-07', title: 'Simpler Settings', items: [
+    'Settings is reorganized like Spotify’s: short lists under Playback, Appearance, Your music, Devices, Notifications, DJ and About, each option with one line of explanation. It’s now 3 screens long instead of 5.',
+    'Your name and photo sit at the top; tap the name to change it.',
+    'Technical options (audio source, mix style, Spotify developer playback, custom servers, shortcuts) moved into one Advanced section that stays closed until you open it.',
+  ]},
   {version: '2.2.24', date: '2026-12-07', title: 'The right recording, first try', items: [
     'Song matching was tested on 80 songs, including ones famous for live, unplugged, remix, sped-up and demo versions (Layla, Take On Me, Heat Waves, Old Town Road…): 79 got the correct studio recording on the first try. The one miss was a club remix whose uploads are labeled differently.',
     'Alternate mixes and versions are now rejected unless you asked for them: “Smells Like Teen Spirit” no longer plays the Devonshire Mix, and choir, mono, Spanish or sped-up versions are skipped. Remasters, Original Mix, Album Version and Taylor’s Version-style re-records still count as the song.',

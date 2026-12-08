@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.25 — Simpler Settings
+_2026-12-07_
+
+- Settings is reorganized like Spotify’s: short lists under Playback, Appearance, Your music, Devices, Notifications, DJ and About, each option with one line of explanation. It’s now 3 screens long instead of 5.
+- Your name and photo sit at the top; tap the name to change it.
+- Technical options (audio source, mix style, Spotify developer playback, custom servers, shortcuts) moved into one Advanced section that stays closed until you open it.
+
 ## 2.2.24 — The right recording, first try
 _2026-12-07_
 

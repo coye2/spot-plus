@@ -349,13 +349,13 @@ test('buildSessionArtwork emits absolute multi-size URLs with MIME types and fal
 test('Settings view defines all refined sections and zero fake CarPlay/Android Auto connect buttons', () => {
   const appSrc = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   for (const heading of [
-    'Playback',
-    'Audio &amp; quality',
-    'Devices &amp; connectivity',
-    'Appearance',
-    'Downloads &amp; storage',
-    'Account &amp; notifications',
-    'About Spot+',
+    '<h2>Playback</h2>',
+    '<h2>Appearance</h2>',
+    '<h2>Your music</h2>',
+    '<h2>Devices</h2>',
+    '<h2>Notifications</h2>',
+    '<h2>About</h2>',
+    '<h2>Advanced</h2>',
   ]) {
     assert.ok(appSrc.includes(heading), `Settings should contain section "${heading}"`);
   }

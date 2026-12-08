@@ -444,7 +444,7 @@ async function refreshDev(){
     if(!d?.name){const r=await fetch(live.STATS_URL+'/dev',{credentials:'omit'});if(!r.ok)return;d=await r.json();}
     if(!d?.name)return;
     devCache=d;try{localStorage.setItem('spotplus.dev',JSON.stringify(d));}catch{}
-    const box=$('#devCredits');if(box){if(d.avatar)box.querySelector('.credit-pfp').src=d.avatar;box.querySelector('.credit-name').textContent=d.name;box.querySelector('.credit-user').textContent=d.username?'@'+d.username:'';box.querySelector('.credit-count').textContent=d.members?` · ${live.formatCount(d.members)} members`:'';}
+    const box=$('#devCredits');if(box)box.textContent=`${d.members?`${live.formatCount(d.members)} members · `:''}Bugs, ideas, music talk`;
   }catch{ /* offline: keep the last copy */ }
 }
 
@@ -889,159 +889,116 @@ async function viewSettings() {
       ? (conn.remotePlayback.state === 'connected' ? 'Wireless speaker connected · Change' : 'Choose wireless speaker')
       : '';
 
-  return `<div class="settings-page">
-  <h1 class="settings-top">Settings</h1>
-  ${accessSettingsHtml()}
+  const CHEV = '<svg class="set-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // One Spotify-style row: a link (href) or an action button (act), with an optional one-line detail.
+  const row = (label, {href = '', act = '', detail = '', extra = ''} = {}) => href
+    ? `<a class="set-row" href="${href}"${extra}><span>${label}${detail ? `<small>${detail}</small>` : ''}</span>${CHEV}</a>`
+    : `<button type="button" class="set-row" data-act="${act}"${extra}><span>${label}${detail ? `<small>${detail}</small>` : ''}</span>${CHEV}</button>`;
+  const short = (key, label, detail = '') => toggle(key, label, detail);
+  const dlCount = store.getDownloads().length;
+  const notifyNote = notify.permission() === 'unsupported' ? '<p class="set-note">Add Spot+ to your Home Screen to get notifications.</p>'
+    : notify.permission() === 'granted' ? ''
+    : notify.permission() === 'denied' ? '<p class="set-note">Notifications are blocked. Allow them in your phone settings.</p>'
+    : '<button class="btn primary small set-inline-btn" data-act="notify-enable">Turn on notifications</button>';
 
-  <section class="box"><h2>Playback</h2>
-    ${toggle('smartRadio', 'Smart Radio', 'When your queue ends, keep playing similar songs based on what you skip.')}
-    ${toggle('preloadNext', 'Prepare the next song', 'Buffers the start of the next song once the current track has headroom. Skipped on data-saving connections.')}
-    <label class="field"><span>Song Mix &amp; Crossfade<small>${player.crossfadeSupported ? 'Blend songs together smoothly like a DJ, including equal-power Web Audio transitions on iPhone &amp; iPad.' : 'Your browser does not support audio crossfading.'}</small></span>${sel('automix', [['0', 'Off'], ['3', '3 seconds'], ['6', '6 seconds'], ['9', '9 seconds'], ['12', '12 seconds']])}</label>
-    <label class="field"><span>Mix style<small>Smart Mix adapts to track length; DJ Blend uses a bass-swap EQ crossover.</small></span>${sel('mixStyle', [['smart', 'Smart Mix'], ['blend', 'DJ Blend'], ['fade', 'Smooth Fade']])}</label>
-    <label class="field"><span>Transition curve<small>Volume curve between outgoing and incoming songs.</small></span>${sel('mixCurve', [['equal-power', 'Equal Power'], ['smooth-s', 'Smooth S-Curve'], ['linear', 'Linear']])}</label>
-    ${toggle('showExplicit', 'Allow explicit content', 'When off, explicit tracks are excluded from discovery and new queues.')}
-    <div class="settings-divider"></div>
-    ${toggle('djVoice', 'DJ voice', 'Choose your host and voice preferences in Spot+ DJ.')}
-    <div class="row-btns"><button class="btn small" data-act="sleep-timer">Sleep timer</button><a class="btn small" href="#/dj">Open DJ</a></div>
+  return `<div class="settings-page settings-v2">
+  <h1 class="settings-top">Settings</h1>
+
+  <section class="set-group set-profile">
+    <button type="button" class="avatar" data-act="profile-photo-change" aria-label="Change profile photo">${esc((profileName()[0] || 'S').toUpperCase())}</button>
+    <div class="set-profile-main">
+      <input class="set-name" maxlength="60" data-setting="displayName" value="${esc(s.displayName)}" aria-label="Display name" placeholder="Your name">
+      <a class="set-profile-link" href="#/profile">View profile</a>
+    </div>
   </section>
 
-  <section class="box"><h2>Audio &amp; quality</h2>
-    <label class="field"><span>Audio source<small>Spot+ YouTube Relay plays full songs in Spot+’s own player with no ads. Automatic tries it first and falls back to another full-song source if needed.</small></span>${((cur) => `<select data-setting="source">${[['ytrelay', 'Spot+ YouTube Relay'], ['auto', 'Automatic'], ['spotify', 'Spotify — Official Playback'], ...(api.soundcloudAvailable() || cur === 'soundcloud' ? [['soundcloud', 'SoundCloud']] : []), ['hifi', 'HiFi / Monochrome'], ['jiosaavn', 'JioSaavn'], ['audius', 'Audius']].map(([v, l]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`)(s.source)}</label>
-    <label class="field"><span>Streaming quality<small>High uses full bitrate audio; Data saver reduces mobile bandwidth.</small></span>${sel('quality', [['high', 'High'], ['low', 'Data saver']])}</label>
-    <div class="row-btns"><button class="btn small primary" data-act="np-fx">Equalizer, AutoEq &amp; DSP</button></div>
+  <section class="set-group"><h2>Playback</h2>
+    ${short('preloadNext', 'Prepare the next song', 'Next song starts instantly. Off on data saver.')}
+    <label class="field"><span>Crossfade<small>${player.crossfadeSupported ? 'Blend songs into each other.' : 'Not supported in this browser.'}</small></span>${sel('automix', [['0', 'Off'], ['3', '3 s'], ['6', '6 s'], ['9', '9 s'], ['12', '12 s']])}</label>
+    ${short('smartRadio', 'Smart Radio', 'Keep playing similar songs when your queue ends.')}
+    ${short('showExplicit', 'Allow explicit content')}
+    <label class="field"><span>Streaming quality</span>${sel('quality', [['high', 'High'], ['low', 'Data saver']])}</label>
+    ${row('Equalizer &amp; sound', {act: 'np-fx'})}
+    ${row('Sleep timer', {act: 'sleep-timer'})}
+  </section>
+
+  <section class="set-group"><h2>Appearance</h2>
+    ${themeModeSwitch(s)}
+    ${row('Themes', {href: '#/themes'})}
+    ${row('Background', {href: '#/backgrounds'})}
+    <label class="field"><span>Text size</span>${sel('textSize', [['normal', 'Default'], ['large', 'Larger']])}</label>
+  </section>
+
+  <section class="set-group"><h2>Your music</h2>
+    ${row(spotifyAccount || cachedLinks() ? 'Spotify account' : 'Connect Spotify', {href: '#/spotify-account', detail: spotifyAccount || cachedLinks() ? 'Your playlists, likes and stats' : 'Bring your playlists and likes'})}
+    ${row('Downloads', {href: '#/downloads', detail: `${plural(dlCount, 'song')}${storage}`})}
+    ${row('Add local audio files', {act: 'import-local'})}
+    <div class="set-pair"><span>Backup<small>Library, playlists, themes and settings.</small></span><div class="set-pair-btns"><button class="btn small" data-act="export">Export</button><label class="btn small">Import<input type="file" id="importFile" accept="application/json,.json" hidden></label></div></div>
+  </section>
+
+  <section class="set-group"><h2>Devices</h2>
+    ${wirelessActionLabel ? row(esc(wirelessActionLabel), {act: 'wireless-output'}) : ''}
+    ${row(libsync.syncState() ? 'Synced devices' : 'Sync another device', {act: 'link-devices'})}
+    ${row(jam.active ? 'Open your Jam' : 'Start a Jam', {href: '#/jam', detail: 'Listen together in real time.'})}
+  </section>
+
+  <section class="set-group"><h2>Notifications</h2>
+    ${notifyNote}
+    ${short('notifyReleases', 'New releases', 'From artists you follow.')}
+    ${short('notifyStats', 'Weekly recap', 'Sunday evening.')}
+    ${short('notifyUpdates', 'App updates')}
+  </section>
+
+  <section class="set-group"><h2>DJ</h2>
+    ${short('djVoice', 'DJ voice', 'The DJ talks between songs.')}
+    ${row('Open DJ', {href: '#/dj'})}
+  </section>
+
+  <section class="set-group"><h2>About</h2>
+    <div class="set-pair"><span>Spot+ ${esc(APP_VERSION)}<small>${isStandalone() ? 'Installed on this device' : 'Running in the browser'}</small></span><div class="set-pair-btns">${isStandalone() ? '' : '<button class="btn small" data-act="open-landing">Install</button>'}<button class="btn small primary" data-act="check-update">Check for updates</button></div></div>
+    ${row('What’s new', {act: 'changelog'})}
+    ${row('Copy playback report', {act: 'playback-report', detail: 'A song stopped or started slowly? Copy this and send it to the developer.'})}
+    ${row(rating.myRating() ? `You rated ${'★'.repeat(rating.myRating())}` : 'Rate Spot+', {act: 'rate'})}
+    ${row('Share Spot+', {act: 'share-spotplus'})}
+    <a class="set-row" href="${esc(devCache?.invite || 'https://discord.gg/DbhTQD7jW')}" target="_blank" rel="noopener"><span>Discord community<small id="devCredits">${devCache?.members ? `${live.formatCount(devCache.members)} members · ` : ''}Bugs, ideas, music talk</small></span>${CHEV}</a>
+    <a class="set-row" href="https://github.com/coye2/spot-plus" target="_blank" rel="noopener"><span>GitHub</span>${CHEV}</a>
+    <div class="community set-live" data-live-box hidden><div><b data-live="listening">0</b><span>listening now</span></div><div><b data-live="installs">0</b><span>installs</span></div><div><span data-live="rating-stars">${rating.starsHtml(0)}</span><b data-live="rating">–</b><span data-live="rating-count">rating</span></div></div>
+  </section>
+
+  <details class="set-group set-advanced"><summary><h2>Advanced</h2><small>Audio source, mixing, Spotify developer playback, custom servers</small></summary>
+    <label class="field"><span>Audio source<small>Automatic tries the Spot+ Relay first, then other full-song sources.</small></span>${((cur) => `<select data-setting="source">${[['ytrelay', 'Spot+ YouTube Relay'], ['auto', 'Automatic'], ['spotify', 'Spotify — Official Playback'], ...(api.soundcloudAvailable() || cur === 'soundcloud' ? [['soundcloud', 'SoundCloud']] : []), ['hifi', 'HiFi / Monochrome'], ['jiosaavn', 'JioSaavn'], ['audius', 'Audius']].map(([v, l]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`)(s.source)}</label>
+    <label class="field"><span>Mix style</span>${sel('mixStyle', [['smart', 'Smart Mix'], ['blend', 'DJ Blend'], ['fade', 'Smooth Fade']])}</label>
+    <label class="field"><span>Transition curve</span>${sel('mixCurve', [['equal-power', 'Equal Power'], ['smooth-s', 'Smooth S-Curve'], ['linear', 'Linear']])}</label>
+    <label class="field"><span>Interface style</span>${sel('uiStyle', [['original', 'Original Spot+'], ['spotplus', 'Spot+ UI']])}</label>
+    <label class="field"><span>Spacing</span>${sel('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']])}</label>
+    <label class="field"><span>Motion</span>${sel('motion', [['system', 'Follow system'], ['reduced', 'Reduced']])}</label>
+    <div class="set-sub">Spotify official playback (Premium, developer)</div>
     <div class="spotify-official-box" id="spotifyOfficialBox">
-      <div class="spotify-official-head">
-        <b>Spotify — Official Playback</b>
-        <span class="connect-state${sp.status === 'ready' || sp.status === 'playing' ? ' active' : ''}" data-spotify-status="${esc(sp.status)}">${esc(sp.label)}</span>
-      </div>
+      <div class="spotify-official-head"><b>Status</b><span class="connect-state${sp.status === 'ready' || sp.status === 'playing' ? ' active' : ''}" data-spotify-status="${esc(sp.status)}">${esc(sp.label)}</span></div>
       <p class="settings-note">${esc(sp.detail || capLine)}</p>
-      ${sp.profile ? `<p class="settings-note">Account: <b>${esc(sp.profile.displayName)}</b> · Plan: <b>${esc(sp.profile.isPremium ? 'Premium' : sp.profile.product || 'Free')}</b>${sp.deviceName ? ` · Device: <b>${esc(sp.deviceName)}</b>` : ''}</p>` : ''}
-      <p class="settings-note">Official Spotify playback runs client-side via Web Playback SDK or Spotify Connect (Spotify Premium required) and falls back to Spot+ YouTube Relay if unavailable.</p>
-      <label class="field"><span>Spotify App Client ID<small>Public PKCE Client ID from developer.spotify.com (no client secret needed).</small></span><input maxlength="64" data-setting="spotifyClientId" value="${esc(s.spotifyClientId || '')}" placeholder="32-char Spotify Client ID"></label>
+      ${sp.profile ? `<p class="settings-note">Account: <b>${esc(sp.profile.displayName)}</b> · ${esc(sp.profile.isPremium ? 'Premium' : sp.profile.product || 'Free')}${sp.deviceName ? ` · ${esc(sp.deviceName)}` : ''}</p>` : ''}
+      <label class="field"><span>Spotify App Client ID<small>From developer.spotify.com (PKCE, no secret).</small></span><input maxlength="64" data-setting="spotifyClientId" value="${esc(s.spotifyClientId || '')}" placeholder="32-character Client ID"></label>
       <div class="settings-note spotify-redirect-note">Redirect URI: <code>${esc(sp.redirectUri)}</code></div>
       <div class="row-btns">
-        <button type="button" class="btn small primary" data-act="spotify-pkce-connect">${sp.profile ? 'Reconnect Spotify' : 'Connect Spotify (PKCE)'}</button>
+        <button type="button" class="btn small primary" data-act="spotify-pkce-connect">${sp.profile ? 'Reconnect' : 'Connect'}</button>
         ${sp.profile || sp.status === 'auth-expired' ? '<button type="button" class="btn small" data-act="spotify-pkce-disconnect">Disconnect</button>' : ''}
         <button type="button" class="btn small" data-act="spotify-copy-redirect">Copy Redirect URI</button>
       </div>
     </div>
-    <details class="connection-help"><summary>Advanced audio servers</summary>
-      <label class="field col"><span>Spotify Control-Plane Relay URL <small>(optional Cloudflare Worker URL for PKCE/URI assist)</small></span><input data-setting="spotifyRelayUrl" value="${esc(s.spotifyRelayUrl || '')}" placeholder="https://spot-plus-spotify-relay.workers.dev"></label>
-      <label class="field col"><span>Your own HiFi / Lossless servers <small>(hifi-api URLs, one per line)</small></span><textarea data-setting="customHifi" rows="2" placeholder="https://hifi-api.example.com">${esc(s.customHifi)}</textarea></label>
-      <label class="field col"><span>Your own Piped API servers <small>(one per line, tried first)</small></span><textarea data-setting="customPiped" rows="2" placeholder="https://pipedapi.example.com">${esc(s.customPiped)}</textarea></label>
-      <label class="field col"><span>Your own Invidious servers</span><textarea data-setting="customInvidious" rows="2" placeholder="https://invidious.example.com">${esc(s.customInvidious)}</textarea></label>
-      <div class="row-btns"><button class="btn small" data-act="test-sources">Test audio servers</button><button class="btn small" data-act="clear-matches">Reset song matches</button></div>
-      <div id="testOut"></div>
-    </details>
-  </section>
-
-  <section class="box" id="connectivitySettings"><h2>Devices &amp; connectivity</h2>
-    <div class="connect-list">
-      <div class="connect-row">
-        <div>
-          <b>${conn.airPlay.supported ? 'Apple AirPlay' : 'Wireless audio output'}</b>
-          <small>${esc(conn.airPlay.supported ? conn.airPlay.label : conn.remotePlayback.supported ? conn.remotePlayback.label : 'Use your phone or computer’s system audio controls for AirPlay, Cast, or Bluetooth.')}</small>
-        </div>
-        <span class="connect-state${conn.wirelessActive ? ' active' : ''}">${conn.airPlay.active ? 'AirPlay active' : conn.remotePlayback.state === 'connected' ? 'Connected' : conn.canPickWireless ? 'Available' : 'System audio'}</span>
-      </div>
-      <div class="connect-row">
-        <div>
-          <b>Lock Screen &amp; Bluetooth controls</b>
-          <small>${esc(conn.mediaSession.label)}</small>
-        </div>
-        <span class="connect-state${conn.mediaSession.supported ? ' active' : ''}">${conn.mediaSession.supported ? 'Active' : 'Unavailable'}</span>
-      </div>
-      <div class="connect-row">
-        <div>
-          <b>CarPlay &amp; Android Auto</b>
-          <small>${esc(conn.platform.isIOS ? conn.carPlay.detail : conn.platform.isAndroid ? conn.androidAuto.detail : 'In-car dashboard apps require a native iOS (CarPlay entitlement) or Android (Media3) companion app. Car Bluetooth (AVRCP) and iOS Now Playing work automatically.')}</small>
-        </div>
-        <span class="connect-state">${conn.carPlay.nowPlayingBridgeSupported ? 'Now Playing' : conn.androidAuto.bluetoothMediaSupported ? 'Bluetooth AVRCP' : 'Bluetooth / Native'}</span>
-      </div>
-    </div>
-    <div class="row-btns">
-      ${wirelessActionLabel ? `<button class="btn small primary" data-act="wireless-output">${esc(wirelessActionLabel)}</button>` : ''}
-      <button class="btn small${wirelessActionLabel ? '' : ' primary'}" data-act="link-devices">${libsync.syncState() ? 'Manage synced devices' : 'Sync another device'}</button>
-      <a class="btn small" href="#/jam">${jam.active ? 'Open active Jam' : 'Spot+ Jam'}</a>
-    </div>
-  </section>
-
-  <section class="box"><h2>Appearance</h2>
-    ${themeModeSwitch(s)}
-    <p class="settings-note">Switch themes, backgrounds, or interface style anytime without interrupting playback.</p>
-    <label class="field"><span>Interface style<small>Spot+ UI brings Liquid Glass navigation and an Apple Music-inspired player.</small></span>${sel('uiStyle', [['original', 'Original Spot+'], ['spotplus', 'Spot+ UI']])}</label>
-    <div class="row-btns"><a class="btn small" href="#/themes">Themes &amp; UI</a><a class="btn small" href="#/backgrounds">Background</a></div>
-    <label class="field"><span>Library and track spacing</span>${sel('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']])}</label>
-    <label class="field"><span>Text size</span>${sel('textSize', [['normal', 'Default'], ['large', 'Larger']])}</label>
-    <label class="field"><span>Motion</span>${sel('motion', [['system', 'Follow system'], ['reduced', 'Reduced']])}</label>
-  </section>
-
-  <section class="box"><h2>Downloads &amp; storage</h2>
-    <p class="muted">${plural(store.getDownloads().length, 'song')} downloaded${storage}</p>
-    <div class="row-btns">
-      <button class="btn small" data-act="import-local">Add local audio files</button>
-      <button class="btn small" data-act="clear-downloads">Delete downloads</button>
-    </div>
-    <p class="settings-note">Local audio files stay on your device even when offline downloads are cleared.</p>
-    <div class="settings-divider"></div>
-    <p class="settings-note">Export or restore your library, playlists, saved themes, and preferences.</p>
-    <div class="row-btns">
-      <button class="btn small" data-act="export">Export backup</button>
-      <label class="btn small">Import backup<input type="file" id="importFile" accept="application/json,.json" hidden></label>
-      <button class="btn small" data-act="dj-live-remove">Remove DJ downloads</button>
-    </div>
-  </section>
-
-  <section class="box"><h2>Account &amp; notifications</h2>
-    <div class="profile-edit"><button type="button" class="avatar" data-act="profile-photo-change" aria-label="Change profile photo">${esc((profileName()[0] || 'S').toUpperCase())}</button><div><b>${esc(profileName())}</b>${profilePhotoControls()}</div></div>
-    <label class="field"><span>Display name<small>Shown on your profile and in Jams.</small></span><input maxlength="60" data-setting="displayName" value="${esc(s.displayName)}"></label>
-    <div class="row-btns">
-      <a class="btn small" href="#/profile">View profile</a>
-      <a class="btn small primary" href="#/spotify-account">${spotifyAccount || cachedLinks() ? 'Manage Spotify' : 'Connect Spotify'}</a>
-    </div>
-    <div class="settings-divider"></div>
-    <div class="settings-subhead">Notifications</div>
-    ${notify.permission() === 'unsupported' ? '<p class="settings-note">This browser can’t show notifications. On iPhone, add Spot+ to your Home Screen first.</p>' : notify.permission() === 'granted' ? '' : `<p class="settings-note">${notify.permission() === 'denied' ? 'Notifications are blocked for Spot+. Allow them in your browser or phone settings.' : 'Get a heads-up about new music and updates. Never more than two a day, and nothing at night.'}</p>${notify.permission() === 'default' ? '<button class="btn primary small" data-act="notify-enable">Turn on notifications</button>' : ''}`}
-    ${toggle('notifyReleases', 'New releases', 'When an artist you follow drops a song or album.')}
-    ${toggle('notifyStats', 'Weekly recap', 'Sunday evening: your minutes and most-played artist.')}
-    ${toggle('notifyUpdates', 'App updates', 'When a new version of Spot+ is ready.')}
-  </section>
-
-  <section class="box"><h2>About Spot+</h2>
-    <p class="settings-note">Spot+ ${esc(APP_VERSION)}${isStandalone() ? ' · Installed PWA' : ''}</p>
-    <div class="credit-links">
-      ${isStandalone() ? '' : '<button class="btn small primary" data-act="open-landing">Install Spot+</button>'}
-      <button class="btn small${isStandalone() ? ' primary' : ''}" data-act="check-update">Check for updates</button>
-      <button class="btn small" data-act="changelog">Changelog</button>
-      <button class="btn small" data-act="playback-report">Copy playback report</button>
-    </div>
-    <p class="settings-note">Songs stopped, skipped or started slowly? Copy the report right after and send it to the developer: it lists what the player did, on this device only.</p>
-    <div class="settings-divider"></div>
-    <div class="credits" id="devCredits">
-      <div class="credit-card"><img class="credit-pfp" src="${esc(devCache?.avatar || 'icons/icon-192.png')}" alt="" width="64" height="64"><div><b class="credit-name">${esc(devCache?.name || 'Coye | NXInfinity DEV')}</b><small class="credit-user">${devCache?.username ? '@' + esc(devCache.username) : 'Spot+ developer'}</small></div></div>
-      <p class="settings-note">Spot+ is a solo project, built with Claude and Takumi. Bugs, ideas or just want to talk music? Come hang out.</p>
-      <div class="credit-links"><a class="btn primary small" href="${esc(devCache?.invite || 'https://discord.gg/DbhTQD7jW')}" target="_blank" rel="noopener">Join the Discord<span class="credit-count">${devCache?.members ? ` · ${live.formatCount(devCache.members)} members` : ''}</span></a><a class="btn small" href="https://github.com/coye2/spot-plus" target="_blank" rel="noopener">GitHub</a></div>
-    </div>
-  </section>
-
-  <details class="box settings-more"><summary>Capabilities, shortcuts &amp; community</summary>
-    <section class="box"><h2>What’s supported</h2>
-      <div class="capability"><span>Music discovery<small>Deezer public catalog</small></span><span>Available</span></div>
-      <div class="capability"><span>Audio playback<small>Full songs through Spot+ YouTube Relay, Monochrome backup, or your own files</small></span><span>Available</span></div>
-      <div class="capability"><span>Apple AirPlay &amp; Wireless Output<small>Native AirPlay picker on Safari; Remote Playback / system output elsewhere</small></span><span>${conn.airPlay.supported ? 'AirPlay' : conn.remotePlayback.supported ? 'Remote Playback' : 'System audio'}</span></div>
-      <div class="capability"><span>Spotify — Official Playback<small>Authorized OAuth PKCE + Web Playback SDK or Spotify Connect (Premium required)</small></span><span>${esc(sp.label)}</span></div>
-      <div class="capability"><span>Parametric EQ, AutoEq &amp; DSP<small>Real-time Web Audio filter bank, compressor, stereo width &amp; crossfeed</small></span><span>Available</span></div>
-      <div class="capability"><span>Audio-reactive visualizers<small>Real Web Audio FFT spectrum, Fluid Hills, waveform &amp; glow</small></span><span>Available</span></div>
-      <div class="capability"><span>Spotify stats &amp; profile<small>Updates automatically once connected</small></span><span>${spotifyAccount || cachedLinks() ? 'Connected' : 'Not connected'}</span></div>
-      <div class="capability"><span>CarPlay &amp; Android Auto dashboard UI<small>Requires native iOS (CarPlay entitlement) or Android (Media3) companion app; car Bluetooth &amp; Now Playing work directly</small></span><span class="unavailable">Native-only</span></div>
-      <div class="capability"><span>Jam, DJ &amp; Podcasts</span><span>Available</span></div>
-    </section>
-    <section class="box"><h2>Keyboard shortcuts</h2><p class="settings-note">Space: play/pause · Alt + Right/Left: next/previous · Ctrl/⌘ + K: search · Escape: close overlay.</p></section>
-    <section class="box"><h2>Community</h2>
-      <div class="community" data-live-box hidden><div><b data-live="listening">0</b><span>listening now</span></div><div><b data-live="installs">0</b><span>installs</span></div><div><span data-live="rating-stars">${rating.starsHtml(0)}</span><b data-live="rating">–</b><span data-live="rating-count">rating</span></div></div>
-      <div class="row-btns"><button class="btn small" data-act="rate">${rating.myRating() ? `You rated ${'★'.repeat(rating.myRating())} · Change` : '★ Rate Spot+'}</button><button class="btn small primary" data-act="share-spotplus">Share Spot+</button></div>
-      <p class="muted">Full songs play through Spot+ YouTube Relay, with Monochrome as the backup. The catalog comes from Deezer, artist stats from Spotify’s public pages, and lyrics from LRCLIB. Your library stays on your device.</p>
-    </section>
+    <div class="set-sub">Custom servers</div>
+    <label class="field col"><span>Spotify control-plane relay URL</span><input data-setting="spotifyRelayUrl" value="${esc(s.spotifyRelayUrl || '')}" placeholder="https://spot-plus-spotify-relay.workers.dev"></label>
+    <label class="field col"><span>HiFi / lossless servers <small>(one per line)</small></span><textarea data-setting="customHifi" rows="2" placeholder="https://hifi-api.example.com">${esc(s.customHifi)}</textarea></label>
+    <label class="field col"><span>Piped API servers <small>(one per line)</small></span><textarea data-setting="customPiped" rows="2" placeholder="https://pipedapi.example.com">${esc(s.customPiped)}</textarea></label>
+    <label class="field col"><span>Invidious servers <small>(one per line)</small></span><textarea data-setting="customInvidious" rows="2" placeholder="https://invidious.example.com">${esc(s.customInvidious)}</textarea></label>
+    <div class="row-btns"><button class="btn small" data-act="test-sources">Test audio servers</button><button class="btn small" data-act="clear-matches">Reset song matches</button><button class="btn small" data-act="clear-downloads">Delete downloads</button><button class="btn small" data-act="dj-live-remove">Remove DJ downloads</button></div>
+    <div id="testOut"></div>
+    <div class="set-sub">Devices</div>
+    <p class="settings-note">Lock screen &amp; Bluetooth: ${esc(conn.mediaSession.supported ? 'active' : 'unavailable')}. ${esc(conn.platform.isIOS ? conn.carPlay.detail : conn.platform.isAndroid ? conn.androidAuto.detail : 'Car Bluetooth and Now Playing work automatically.')}</p>
+    <div class="set-sub">Keyboard shortcuts</div>
+    <p class="settings-note">Space: play/pause · Alt + →/←: next/previous · Ctrl/⌘ + K: search · Esc: close.</p>
+    <div class="set-sub">Support &amp; access</div>
+    ${accessSettingsHtml()}
+    <p class="settings-note">Full songs play through Spot+ YouTube Relay, with Monochrome as the backup. Catalog from Deezer, artist stats from Spotify’s public pages, lyrics from LRCLIB. Your library stays on your device.</p>
   </details>
   </div>`;
 }
