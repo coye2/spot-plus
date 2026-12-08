@@ -1097,7 +1097,7 @@ async function route({ keepScroll = false } = {}) {
       lists.forEach((_, k) => { if (+k.slice(1) <= startSeq) lists.delete(k); });
       view.innerHTML = html;
       scene.mount(view, { onFocus: (focus) => { const cur = scene.normalizeScene(store.getSettings().scene); if (cur) store.setSettings({ scene: { ...cur, x: focus.x, y: focus.y } }); } });
-      hydrateStatistics(view);if(view.querySelector("#dlStorage"))fillDownloadStorage();scheduleListPrewarm(view);spArtists.fillPhotos(view);syncAvatars();if(view.querySelector('[data-live]'))refreshLive();if(view.querySelector('#devCredits'))refreshDev();if(location.hash==='#/rewind')hydrateRewind(view);
+      hydrateStatistics(view);if(view.querySelector("#dlStorage"))fillDownloadStorage();if(view.querySelector("[data-live]"))refreshLive();scheduleListPrewarm(view);spArtists.fillPhotos(view);syncAvatars();if(view.querySelector('[data-live]'))refreshLive();if(view.querySelector('#devCredits'))refreshDev();if(location.hash==='#/rewind')hydrateRewind(view);
       syncVoices();
       view.setAttribute('aria-busy','false');
       renderSidebar();

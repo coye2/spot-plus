@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.44 — Install count shows right away
+_2026-12-08_
+
+- The install count and people listening now in Settings load as soon as you open the page. Before, they only appeared after about 2 minutes, so the count looked missing. Nothing was lost: Spot+ is at 1,124 installs.
+
 ## 2.2.43 — Get your downloads back
 _2026-12-08_
 

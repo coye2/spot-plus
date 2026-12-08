@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.44', date: '2026-12-08', title: 'Install count shows right away', items: [
+    'The install count and people listening now in Settings load as soon as you open the page. Before, they only appeared after about 2 minutes, so the count looked missing. Nothing was lost: Spot+ is at 1,124 installs.',
+  ]},
   {version: '2.2.43', date: '2026-12-08', title: 'Get your downloads back', items: [
     'New: Download my whole library, at the top of Downloaded music. One tap downloads Liked Songs and every playlist, including your Spotify copies, and keeps them downloaded as you add songs.',
     'Backups now include which songs and playlists you downloaded. Importing a backup on a new phone or a re-added icon offers to download them all again.',
