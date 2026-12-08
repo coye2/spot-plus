@@ -106,3 +106,7 @@ Key facts learned the hard way:
   `npm run build && node scripts/smoke-playback.mjs` (set `CHROME=` and `PLAYWRIGHT_CORE=` if needed;
   `DEBUG=1` logs network). The server must run on port 8080 (worker CORS allowlist). It has not had a
   full pass yet: the last run hit the dropped-stream bug fixed in 1.9.42.
+
+## Learned 2026-12-08: iOS lock-screen player opened the wrong web app
+- WebKit bug 267810: tapping Now Playing opened another Home Screen web app. Fixed by a bare-name manifest `id` ("spot-plus"; path-style ids don't work) plus re-adding the icon, since iOS reads the manifest only at install. Confirmed working on the owner's iPhone.
+- `start_url` carries `?app=2`; `js/ios-launch-fix.js` uses it to spot icons added before the fix and shows a one-time backup + re-add guide (also Settings → Lock-screen player). Don't remove the `id` or the marker, or every user's icon breaks again.
