@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.42 — Moments: clean, whole songs, no picking
+_2026-12-08_
+
+- Moments now look clean by default: no lyrics, visualizer, grain, color tint or flashes unless you turn them on. Cuts follow the beat, with straight cuts when the song drives and soft dissolves when it breathes. The song credit is small text in the corner.
+- Moments use the whole song by default. Best 1 min, Best 30s and Best 15s are still there and pick the strongest part.
+- No more picking pictures: Spot+ adds the artist’s photo and their other album covers by itself. Covers show whole over a soft blurred copy, so no words get cut off.
+- Photos and clips you add are kept and used in every future Moment, until you remove them with the ✕.
+- Styles are simpler: Clean, Cinematic, Energetic and Lo-fi.
+
 ## 2.2.41 — Moments edits itself
 _2026-12-08_
 

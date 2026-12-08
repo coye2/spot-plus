@@ -30,18 +30,18 @@ export function openMomentEditor(track) {
 }
 
 /* ---------------- Storage (IndexedDB) ---------------- */
-const DB = 'spotplus-moments', STORE = 'moments';
+const DB = 'spotplus-moments', STORE = 'moments', POOL = 'pictures';
 function db() {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' });
+    const r = indexedDB.open(DB, 2);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' }); if (!d.objectStoreNames.contains(POOL)) d.createObjectStore(POOL, { keyPath: 'id' }); };
     r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error);
   });
 }
-async function tx(mode, fn) {
+async function tx(mode, fn, store = STORE) {
   const d = await db();
   return new Promise((resolve, reject) => {
-    const t = d.transaction(STORE, mode), s = t.objectStore(STORE); let out;
+    const t = d.transaction(store, mode), s = t.objectStore(store); let out;
     Promise.resolve(fn(s)).then((v) => { out = v; });
     t.oncomplete = () => resolve(out); t.onerror = () => reject(t.error);
   });
@@ -51,6 +51,10 @@ export async function listMoments() { try { return (await tx('readonly', (s) => 
 async function saveMoment(m) { await tx('readwrite', (s) => req(s.put(m))); }
 async function deleteMoment(id) { await tx('readwrite', (s) => req(s.delete(id))); }
 async function getMoment(id) { return tx('readonly', (s) => req(s.get(id))); }
+/* Your pictures: kept once, used in every Moment until you remove them. */
+async function poolList() { try { return (await tx('readonly', (s) => req(s.getAll()), POOL)).sort((a, b) => b.added - a.added); } catch { return []; } }
+async function poolAdd(file) { const id = 'p' + Date.now() + Math.random().toString(36).slice(2, 6); await tx('readwrite', (s) => req(s.put({ id, blob: file, type: file.type, added: Date.now() })), POOL); return id; }
+async function poolRemove(id) { await tx('readwrite', (s) => req(s.delete(id)), POOL); }
 
 /* ---------------- Feed ---------------- */
 let feedTab = 'public', publicPosts = [], publicCursor = null;
@@ -220,16 +224,16 @@ export async function viewMomentNew() {
   <div class="mo-panel">
     <div class="mo-song" id="moSong"></div>
     <div class="mo-find" id="moFind" hidden><input id="moQ" placeholder="Search for any song" autocomplete="off"><div id="moResults"></div></div>
-    <div class="mo-sec"><h3>Mood</h3><div class="chips">${moods}</div></div>
+    <div class="mo-sec"><h3>Style</h3><div class="chips">${moods}</div></div>
     <div class="mo-sec"><h3>Part of the song</h3>
       <label class="mo-range">Start <span id="moStartT">0:00</span><input type="range" id="moStart" min="0" max="100" step="1" value="0"></label>
       <label class="mo-range">End <span id="moEndT">0:30</span><input type="range" id="moEnd" min="1" max="100" step="1" value="30"></label>
-      <div class="chips"><button class="chip" data-len="15">15s</button><button class="chip" data-len="30">30s</button><button class="chip" data-len="60">1 min</button><button class="chip" data-len="all">Whole song</button><button class="chip" data-len="best">Best part</button></div>
+      <div class="chips"><button class="chip" data-len="all">Whole song</button><button class="chip" data-len="60">Best 1 min</button><button class="chip" data-len="30">Best 30s</button><button class="chip" data-len="15">Best 15s</button></div>
     </div>
-    <div class="mo-sec"><h3>Photos and clips</h3><div class="mo-media" id="moMedia"></div><label class="btn small">Add from your phone<input type="file" id="moFiles" accept="image/*,video/*" multiple hidden></label></div>
+    <div class="mo-sec"><h3>Pictures</h3><p class="muted mo-hint">Spot+ adds the artist’s photos and covers for you. Photos you add are kept for every Moment.</p><div class="mo-media" id="moMedia"></div><label class="btn small">Add your photos or clips<input type="file" id="moFiles" accept="image/*,video/*" multiple hidden></label></div>
     <div class="mo-sec"><h3>Layout</h3><div class="chips">${layouts}</div></div>
     <div class="mo-sec"><h3>On screen</h3>
-      <label class="mo-toggle"><input type="checkbox" id="moLyrics" checked> Synced lyrics</label>
+      <label class="mo-toggle"><input type="checkbox" id="moLyrics"> Synced lyrics</label>
       <label class="mo-toggle"><input type="checkbox" id="moTitle" checked> Song name</label>
       <label class="mo-toggle">Visualizer <select id="moViz"><option value="none">None</option><option value="bars">Bars</option><option value="wave">Wave</option><option value="ring">Ring</option></select></label>
       <label class="mo-toggle">Cuts <select id="moCut"><option value="beat">On the beat</option><option value="slow">Slow</option></select></label>
@@ -256,7 +260,7 @@ async function mountEditor(track) {
   closeEditor();
   const canvas = document.getElementById('moCanvas'); if (!canvas) return;
   const s = session = {
-    canvas, ctx: canvas.getContext('2d'), track: null, media: [], lines: null, opts: { ...moodSettings('dreamy'), layout: 'full', lyrics: true, title: true, caption: '', start: 0, end: 30 },
+    canvas, ctx: canvas.getContext('2d'), track: null, media: [], lines: null, opts: { ...moodSettings('clean'), layout: 'full', lyrics: false, title: true, caption: '', start: 0, end: 30 },
     audio: new Audio(), beat: new BeatDetector(), clock: null, grain: makeGrain(), freq: null, wave: null, stopped: false,
   };
   s.audio.preload = 'auto'; s.audio.setAttribute('playsinline', '');
@@ -269,6 +273,9 @@ async function mountEditor(track) {
     $('moStart').max = Math.max(1, Math.floor(d - 1)); $('moEnd').max = Math.floor(d);
     $('moStart').value = s.opts.start; $('moEnd').value = s.opts.end;
     $('moStartT').textContent = fmtTime(s.opts.start); $('moEndT').textContent = `${fmtTime(s.opts.end)} · ${fmtTime(s.opts.end - s.opts.start)} long`;
+    const lenKey = !s.userRange ? (s.wantLen === Infinity ? 'all' : String(s.wantLen)) : '';
+    document.querySelectorAll('[data-len]').forEach((b) => b.classList.toggle('on', b.dataset.len === lenKey));
+    $('moMake').textContent = `Make Moment · ${fmtTime(s.opts.end - s.opts.start)}`;
     replan();
     renderMediaList(); draw(s.opts.start + 0.6);
   };
@@ -285,7 +292,7 @@ async function mountEditor(track) {
       sync();
     }
     const rm = e.target.closest('[data-rm]');
-    if (rm) { const [gone] = s.media.splice(Number(rm.dataset.rm), 1); if (gone?.own) URL.revokeObjectURL(gone.url); sync(); }
+    if (rm) { const [gone] = s.media.splice(Number(rm.dataset.rm), 1); if (gone?.own) URL.revokeObjectURL(gone.url); if (gone?.poolId) poolRemove(gone.poolId).catch(() => {}); sync(); }
     if (e.target.closest('#moRetry') && s.track) setTrack(s.track);
     if (e.target.closest('#moChange')) { $('moFind').hidden = !$('moFind').hidden; $('moQ').focus(); }
   });
@@ -298,7 +305,7 @@ async function mountEditor(track) {
   $('moLyrics').addEventListener('change', (e) => { s.opts.lyrics = e.target.checked; draw(s.opts.start); });
   $('moTitle').addEventListener('change', (e) => { s.opts.title = e.target.checked; draw(s.opts.start); });
   $('moCaption').addEventListener('input', (e) => { s.opts.caption = e.target.value; draw(s.opts.start); });
-  $('moFiles').addEventListener('change', async (e) => { for (const f of e.target.files) await addFile(f); e.target.value = ''; sync(); });
+  $('moFiles').addEventListener('change', async (e) => { for (const f of e.target.files) await addFile(f); e.target.value = ''; sync(); D.toast('Saved for your next Moments too'); });
   $('moPlay').addEventListener('click', togglePreview);
   $('moMake').addEventListener('click', record);
   $('moCancel').addEventListener('click', () => { s.cancelled = true; if (s.rec && s.rec.state !== 'inactive') s.rec.stop(); else if (s.rec) { s.audio.pause(); s.rec.onstop?.(); } });
@@ -328,15 +335,23 @@ async function setTrack(t) {
   s.track = t; s.lines = null; s.status = 'Getting the song…'; s.ready = false;
   s.media.filter((m) => m.auto).forEach((m) => m.el.pause?.());
   s.media = s.media.filter((m) => !m.auto);
-  s.analysis = null; s.userRange = false; s.userMood = false; s.wantLen = s.wantLen || 30;
-  s.opts.start = 0; s.opts.end = Math.min(30, t.duration || 30);
+  s.analysis = null; s.userRange = false; s.userMood = false; s.wantLen = s.wantLen || Infinity;
+  s.opts.start = 0; s.opts.end = t.duration || 30;
   renderSong(); s.sync();
   const mine = s;
   // Album art first (instant), then lyrics, the Canvas loop and the audio in parallel.
   const art = await loadImage(t.coverXl || t.cover).catch(() => null);
   if (session !== mine) return;
-  if (art) s.media.unshift({ kind: 'image', el: art, auto: true, label: 'Album art' });
+  if (art) s.media.unshift({ kind: 'image', el: art, auto: true, label: 'Album art', fit: true });
   s.sync();
+  if (!s.poolLoaded) {
+    s.poolLoaded = true;
+    poolList().then(async (items) => { for (const it of items.slice(0, 20)) { if (session !== mine) return; await addFile(new File([it.blob], 'saved', { type: it.type }), it.id); } s.sync(); });
+  }
+  artistPictures(t).then(async (urls) => {
+    for (const [i, u] of urls.entries()) { const img = await loadImage(u).catch(() => null); if (session !== mine || s.track !== t) return; if (img) s.media.push({ kind: 'image', el: img, auto: true, label: i === 0 ? 'Artist photo' : 'Cover', fit: i > 0 }); }
+    s.sync();
+  }).catch(() => {});
   D.api.lyrics(t).then((r) => { if (session === mine && r?.synced?.length) { s.lines = r.synced; if (s.analysis && !s.userRange) autoRange(); s.sync(); } }).catch(() => {});
   D.findVisualLoop(t).then(async (loop) => {
     if (session !== mine || !loop?.url) return;
@@ -366,23 +381,22 @@ async function listen(s, mine) {
     if (session !== mine) return;
     const a = analyzeSong(audio.getChannelData(0), audio.sampleRate);
     s.analysis = a;
-    if (!s.userMood) { const mood = autoMood(a); s.opts = { ...s.opts, ...moodSettings(mood), layout: s.opts.layout }; }
     if (!s.userRange) autoRange();
     s.sync();
-    note(`${Math.round(a.feel || a.bpm)} BPM · cuts land on the beat · ${s.userRange ? 'your part of the song' : 'best part picked for you'}`);
+    note(`${Math.round(a.feel || a.bpm)} BPM · cuts follow the beat`);
   } catch (e) { console.warn('Moments analysis', e); note(''); }
 }
 
 function autoRange() {
   const s = session; if (!s?.track) return;
-  const d = s.analysis?.duration || s.track.duration || 30, len = Math.min(s.wantLen || 30, d);
+  const d = s.analysis?.duration || s.track.duration || 30, len = Math.min(s.wantLen || Infinity, d);
   if (s.analysis) { const seg = bestSegment(s.analysis, len, s.lines); s.opts.start = seg.start; s.opts.end = seg.end; }
   else { s.opts.start = 0; s.opts.end = len; }
 }
 
 function replan() {
   const s = session; if (!s) return;
-  const mood = s.opts.cut === 'slow' && !['heartbreak', 'nostalgic', 'dreamy', 'calm'].includes(s.opts.mood) ? 'calm' : s.opts.mood;
+  const mood = s.opts.cut === 'slow' && !['cinematic', 'lofi'].includes(s.opts.mood) ? 'cinematic' : s.opts.mood;
   s.plan = planScenes(s.analysis, s.opts.start, s.opts.end, { mood, count: s.opts.layout === 'lyrics' ? 1 : s.media.length });
 }
 
@@ -415,17 +429,32 @@ async function attachSong(s, t, alive) {
 
 function renderMediaList() {
   const s = session, el = document.getElementById('moMedia'); if (!el) return;
-  el.innerHTML = s.media.map((m, i) => `<div class="mo-thumb"><span>${D.esc(m.label || (m.kind === 'video' ? 'Clip' : 'Photo'))}</span><button class="icon" data-rm="${i}" aria-label="Remove">${D.I.close}</button></div>`).join('') || '<p class="muted">Album art and the Canvas loop are added for you.</p>';
+  el.innerHTML = s.media.map((m, i) => `<div class="mo-thumb"><span>${D.esc(m.label || (m.kind === 'video' ? 'Clip' : 'Photo'))}</span><button class="icon" data-rm="${i}" aria-label="Remove">${D.I.close}</button></div>`).join('') || '<p class="muted">Pictures load in a moment…</p>';
   const th = el.querySelectorAll('.mo-thumb');
   s.media.forEach((m, i) => { const c = document.createElement('canvas'); c.width = 96; c.height = 170; const x = c.getContext('2d'); try { const sw = m.el.videoWidth || m.el.naturalWidth, sh = m.el.videoHeight || m.el.naturalHeight; if (sw) { const f = focusOf(m), r = focusRect(sw, sh, { x: 0, y: 0, w: 96, h: 170 }, 1, f.x, f.y); x.drawImage(m.el, r.x, r.y, r.w, r.h); } } catch {} th[i]?.prepend(c); });
 }
 
-async function addFile(f) {
+async function addFile(f, poolId = null) {
   const url = URL.createObjectURL(f);
   try {
-    if (f.type.startsWith('video/')) session.media.push({ kind: 'video', el: await loadVideo(url), url, own: true, label: 'Clip' });
-    else session.media.push({ kind: 'image', el: await loadImage(url), url, own: true, label: 'Photo' });
-  } catch { URL.revokeObjectURL(url); D.toast('That file couldn’t be opened'); }
+    const item = f.type.startsWith('video/') ? { kind: 'video', el: await loadVideo(url), url, own: true, label: 'Your clip' } : { kind: 'image', el: await loadImage(url), url, own: true, label: 'Your photo' };
+    item.poolId = poolId || await poolAdd(f).catch(() => null);
+    // Your pictures go first, ahead of the artist's.
+    const firstAuto = session.media.findIndex((m) => m.auto && m.label !== 'Album art');
+    session.media.splice(firstAuto < 0 ? session.media.length : firstAuto, 0, item);
+    return item;
+  } catch { URL.revokeObjectURL(url); if (!poolId) D.toast('That file couldn’t be opened'); return null; }
+}
+
+/* The artist's photo and their other covers, so a Moment looks good with no picking. */
+async function artistPictures(t) {
+  let id = t.artistId;
+  if (!id) id = (await D.api.searchArtists(String(t.artist || '').split(/,|&| feat/i)[0].trim(), 1).catch(() => []))[0]?.id;
+  if (!id) return [];
+  const d = await D.api.artist(id).catch(() => null); if (!d) return [];
+  const seen = new Set([t.coverXl, t.cover].filter(Boolean));
+  const urls = [d.artist.pictureXl || d.artist.picture, ...d.albums.map((a) => a.coverXl || a.cover)].filter((u) => u && !seen.has(u) && !/\/images\/(artist|cover)\/\//.test(u) && (seen.add(u), true));
+  return urls.slice(0, 7);
 }
 
 function loadImage(url) {
@@ -576,9 +605,30 @@ function focusOf(m, now = performance.now()) {
   m.focusAt = now; return m.focus;
 }
 
+/* A soft, dark copy of a picture to sit behind it (tiny then stretched: a blur that works on
+   every phone). */
+function backdropOf(m) {
+  if (m.backdrop) return m.backdrop;
+  const c = document.createElement('canvas'); c.width = 18; c.height = 32;
+  const x = c.getContext('2d'); try { x.drawImage(m.el, 0, 0, 18, 32); } catch {}
+  x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(0, 0, 18, 32);
+  return (m.backdrop = c);
+}
+
 function drawMedia(ctx, m, cell, zoom = 1, fx, fy) {
   const el = m.el, sw = el.videoWidth || el.naturalWidth, sh = el.videoHeight || el.naturalHeight;
   if (!sw || !sh) return;
+  if (m.fit) {
+    // Covers stay whole: centered over a blurred copy of themselves, so no words get cut.
+    ctx.save(); ctx.beginPath(); ctx.rect(cell.x, cell.y, cell.w, cell.h); ctx.clip();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    try { ctx.drawImage(backdropOf(m), cell.x - cell.w * 0.1, cell.y - cell.h * 0.1, cell.w * 1.2, cell.h * 1.2); } catch {}
+    const w = Math.min(cell.w * 0.84, cell.h * 0.84 * sw / sh) * zoom, h = w * sh / sw;
+    const x = cell.x + (cell.w - w) / 2, y = cell.y + (cell.h - h) / 2 - cell.h * 0.03;
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18;
+    try { ctx.drawImage(el, x, y, w, h); } catch {}
+    ctx.restore(); return;
+  }
   const f = focusOf(m);
   const r = focusRect(sw, sh, cell, zoom, fx ?? f.x, fy ?? f.y);
   ctx.save(); ctx.beginPath(); ctx.rect(cell.x, cell.y, cell.w, cell.h); ctx.clip();
@@ -665,14 +715,14 @@ function drawViz(ctx, o, s) {
 function drawLyrics(ctx, o, s, t) {
   const cur = lyricAt(s.lines, t); if (!cur || !cur.text) return;
   const card = o.layout === 'lyrics';
-  const size = card ? 78 : 84, rows = wrapText(cur.text, card ? 20 : 18);
+  const size = card ? 74 : (o.mood === 'clean' ? 62 : 72), rows = wrapText(cur.text, card ? 20 : 24);
   const fadeIn = Math.min(1, cur.since / 0.25), fadeOut = Math.min(1, cur.until / 0.25);
   const a = Math.max(0, Math.min(fadeIn, fadeOut)), rise = (1 - fadeIn) * 30;
   const sc = s.plan?.[sceneAt(s.plan, t)], m = sc && s.media.length ? s.media[sc.media % s.media.length] : null, fy = m?.focus?.y ?? 0.45;
   // Keep words off the subject: low on the frame when the subject is high, and the other way round.
   const baseY = card ? 1220 : (o.layout === 'full' && fy > 0.58 ? H * 0.24 : H * 0.66);
   ctx.save(); ctx.textAlign = card ? 'left' : 'center'; ctx.font = font(o.font, size);
-  ctx.shadowColor = o.glow ? (o.tint || '#fff') : 'rgba(0,0,0,.7)'; ctx.shadowBlur = o.glow ? 40 : 24;
+  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 20;
   rows.forEach((row, i) => { ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.fillText(row, card ? 140 : W / 2, baseY + rise + i * (size * 1.18)); });
   if (card) {
     const next = s.lines[cur.index + 1]?.text; ctx.shadowBlur = 0;
@@ -682,14 +732,12 @@ function drawLyrics(ctx, o, s, t) {
 }
 
 function drawTitle(ctx, o, s) {
-  const t = s.track, y = H - 150;
-  ctx.save(); ctx.globalAlpha = 0.92; ctx.fillStyle = 'rgba(0,0,0,.45)'; roundRect(ctx, 60, y - 60, W - 120, 120, 60); ctx.fill();
-  const art = s.media.find((m) => m.auto && m.kind === 'image');
-  if (art) { ctx.save(); roundRect(ctx, 80, y - 44, 88, 88, 14); ctx.clip(); try { ctx.drawImage(art.el, 80, y - 44, 88, 88); } catch {} ctx.restore(); }
-  ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
-  ctx.font = '700 40px system-ui, -apple-system, sans-serif'; ctx.fillText(clip(ctx, t.title, 680), 192, y - 4);
-  ctx.globalAlpha = 0.75; ctx.font = '400 32px system-ui, -apple-system, sans-serif'; ctx.fillText(clip(ctx, t.artist, 560), 192, y + 38);
-  ctx.globalAlpha = 0.7; ctx.textAlign = 'right'; ctx.font = '700 30px system-ui, -apple-system, sans-serif'; ctx.fillText('Spot+', W - 92, y + 12);
+  // Quiet credit, bottom left: song and artist in small type, no box.
+  const t = s.track, y = H - 120;
+  ctx.save(); ctx.textAlign = 'left'; ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 16;
+  ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.font = '600 38px system-ui, -apple-system, sans-serif'; ctx.fillText(clip(ctx, t.title, 820), 72, y - 22);
+  ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.font = '400 32px system-ui, -apple-system, sans-serif'; ctx.fillText(clip(ctx, t.artist, 820), 72, y + 22);
+  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.font = '600 26px system-ui, -apple-system, sans-serif'; ctx.fillText('Spot+', W - 64, y + 22);
   ctx.restore();
 }
 function clip(ctx, text, max) { text = String(text || ''); if (ctx.measureText(text).width <= max) return text; while (text.length > 1 && ctx.measureText(text + '…').width > max) text = text.slice(0, -1); return text + '…'; }

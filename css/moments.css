@@ -52,3 +52,4 @@
 .mo-like{flex-direction:column;height:auto!important;padding:8px 0!important;border-radius:22px!important}
 .mo-like small{font-size:11px;line-height:1;margin-top:2px}.mo-like.on{color:#ff2d55!important;background:#0006!important}
 .mo-more{height:1px}
+.mo-hint{font-size:12px;margin:-2px 0 8px}

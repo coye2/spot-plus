@@ -4,17 +4,15 @@
 /* A mood is a one-tap starting point: colors, motion and effects that match a feeling.
    Every value can still be changed by hand. */
 export const MOODS = {
-  hype:       { label: 'Hype',       tint: '#ff2d55', tintMix: 0.10, cut: 'beat',  zoom: 0.10, shake: 0.6, viz: 'bars',  font: 'heavy',  grain: 0.06, vignette: 0.35 },
-  heartbreak: { label: 'Heartbreak', tint: '#3a5b9c', tintMix: 0.28, cut: 'slow',  zoom: 0.04, shake: 0,   viz: 'none',  font: 'serif',  grain: 0.10, vignette: 0.6, mono: 0.55 },
-  nostalgic:  { label: 'Nostalgic',  tint: '#d89a4a', tintMix: 0.25, cut: 'slow',  zoom: 0.05, shake: 0,   viz: 'none',  font: 'serif',  grain: 0.16, vignette: 0.5 },
-  dreamy:     { label: 'Dreamy',     tint: '#b48cff', tintMix: 0.22, cut: 'slow',  zoom: 0.06, shake: 0,   viz: 'wave',  font: 'light',  grain: 0.04, vignette: 0.4, glow: 1 },
-  calm:       { label: 'Calm',       tint: '#4fb3a3', tintMix: 0.12, cut: 'slow',  zoom: 0.03, shake: 0,   viz: 'none',  font: 'light',  grain: 0.03, vignette: 0.3 },
-  raw:        { label: 'Raw',        tint: '#000000', tintMix: 0,    cut: 'beat',  zoom: 0,    shake: 0,   viz: 'none',  font: 'heavy',  grain: 0,    vignette: 0 },
+  clean:     { label: 'Clean',     tint: '#000000', tintMix: 0,    cut: 'beat', zoom: 0.05, shake: 0, viz: 'none', font: 'light', grain: 0,    vignette: 0.18 },
+  cinematic: { label: 'Cinematic', tint: '#1c3d5a', tintMix: 0.12, cut: 'slow', zoom: 0.06, shake: 0, viz: 'none', font: 'serif', grain: 0.03, vignette: 0.4 },
+  energetic: { label: 'Energetic', tint: '#000000', tintMix: 0,    cut: 'beat', zoom: 0.08, shake: 0, viz: 'none', font: 'heavy', grain: 0,    vignette: 0.2 },
+  lofi:      { label: 'Lo-fi',     tint: '#d89a4a', tintMix: 0.18, cut: 'slow', zoom: 0.04, shake: 0, viz: 'none', font: 'serif', grain: 0.1,  vignette: 0.45 },
 };
 export const MOOD_KEYS = Object.keys(MOODS);
 export const LAYOUTS = { full: 'Full screen', collage: 'Collage', strip: 'Film strip', lyrics: 'Lyrics card' };
 
-export function moodSettings(key) { return { mood: MOODS[key] ? key : 'raw', ...(MOODS[key] || MOODS.raw) }; }
+export function moodSettings(key) { return { mood: MOODS[key] ? key : 'clean', ...(MOODS[key] || MOODS.clean) }; }
 
 /* Live beat detection from low-frequency energy. Feed it one bass energy value per frame
    (0..255 average of the lowest bins); it reports a beat when energy jumps well above the

@@ -130,7 +130,7 @@ export function autoMood(a) {
   return busy < 1.1 ? 'heartbreak' : 'calm';
 }
 
-const SOFT = new Set(['heartbreak', 'nostalgic', 'dreamy', 'calm']);
+const SOFT = new Set(['heartbreak', 'nostalgic', 'dreamy', 'calm', 'cinematic', 'lofi']);
 const MOTIONS = ['in', 'out', 'drift', 'in', 'drift', 'out'];
 
 /* Scenes for [start, end): each has its media index, start time, the transition into it and
@@ -147,6 +147,8 @@ export function planScenes(a, start, end, { mood = 'dreamy', count = 1 } = {}) {
     else if (energy > 0.42) { kind = ['push', 'zoom', 'dissolve'][i % 3]; dur = clamp(beat * 0.75, 0.22, 0.5); }
     else { kind = 'dissolve'; dur = clamp(beat * 1.5, 0.4, 1.1); }
     if (mood === 'raw' && i) { kind = 'cut'; dur = 0; }
+    // Clean: straight cuts when the music drives, soft dissolves when it breathes. No flashes.
+    if (mood === 'clean' && i) { if (energy > 0.6) { kind = 'cut'; dur = 0; } else { kind = 'dissolve'; dur = clamp(beat * 1.2, 0.35, 0.9); } }
     scenes.push({ t, media: count ? i % count : 0, transition: { kind, dur }, motion: MOTIONS[i % MOTIONS.length], energy });
   };
   if (!a?.beats?.length) {
@@ -169,6 +171,7 @@ export function planScenes(a, start, end, { mood = 'dreamy', count = 1 } = {}) {
     const e = energyAt(a, b), soft = SOFT.has(mood);
     let target = e > 0.78 ? 1.0 : e > 0.45 ? 1.9 : 3.0;
     if (soft) target *= 1.5;
+    if (mood === 'clean') target *= 1.35;
     if (mood === 'hype' && e > 0.85) target = 0.7;
     target = Math.min(target, 4.5);
     const held = b - scenes[scenes.length - 1].t, onBar = downs.has(b.toFixed(3));

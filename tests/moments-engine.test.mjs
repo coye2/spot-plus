@@ -35,8 +35,8 @@ test('lyrics, wrapping, ranges and moods', () => {
   assert.ok(wrapText('this is a fairly long lyric line that should wrap onto rows', 18).length <= 3);
   assert.deepEqual(clampRange(200, 500, 240), {start: 200, end: 240, length: 40});
   assert.equal(clampRange(0, 9999, 300).end, 300);
-  assert.equal(moodSettings('nope').mood, 'raw');
-  assert.ok(MOOD_KEYS.includes('heartbreak'));
+  assert.equal(moodSettings('nope').mood, 'clean');
+  assert.ok(MOOD_KEYS.includes('clean') && MOOD_KEYS.length <= 5);
 });
 
 test('recorder prefers MP4 so iPhone videos save to Photos', () => {

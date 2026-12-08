@@ -1,6 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.42', date: '2026-12-08', title: 'Moments: clean, whole songs, no picking', items: [
+    'Moments now look clean by default: no lyrics, visualizer, grain, color tint or flashes unless you turn them on. Cuts follow the beat, with straight cuts when the song drives and soft dissolves when it breathes. The song credit is small text in the corner.',
+    'Moments use the whole song by default. Best 1 min, Best 30s and Best 15s are still there and pick the strongest part.',
+    'No more picking pictures: Spot+ adds the artist’s photo and their other album covers by itself. Covers show whole over a soft blurred copy, so no words get cut off.',
+    'Photos and clips you add are kept and used in every future Moment, until you remove them with the ✕.',
+    'Styles are simpler: Clean, Cinematic, Energetic and Lo-fi.',
+  ]},
   {version: '2.2.41', date: '2026-12-08', title: 'Moments edits itself', items: [
     'Moments now listens to the whole song first (about 2 seconds): it finds the tempo and every beat, where each bar starts, and how intense each part is.',
     'It picks the best part for you, like the chorus or a build that lands, starting and ending on a bar. Choose 15s, 30s or 1 min and it finds the best stretch of that length. Dragging the start or end snaps to the nearest bar.',
