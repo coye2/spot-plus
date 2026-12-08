@@ -2300,6 +2300,9 @@ document.addEventListener('visibilitychange', () => { syncVisualizer(); syncTime
   artWrap.addEventListener('pointerleave', endHold);
 })();
 let canvasPreference=canvasEnabled({reducedMotion:matchMedia('(prefers-reduced-motion:reduce)').matches||document.body.dataset.motion==='reduced',saveData:navigator.connection?.saveData});
+// The background loop is silent decoration: iOS must never offer it to AirPlay, or the TV gets a muted looping
+// clip instead of the music (a Roku TV sat on "Connected to iPhone" with a spinner).
+{const v=$('#npCanvas');if(v){v.disableRemotePlayback=true;v.setAttribute('x-webkit-airplay','deny');v.setAttribute('disableremoteplayback','');}}
 const canvasPlayer=new CanvasPlayer($('#npCanvas'),{media:clipSource,lookup:(track,signal,options)=>findVisualLoop(track,signal,{...options,source:player.state.source}),onState:(state,clip)=>{
   // No loop for this song: show a living cover instead (slowly moving artwork), so every song has visuals.
   const living=canvasPreference&&npMode==='art'&&['missing','error'].includes(state)&&!!player.current()?.cover&&!spoken.isSpoken(player.current());

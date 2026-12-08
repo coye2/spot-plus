@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.27 — AirPlay sends the music, not the background video
+_2026-12-07_
+
+- With a song’s looping background video (Loops) showing, iPhone sent that silent video to the TV instead of the music, so the TV sat on “Connected to iPhone” with a spinner and no sound. The background video can no longer be sent over AirPlay, so the music is what goes to your TV or speaker.
+
 ## 2.2.26 — AirPlay to TVs works again
 _2026-12-07_
 

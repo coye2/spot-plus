@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.27', date: '2026-12-07', title: 'AirPlay sends the music, not the background video', items: [
+    'With a song’s looping background video (Loops) showing, iPhone sent that silent video to the TV instead of the music, so the TV sat on “Connected to iPhone” with a spinner and no sound. The background video can no longer be sent over AirPlay, so the music is what goes to your TV or speaker.',
+  ]},
   {version: '2.2.26', date: '2026-12-07', title: 'AirPlay to TVs works again', items: [
     'AirPlay to a TV or speaker could spin forever on a black screen. With AirPlay the TV downloads the song itself, but since 2.2.20 the next song played from your phone’s memory, which the TV can’t reach. While AirPlay or Cast is on, songs now always play from their web address, and a song already playing from memory switches over at the same spot when you turn AirPlay on.',
     'Downloaded songs also stream from the web during AirPlay when you’re online, for the same reason.',
