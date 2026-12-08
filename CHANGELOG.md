@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.33 — Faster taps from search
+_2026-12-07_
+
+- Search results now get the top song ready while you read them, so tapping it starts the music in about 0.6–1 second instead of about 2.
+
 ## 2.2.32 — Lighter start
 _2026-12-07_
 

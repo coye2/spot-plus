@@ -590,8 +590,10 @@ function renderSearchResults(box, raw, q) {
       if (my !== searchTok || !top.length) return;
       const tk = reg(top), html = `<h2>Songs</h2>${trackRows(visibleTracks(top, store.getSettings()), tk)}`;
       if (list) list.innerHTML = html; else box.querySelector('.search-top')?.insertAdjacentHTML('beforeend', `<section>${html}</section>`);
+      scheduleListPrewarm(view);
     }).catch(() => {});
   }
+  scheduleListPrewarm(view);
 }
 function viewSearch(q = '') {
   api.refreshPopularArtists()?.then(() => { const q2 = $('#q')?.value.trim(); if (q2 && location.hash.startsWith('#/search')) runSearch(q2); });
@@ -852,12 +854,14 @@ function viewDownloads() {
 let listPrewarmTimer = 0;
 function scheduleListPrewarm(view) {
   clearTimeout(listPrewarmTimer);
-  const btn = view.querySelector('[data-act="play-all"]');
+  // A list page's Play button, or on search results the top song (the one people tap most).
+  const btn = view.querySelector('[data-act="play-all"]') || (location.hash.startsWith('#/search/') ? view.querySelector('[data-act="track-play"][data-key]') : null);
   if (!btn || store.getSettings().preloadNext === false || navigator.connection?.saveData || isFeatureRestricted('preload')) return;
   const here = location.hash;
   listPrewarmTimer = setTimeout(() => {
     if (location.hash !== here || !btn.isConnected) return;
-    const first = visibleTracks(listOf(btn.dataset.key)?.tracks || [], store.getSettings())[0];
+    const tracks = listOf(btn.dataset.key)?.tracks || [];
+    const first = btn.dataset.act === 'track-play' ? tracks[+btn.dataset.i || 0] : visibleTracks(tracks, store.getSettings())[0];
     if (first && !first.local && !store.isDownloaded(first.id) && player.current()?.id !== first.id) api.prewarm(first);
   }, 650);
 }
