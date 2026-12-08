@@ -66,6 +66,25 @@ Key facts learned the hard way:
 - **DJ:** `moodFor()` in dj.js turns plain-words requests into moods/decades; moods use `api.buildPlaylist(q, n,
   {titleSongs:false})`, which returns `{tracks, from}` (not an array).
 
+## Learned 2026-12-07 evening (2.2.26–2.2.34)
+- **AirPlay:** iOS sent the muted Canvas `<video>` to TVs ("This video is playing on…"): `#npCanvas` now has
+  `x-webkit-airplay="deny"` + `disableremoteplayback`. Audio elements set `x-webkit-wirelessvideoplaybackdisabled`
+  so AirPlay streams the sound from the phone (Roku spun forever when handed the relay URL). `receiverFetchesSong()`
+  in player.js keeps blob:/memory playback off only when the receiver fetches the song itself (Cast, or AirPlay
+  that ignored sound-only).
+- **Now Playing artwork:** one 512 px square blob: JPEG made on the phone (`squareArtwork`), small 250 px cover first.
+  iOS shows nothing if the chosen artwork is too big. Roku still showed a placeholder at 2.2.29; 2.2.31 is the
+  blob version — confirm with the owner whether the lock screen shows covers.
+- **Search spelling:** `nearSpellings()` in api.js ("alestorm" → Alastorm) runs after results show (`raw.spelled`);
+  uses YouTube /match once only when an exact-name artist has no such song. Small Deezer artists have empty
+  `/artist/{id}/top`, so it re-searches with the corrected name.
+- **Startup:** background-catalog.js (336 KB) loads on demand (`scene.loadCatalog()`), QR lib after start. Modules
+  already modulepreload; remaining cost is JS execution (~2.2 s at 4× CPU throttle ≈ 0.5 s on a recent iPhone).
+- **Wallpapers:** phone "All" stopped cascading through ~60 categories when Alpha Coders returns nothing.
+- **Audit tooling:** /tmp scripts aren't kept; the approach: seed library via store APIs, visit routes at 390×844
+  dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
+  Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
+
 ## Open issues (in priority order)
 1. **Songs sometimes stop playing until the app is restarted (iPhone).** Cause not confirmed.
    Fixed suspects so far: /health failure disabled the relay for 5 min (1.9.40); a dropped relay
