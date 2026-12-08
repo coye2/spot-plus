@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.32 — Lighter start
+_2026-12-07_
+
+- Spot+ loads about 390 KB less before your first screen: the wallpaper catalog now loads only on the Background page (or for an older saved background), and the QR code maker loads a few seconds after start instead of before it.
+- The Background page on phones no longer fires a request for every wallpaper category when the wallpaper source isn’t answering (about 60 in a few seconds, which also got the server throttled). It stops after a few empty answers and says the wallpapers aren’t available right now.
+
 ## 2.2.31 — Covers on AirPlay, cleaner screens
 _2026-12-07_
 

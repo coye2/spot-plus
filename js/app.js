@@ -44,7 +44,9 @@ import {parseSpotify,routeFor,isShortLink} from './spotify-open.js';
 import * as suggest from './search-suggest.js';
 import {clipSource,hasLocalClip,prefetchClips} from './canvas-cache.js';
 import {Jam,jamLink,validJamCode} from './jam.js';
-import qrcode from './vendor/qrcode.js';
+// The QR library (55 KB) loads after startup, not before the first screen; share sheets that need it come later.
+let qrcode=null;const loadQR=()=>qrcode?Promise.resolve():import('./vendor/qrcode.js').then(m=>{qrcode=m.default;}).catch(()=>{});
+setTimeout(()=>(globalThis.requestIdleCallback||setTimeout)(loadQR),4000);
 import {shouldOnboard,showOnboarding} from './onboarding.js';
 import {shouldShowLanding,showLanding} from './landing.js';
 import {addLinks,syncLinks,loadLinks,cachedLinks,clearLinks,madeForYou,fetchPublic,rememberProfileAvatar} from './spotify-links.js';
@@ -3196,7 +3198,8 @@ function themePresetGroups(s,p){
   const groups=[['Signature',t=>!t.material],['Material',t=>t.material&&!t.mode],['Light',t=>t.mode==='light']];
   return groups.map(([title,test])=>`<section><h2>${title}</h2><div class="theme-presets">${themes.presets.filter(test).map(t=>{const x=themes.palette({...s,themePreset:t.id,themeCustom:null,themeMode:t.mode||s.themeMode});const on=!s.themeCustom&&t.id===p.id;return `<button class="theme-preset${on?' selected':''}" data-act="theme-preset" data-id="${t.id}" aria-pressed="${on}"><div class="theme-swatch" style="--swatch-surface:${x.surface};--swatch-raised:${x.raised};--swatch-accent:${x.accent}"><span></span><i></i><b></b></div><strong>${t.name}</strong><small>${t.note}</small></button>`;}).join('')}</div></section>`).join('');
 }
-function viewBackgrounds(category = '') {
+async function viewBackgrounds(category = "") {
+  await scene.loadCatalog();
   return scene.page({ category, settings: store.getSettings(), uploads: scene.listUploads(), esc });
 }
 function viewThemes(){
@@ -3325,8 +3328,8 @@ function jamGuestControl(action){
   if(!jam.guestControl){toast('Only the host can control playback in this Jam.');return true;}
   jam.control(action);return true;
 }
-function landingQR(url){try{const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:5,margin:1,scalable:true});}catch{return '';}}
-function jamQR(code){try{const q=qrcode(0,'M');q.addData(jamLink(code));q.make();return q.createSvgTag({cellSize:5,margin:2,scalable:true});}catch{return '';}}
+function landingQR(url){if(!qrcode){loadQR();return '';}try{const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:5,margin:1,scalable:true});}catch{return '';}}
+function jamQR(code){if(!qrcode){loadQR();return '';}try{const q=qrcode(0,'M');q.addData(jamLink(code));q.make();return q.createSvgTag({cellSize:5,margin:2,scalable:true});}catch{return '';}}
 function syncJamChip(){
   let chip=$('#jamChip');
   if(!jam.active){chip?.remove();return;}

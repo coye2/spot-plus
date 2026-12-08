@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CATALOG, CATEGORIES} from '../js/background-catalog.js';
-import {coverCrop, deviceTier, sourceForDevice, targetPixels, wallpaperURLs, positionOf, normalizeScene, wallpaperGroups} from '../js/backgrounds.js';
+import {coverCrop, deviceTier, sourceForDevice, targetPixels, wallpaperURLs, positionOf, normalizeScene, wallpaperGroups, loadCatalog} from '../js/backgrounds.js';
+await loadCatalog(); // the catalog loads on demand in the app
 
 const phone = {width: 390, height: 844, dpr: 3};
 const desktop = {width: 1920, height: 1080, dpr: 2};

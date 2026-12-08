@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.32', date: '2026-12-07', title: 'Lighter start', items: [
+    'Spot+ loads about 390 KB less before your first screen: the wallpaper catalog now loads only on the Background page (or for an older saved background), and the QR code maker loads a few seconds after start instead of before it.',
+    'The Background page on phones no longer fires a request for every wallpaper category when the wallpaper source isn’t answering (about 60 in a few seconds, which also got the server throttled). It stops after a few empty answers and says the wallpapers aren’t available right now.',
+  ]},
   {version: '2.2.31', date: '2026-12-07', title: 'Covers on AirPlay, cleaner screens', items: [
     'Album covers for the lock screen, Control Center and AirPlay are now one 512 px square image made on your phone. iOS shows no artwork at all when the image it picks is too big, and Spot+ used to offer a 1000 px one first.',
     'Album, radio and artist mix pages fit their buttons on one row on phones, with Save as a round + button like Spotify.',

@@ -1,5 +1,14 @@
 // Backgrounds for the app and library. The player (now playing and the play bar) stays on its own paint.
-import {CATALOG, CATEGORIES} from './background-catalog.js';
+// The 340 KB wallpaper catalog loads only when needed (the Background page, or an older saved background that
+// didn't store its own details), not on every app start.
+let CATALOG = [], CATEGORIES = [], catalogIds = new Set(), catalogLoad = null;
+export function loadCatalog() {
+  catalogLoad ||= import('./background-catalog.js').then((m) => {
+    CATALOG = m.CATALOG; CATEGORIES = m.CATEGORIES; catalogIds = new Set(CATALOG.map((item) => item.id));
+    return true;
+  }).catch(() => { catalogLoad = null; return false; });
+  return catalogLoad;
+}
 
 const DB = 'spotplus-scenes';
 const STORE = 'uploads';
@@ -253,7 +262,10 @@ export function apply(settings = {}) {
   place(scene);
   if (scene.kind === 'catalog') {
     const item = findWallpaper(scene.id, scene);
-    if (!item) { clearScene(); return; }
+    if (!item) {
+      if (!CATALOG.length) { loadCatalog().then((ok) => { if (ok && job === applyToken) apply(settings); }); return; }
+      clearScene(); return;
+    }
     const picked = sourceForDevice(item, readViewport());
     show(picked.url, scene, picked.fallback);
     syncStudio(scene);
@@ -313,7 +325,6 @@ export function savedLinks() {
   return list;
 }
 const PHONE_ALL = '\u0000all-phone'; // L.key for a phone's "All": every category's phone wallpapers in turn
-const catalogIds = new Set(CATALOG.map(item => item.id));
 
 function rows(items, scene, kind, esc) {
   return items.map(item => {
@@ -526,6 +537,7 @@ export function mount(root, hooks) {
     if (device() === 'phone') {
       text = `${L.count.toLocaleString()} phone wallpaper${L.count === 1 ? '' : 's'}${trimmed ? ` for “${trimmed}”` : active ? ` in ${active.name}` : ''}`;
       if (L.busy) text += ' · loading…';
+      else if (L.failed && !L.count) text = 'Phone wallpapers aren’t available right now. Try again later, or add one from Pinterest, Google or your photos.';
     } else if (L.count) text += ` · +${L.count.toLocaleString()} from Alpha Coders, Wallhaven and Openverse`;
     else if (L.busy && L.q) text += ' · searching all of Alpha Coders…';
     if (statusEl) statusEl.textContent = text;
@@ -569,6 +581,10 @@ export function mount(root, hooks) {
         liveBody.insertAdjacentHTML('beforeend', rows(fresh, sceneNow(), 'live', htmlEscape));
         L.count += fresh.length;
       }
+      // Four empty answers in a row means the wallpaper source isn't answering right now: stop instead of asking
+      // for every category in turn (that was ~60 server requests in a few seconds, and it got the server throttled).
+      L.empty = fresh.length ? 0 : (L.empty || 0) + 1;
+      if (L.empty >= 4) { L.queue = []; L.more = false; L.failed = true; return; }
       // This search is used up: go on to the next one (the next category on a phone's "All").
       if (!L.more && L.queue.length) { L.q = L.queue.shift(); L.page = 0; L.more = true; }
     } catch {
@@ -590,7 +606,7 @@ export function mount(root, hooks) {
   const resetLive = (key) => {
     clearTimeout(L.timer);
     const queue = key === PHONE_ALL ? categories().map(item => item.name) : key ? [key] : [];
-    Object.assign(L, {key, q: queue.shift() || '', queue, page: 0, more: !!key, busy: false, token: L.token + 1, count: 0, failed: false, seen: new Set()});
+    Object.assign(L, {key, q: queue.shift() || '', queue, page: 0, more: !!key, busy: false, token: L.token + 1, count: 0, failed: false, empty: 0, seen: new Set()});
     if (liveBody) { liveBody.hidden = true; liveBody.querySelectorAll('.bg-card, .bg-group:not(:first-child)').forEach(node => node.remove()); }
   };
 
