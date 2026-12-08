@@ -7,7 +7,10 @@ function song({bpm = 124, off = 0.37, dur = 120, chorus = [60, 84]} = {}) {
   const loud = (t) => (t >= chorus[0] && t < chorus[1] ? 1 : t < 16 ? 0.25 : 0.55);
   for (let k = 0; ; k++) { const t = off + k * per; if (t > dur - 0.2) break; const down = k % 4 === 0;
     for (let i = 0; i < sr * 0.09; i++) x[Math.floor(t * sr) + i] += Math.sin(2 * Math.PI * (down ? 55 : 65) * i / sr) * Math.exp(-i / (sr * 0.03)) * loud(t) * (down ? 1 : 0.7); }
-  for (let i = 0; i < x.length; i++) x[i] += (Math.random() - 0.5) * 0.05 * loud(i / sr);
+  // Fixed noise keeps the synthetic song identical locally and in CI.
+  let seed = 1;
+  const noise = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < x.length; i++) x[i] += (noise() - 0.5) * 0.05 * loud(i / sr);
   return {x, sr, per, off};
 }
 
