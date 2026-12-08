@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.39 — Moments goes public: a feed for everyone
+_2026-12-08_
+
+- Moments now has a For you feed of Moments posted by everyone on Spot+, plus Yours for what you’ve made. Post any Moment with a caption and a nickname.
+- It runs with no Spot+ server: videos are stored on free public video hosts (on two, in case one goes down), and posts travel over the same public relays Jam uses.
+- Like Moments, play the song from any of them, or make your own with the same song. Hide a post, hide everything from someone, or report it. Remove your own posts at any time.
+- Videos are now smaller (about 30 MB a minute), so they post and share faster.
+
 ## 2.2.38 — Moments: turn any song into a video
 _2026-12-08_
 

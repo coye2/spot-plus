@@ -3505,7 +3505,7 @@ function dismissWelcome(){try{localStorage.setItem('spotplus.welcome','1');}catc
   else if(needsReinstallTip({search:LAUNCH_SEARCH,standalone,ios:isIOS(navigator.userAgent,navigator.platform,navigator.maxTouchPoints),storage:localStorage}))
     {let tries=0;const t=setInterval(()=>{if(sheet.hidden&&!document.querySelector('dialog[open]')){clearInterval(t);showLockScreenFix();}else if(++tries>40)clearInterval(t);},3000);}
 }
-initMoments({ player, api, store, findVisualLoop, toast, esc, I, go, openSheet, route });
+initMoments({ player, api, store, findVisualLoop, toast, esc, I, go, openSheet, route, ask });
 window.dispatchEvent(new Event('spotplus-ready'));
 /* ---------------- Live counters & organic growth ---------------- */
 function supportShareContext(){

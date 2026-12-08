@@ -45,3 +45,10 @@
   .mo-stage{position:relative;top:0;width:min(78vw,340px);margin:0 auto}
 }
 .mo-card-btns .icon svg{width:22px;height:22px}
+.mo-tabs{display:flex;gap:6px;margin:-4px 0 14px}.mo-tabs .chip.on{background:var(--contrast,#fff);color:var(--on-contrast,#000)}
+.mo-card-info b{font-size:15px}.mo-card-info span{display:block;margin-top:2px}
+.mo-song-tag{font-size:12px!important;opacity:.9}
+.mo-card[data-pid] .mo-card-info{top:auto;bottom:14px}
+.mo-like{flex-direction:column;height:auto!important;padding:8px 0!important;border-radius:22px!important}
+.mo-like small{font-size:11px;line-height:1;margin-top:2px}.mo-like.on{color:#ff2d55!important;background:#0006!important}
+.mo-more{height:1px}

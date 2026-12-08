@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.39', date: '2026-12-08', title: 'Moments goes public: a feed for everyone', items: [
+    'Moments now has a For you feed of Moments posted by everyone on Spot+, plus Yours for what you’ve made. Post any Moment with a caption and a nickname.',
+    'It runs with no Spot+ server: videos are stored on free public video hosts (on two, in case one goes down), and posts travel over the same public relays Jam uses.',
+    'Like Moments, play the song from any of them, or make your own with the same song. Hide a post, hide everything from someone, or report it. Remove your own posts at any time.',
+    'Videos are now smaller (about 30 MB a minute), so they post and share faster.',
+  ]},
   {version: '2.2.38', date: '2026-12-08', title: 'Moments: turn any song into a video', items: [
     'New: Moments. Pick any song, add your photos and clips (the album art is added for you), choose a mood like Hype, Heartbreak, Nostalgic or Dreamy, and Spot+ edits the video: cuts on the beat, slow zooms, color, film grain, synced lyrics, a visualizer and the song name.',
     'Layouts: full screen, collage, film strip or a lyrics card. Choose any part of the song, from 15 seconds up to the whole thing.',

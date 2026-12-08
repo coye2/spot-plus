@@ -2,17 +2,21 @@
    Everything happens on this device: the video is drawn on a canvas while the song plays
    into it, and recorded with MediaRecorder (MP4 on iPhone). Length is up to you, up to the
    whole song; recording runs in real time, so a 3-minute Moment takes 3 minutes. */
+import * as social from './moments-social.js';
 import { MOODS, MOOD_KEYS, LAYOUTS, moodSettings, BeatDetector, SceneClock, collageCells, coverRect, lyricAt, wrapText, pickRecorderType, clampRange, fmtTime } from './moments-engine.js';
 
 const W = 1080, H = 1920;
+const UPLOAD = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 20h14v-2H5v2zm7-16-7 7h4v6h6v-6h4l-7-7z"/></svg>';
+const HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 5.2 3 1.8-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>';
 const SPEAKER = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+let markReady; const ready = new Promise((r) => { markReady = r; });
 let D = null;                 // app deps: { player, api, store, findVisualLoop, toast, esc, I, go, openSheet }
 let pendingTrack = null;      // song chosen before opening the editor
 let session = null;           // the open editor
 let feedUrls = [];
 
 export function initMoments(deps) {
-  D = deps;
+  D = deps; markReady();
   addEventListener('hashchange', () => {
     if (!/^#\/moments\/new/.test(location.hash)) closeEditor();
     if (!/^#\/moments$/.test(location.hash)) { feedUrls.forEach(URL.revokeObjectURL); feedUrls = []; }
@@ -48,36 +52,68 @@ async function deleteMoment(id) { await tx('readwrite', (s) => req(s.delete(id))
 async function getMoment(id) { return tx('readonly', (s) => req(s.get(id))); }
 
 /* ---------------- Feed ---------------- */
-export async function viewMoments() {
-  const all = await listMoments();
-  setTimeout(mountFeed, 0);
+let feedTab = 'public', publicPosts = [], publicCursor = null;
+export async function viewMoments(tab) {
+  await ready;
+  if (tab === 'yours' || tab === 'public') feedTab = tab;
   const { esc, I } = D;
-  const head = `<div class="mo-head"><h1>Moments</h1><div class="mo-head-btns"><label class="btn small">Add a video<input type="file" id="moImport" accept="video/*" hidden></label><button class="btn primary small" data-mo="new">${I.plus}<span>New Moment</span></button></div></div>`;
-  if (!all.length) return `${head}<div class="empty mo-empty">${I.note}<h2>Make your first Moment</h2><p class="muted">Turn any song into a video: your photos and clips, the album art and Canvas, synced lyrics and beat-matched effects. Pick a mood and Spot+ does the editing.</p><button class="btn white" data-mo="new">Start with ${esc(D.player.current()?.title || 'a song')}</button></div>`;
-  return `${head}<div class="mo-feed" id="moFeed">${all.map((m) => `<article class="mo-card" data-id="${esc(m.id)}">
+  const later = (html) => { setTimeout(mountFeed, 0); return html; };
+  const head = `<div class="mo-head"><h1>Moments</h1><div class="mo-head-btns"><label class="btn small">Add a video<input type="file" id="moImport" accept="video/*" hidden></label><button class="btn primary small" data-mo="new">${I.plus}<span>New Moment</span></button></div></div>
+  <div class="chips mo-tabs"><button class="chip${feedTab === 'public' ? ' on' : ''}" data-tab="public">For you</button><button class="chip${feedTab === 'yours' ? ' on' : ''}" data-tab="yours">Yours</button></div>`;
+  if (feedTab === 'public') {
+    publicPosts = await social.fetchFeed().catch(() => []);
+    publicCursor = publicPosts.length ? Math.floor(publicPosts[publicPosts.length - 1].created / 1000) - 1 : null;
+    if (!publicPosts.length) return later(`${head}<div class="empty mo-empty">${I.note}<h2>Be the first to post</h2><p class="muted">Moments people post from Spot+ show up here. Make one and tap Post.</p><button class="btn white" data-mo="new">Make a Moment</button></div>`);
+    return later(`${head}<div class="mo-feed" id="moFeed" data-kind="public">${publicPosts.map(publicCard).join('')}</div><div class="mo-more" id="moMore"></div>`);
+  }
+  const all = await listMoments();
+  if (!all.length) return later(`${head}<div class="empty mo-empty">${I.note}<h2>Make your first Moment</h2><p class="muted">Turn any song into a video: your photos and clips, the album art, synced lyrics and beat-matched effects. Pick a mood and Spot+ does the editing.</p><button class="btn white" data-mo="new">Start with ${esc(D.player.current()?.title || 'a song')}</button></div>`);
+  return later(`${head}<div class="mo-feed" id="moFeed" data-kind="yours">${all.map((m) => `<article class="mo-card" data-id="${esc(m.id)}">
     <video playsinline loop muted preload="metadata" ${m.thumb ? `poster="${esc(m.thumb)}"` : ''}></video>
-    <div class="mo-card-info"><span>${esc(new Date(m.created).toLocaleDateString())}${m.length ? ' · ' + fmtTime(m.length) : ''}</span></div>
+    <div class="mo-card-info"><span>${esc(new Date(m.created).toLocaleDateString())}${m.length ? ' · ' + fmtTime(m.length) : ''}${m.posted ? ' · Posted' : ''}</span></div>
     <div class="mo-card-btns">
       <button class="icon" data-mo="sound" aria-label="Sound on">${SPEAKER}</button>
+      ${m.track && !m.posted ? `<button class="icon" data-mo="post" aria-label="Post to Moments">${UPLOAD}</button>` : ''}
       ${m.track ? `<button class="icon" data-mo="song" aria-label="Play this song in Spot+">${I.note}</button>` : ''}
       <button class="icon" data-mo="share" aria-label="Share or save">${I.share || I.download}</button>
-      <button class="icon" data-mo="remix" aria-label="Make another with this song">${I.plus}</button>
+      ${m.track ? `<button class="icon" data-mo="remix" aria-label="Make another with this song">${I.plus}</button>` : ''}
       <button class="icon" data-mo="delete" aria-label="Delete">${I.trash || I.close}</button>
-    </div></article>`).join('')}</div>`;
+    </div></article>`).join('')}</div>`);
+}
+
+function publicCard(p) {
+  const { esc, I } = D, mine = p.pubkey === social.identity().pubkey;
+  return `<article class="mo-card" data-pid="${esc(p.id)}">
+    <video playsinline loop muted preload="none" ${p.image ? `poster="${esc(p.image)}"` : ''}></video>
+    <div class="mo-card-info"><b>${esc(p.name || 'Spot+ listener')}${mine ? ' · You' : ''}</b>${p.caption ? `<span>${esc(p.caption)}</span>` : ''}${p.song ? `<span class="mo-song-tag">♪ ${esc(p.song.title)} · ${esc(p.song.artist)}</span>` : ''}</div>
+    <div class="mo-card-btns">
+      <button class="icon" data-mo="sound" aria-label="Sound on">${SPEAKER}</button>
+      <button class="icon mo-like" data-mo="like" aria-label="Like">${HEART}<small>0</small></button>
+      ${p.song ? `<button class="icon" data-mo="song" aria-label="Play this song in Spot+">${I.note}</button><button class="icon" data-mo="remix" aria-label="Make one with this song">${I.plus}</button>` : ''}
+      <button class="icon" data-mo="more" aria-label="More">${I.more || '⋯'}</button>
+    </div></article>`;
+}
+
+function videoSources(p) {
+  const hosts = social.HOSTS.map((h) => `${h}/${p.hash}${/webm/.test(p.mime) ? '.webm' : '.mp4'}`);
+  return [...new Set([p.url, ...p.fallbacks, ...(p.hash ? hosts : [])])];
 }
 
 function mountFeed() {
-  const feed = document.getElementById('moFeed'), view = feed?.closest('main') || document;
+  const feed = document.getElementById('moFeed'), view = document.querySelector('main') || document;
+  view.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { feedTab = b.dataset.tab; D.route({ keepScroll: false }); }));
   document.getElementById('moImport')?.addEventListener('change', async (e) => {
     const f = e.target.files[0]; if (!f) return;
     await saveMoment({ id: 'm' + Date.now(), created: Date.now(), title: f.name.replace(/\.[^.]+$/, ''), artist: 'Added video', blob: f, type: f.type });
-    D.toast('Added to Moments'); D.route({ keepScroll: true });
+    feedTab = 'yours'; D.toast('Added to your Moments'); D.route({ keepScroll: true });
   });
   view.querySelectorAll('[data-mo=new]').forEach((b) => b.addEventListener('click', () => openMomentEditor(D.player.current())));
   if (!feed) return;
   const io = new IntersectionObserver((entries) => {
-    for (const en of entries) { const v = en.target.querySelector('video'); if (en.isIntersecting && en.intersectionRatio > 0.6) v.play().catch(() => {}); else v.pause(); }
+    for (const en of entries) { const v = en.target.querySelector('video'); if (en.isIntersecting && en.intersectionRatio > 0.6) { if (!v.src && v.dataset.srcs) loadSrc(v); v.play().catch(() => {}); } else v.pause(); }
   }, { threshold: [0, 0.6, 1] });
+  const onSound = (v, b) => { v.muted = !v.muted; b.classList.toggle('on', !v.muted); if (!v.muted) { D.player.pause(); feed.querySelectorAll('video').forEach((o) => { if (o !== v) o.muted = true; }); feed.querySelectorAll('[data-mo=sound]').forEach((o) => { if (o !== b) o.classList.remove('on'); }); } };
+  if (feed.dataset.kind === 'public') { mountPublic(feed, io, onSound); return; }
   feed.querySelectorAll('.mo-card').forEach(async (card) => {
     const m = await getMoment(card.dataset.id); if (!m?.blob) return;
     const url = URL.createObjectURL(m.blob); feedUrls.push(url);
@@ -86,13 +122,79 @@ function mountFeed() {
       const b = e.target.closest('[data-mo]'), v = card.querySelector('video');
       if (!b) { v.paused ? v.play() : v.pause(); return; }
       const act = b.dataset.mo;
-      if (act === 'sound') { v.muted = !v.muted; b.classList.toggle('on', !v.muted); if (!v.muted) D.player.pause(); }
+      if (act === 'sound') onSound(v, b);
       if (act === 'song' && m.track) D.player.playList([m.track], 0);
       if (act === 'remix' && m.track) openMomentEditor(m.track);
       if (act === 'share') shareBlob(m.blob, m.title);
-      if (act === 'delete' && confirm('Delete this Moment?')) { await deleteMoment(m.id); card.remove(); }
+      if (act === 'post') postLocal(m, b);
+      if (act === 'delete' && confirm('Delete this Moment from this phone?')) { await deleteMoment(m.id); card.remove(); }
     });
   });
+}
+
+function loadSrc(v) {
+  const list = JSON.parse(v.dataset.srcs || '[]'); let i = Number(v.dataset.i || 0);
+  if (i >= list.length) return; v.dataset.i = String(i + 1); v.src = list[i];
+}
+
+async function mountPublic(feed, io, onSound) {
+  const byId = new Map(publicPosts.map((p) => [p.id, p]));
+  const wire = (card) => {
+    const p = byId.get(card.dataset.pid), v = card.querySelector('video'); if (!p) return;
+    v.dataset.srcs = JSON.stringify(videoSources(p));
+    v.addEventListener('error', () => loadSrc(v));
+    io.observe(card);
+    card.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-mo]');
+      if (!b) { v.paused ? v.play() : v.pause(); return; }
+      const act = b.dataset.mo;
+      if (act === 'sound') onSound(v, b);
+      if (act === 'song' && p.song) D.player.playList([p.song], 0);
+      if (act === 'remix' && p.song) openMomentEditor(p.song);
+      if (act === 'like' && !b.classList.contains('on')) { b.classList.add('on'); const n = b.querySelector('small'); n.textContent = String(+n.textContent + 1); social.like(p).catch(() => { b.classList.remove('on'); n.textContent = String(+n.textContent - 1); D.toast('Couldn’t like it. Try again.'); }); }
+      if (act === 'more') moreSheet(p, card);
+    });
+  };
+  feed.querySelectorAll('.mo-card').forEach(wire);
+  social.fetchLikes(publicPosts.map((p) => p.id)).then((likes) => {
+    for (const [id, l] of likes) { const b = feed.querySelector(`[data-pid="${CSS.escape(id)}"] .mo-like`); if (b) { b.querySelector('small').textContent = String(l.n); b.classList.toggle('on', l.mine); } }
+  }).catch(() => {});
+  // Older posts load as you reach the end.
+  const more = document.getElementById('moMore'); let busy = false;
+  if (more && publicCursor) new IntersectionObserver(async ([en]) => {
+    if (!en.isIntersecting || busy || !publicCursor) return; busy = true;
+    const older = (await social.fetchFeed({ until: publicCursor }).catch(() => [])).filter((p) => !byId.has(p.id));
+    publicCursor = older.length ? Math.floor(older[older.length - 1].created / 1000) - 1 : null;
+    older.forEach((p) => { byId.set(p.id, p); publicPosts.push(p); feed.insertAdjacentHTML('beforeend', publicCard(p)); wire(feed.lastElementChild); });
+    busy = false;
+  }, { rootMargin: '600px' }).observe(more);
+}
+
+function moreSheet(p, card) {
+  const mine = p.pubkey === social.identity().pubkey;
+  D.openSheet({ head: '<div class="sheet-title">Moment</div>', items: [
+    { icon: D.I.share || D.I.download, label: 'Share link to the video', fn: async () => { try { await navigator.share({ url: p.url, title: p.song ? `${p.song.title} — Spot+ Moment` : 'Spot+ Moment' }); } catch { navigator.clipboard?.writeText(p.url); D.toast('Link copied'); } } },
+    mine && { icon: D.I.trash || D.I.close, label: 'Remove my post', sub: 'Takes it off the feed and the video hosts', fn: async () => { try { await social.removePost(p); card.remove(); D.toast('Post removed'); } catch (e) { D.toast(e.message); } } },
+    !mine && { icon: D.I.close, label: 'Not interested', sub: 'Hide this Moment', fn: () => { social.hide(p.id); card.remove(); } },
+    !mine && { icon: D.I.close, label: `Hide everything from ${p.name || 'this listener'}`, fn: () => { social.block(p.pubkey); D.route({ keepScroll: true }); } },
+    !mine && { icon: D.I.close, label: 'Report', sub: 'Hides it and flags it to the relays', fn: async () => { social.hide(p.id); card.remove(); await social.report(p).catch(() => {}); D.toast('Reported. Thanks.'); } },
+  ].filter(Boolean) });
+}
+
+async function postLocal(m, btn) {
+  if (!social.displayName()) {
+    const name = await D.ask({ title: 'Your name on Moments', message: 'Shown on Moments you post. You can use a nickname.', placeholder: 'Nickname', ok: 'Continue' });
+    if (name === null) return; social.setDisplayName(name || 'Spot+ listener');
+  }
+  const caption = await D.ask({ title: 'Post to Moments', message: 'Anyone using Spot+ can see posted Moments. The video is stored on free public video hosts, and you can remove it later.', placeholder: 'Add a caption (optional)', ok: 'Post' });
+  if (caption === null) return;
+  const t = D.toast('Posting…', { sticky: true }); btn && (btn.disabled = true);
+  try {
+    const thumbBlob = m.thumb ? await (await fetch(m.thumb)).blob() : null;
+    const ev = await social.postMoment({ blob: m.blob, thumbBlob, caption: caption || '', track: m.track, length: m.length, onStep: (s) => t.set(s) });
+    await saveMoment({ ...m, posted: ev.id });
+    t.set('Posted to Moments'); t.close(2500); btn?.remove();
+  } catch (e) { t.set(e.message || 'Couldn’t post. Try again.'); t.close(4500); btn && (btn.disabled = false); }
 }
 
 async function shareBlob(blob, title = 'Moment') {
@@ -105,7 +207,8 @@ async function shareBlob(blob, title = 'Moment') {
 }
 
 /* ---------------- Editor ---------------- */
-export function viewMomentNew() {
+export async function viewMomentNew() {
+  await ready;
   const t = pendingTrack || D.player.current(); pendingTrack = null;
   setTimeout(() => mountEditor(t), 0);
   const { esc } = D;
@@ -336,7 +439,7 @@ async function record() {
   try { stream = s.canvas.captureStream(30); s.dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); }
   catch { D.toast('Recording isn’t allowed for this picture. Remove the Canvas clip and try again.'); return; }
   const chunks = [];
-  const rec = s.rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 });
+  const rec = s.rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 4_000_000, audioBitsPerSecond: 160_000 });
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   s.recording = true; s.cancelled = false; s.out.gain.value = 0.0001;   // record quietly; the phone stays silent
   const ui = document.getElementById('moRec'); ui.hidden = false;
@@ -365,8 +468,10 @@ async function record() {
   const blob = new Blob(chunks, { type: type.split(';')[0] });
   if (blob.size < 20000) { D.toast('The recording came out empty. Keep Spot+ on screen while it records.'); return; }
   const t = s.track, id = 'm' + Date.now();
-  await saveMoment({ id, created: Date.now(), title: t.title, artist: t.artist, length, type: blob.type, blob, thumb: thumbnail(), track: slimTrack(t) });
+  const saved = { id, created: Date.now(), title: t.title, artist: t.artist, length, type: blob.type, blob, thumb: thumbnail(), track: slimTrack(t) };
+  await saveMoment(saved);
   D.openSheet({ head: '<div class="sheet-title">Your Moment is ready</div>', items: [
+    { icon: UPLOAD, label: 'Post to Moments', sub: 'Everyone on Spot+ can watch it in For you', fn: () => postLocal(saved, null) },
     { icon: D.I.share || D.I.download, label: 'Share or save to Photos', sub: 'TikTok, Instagram, Messages and more', fn: () => shareBlob(blob, t.title) },
     { icon: D.I.note, label: 'Open Moments', sub: 'Your feed of everything you’ve made', fn: () => D.go('#/moments') },
     { icon: D.I.plus, label: 'Make another', fn: () => {} },
