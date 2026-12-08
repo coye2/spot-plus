@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.37 — Download any playlist, plus a Downloaded music folder
+_2026-12-08_
+
+- The Spotify-style download button now shows up on your Spotify library copies too, including Spotify Liked Songs and every playlist, and on Spotify album and playlist links. Before, it only appeared on Spotify-free lists.
+- Playlists you keep downloaded stay up to date: songs added to them later download by themselves.
+- Your Library has a Downloaded music folder. It lists every playlist you keep downloaded, then all your downloaded songs. Those playlists show “Downloaded” in Your Library and appear under the Downloaded filter.
+
 ## 2.2.36 — Lock-screen player opens Spot+
 _2026-12-08_
 

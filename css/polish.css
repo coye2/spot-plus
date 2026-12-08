@@ -527,3 +527,6 @@ html[data-maintenance="1"] .maint-screen{display:flex!important}
 .fix-head small{display:block;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.45;white-space:normal}
 .fix-steps{margin:4px 8px 10px;padding-left:20px;font-size:13px;line-height:1.55;color:var(--text)}
 .fix-steps li{margin:4px 0}
+/* Downloaded music folder */
+.dl-folder{margin:8px 0 20px}.dl-folder h2,.dl-all-head{font-size:18px;margin:16px 0 8px}
+.dl-folder .library-list{display:flex;flex-direction:column}

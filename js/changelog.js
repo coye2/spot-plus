@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.37', date: '2026-12-08', title: 'Download any playlist, plus a Downloaded music folder', items: [
+    'The Spotify-style download button now shows up on your Spotify library copies too, including Spotify Liked Songs and every playlist, and on Spotify album and playlist links. Before, it only appeared on Spotify-free lists.',
+    'Playlists you keep downloaded stay up to date: songs added to them later download by themselves.',
+    'Your Library has a Downloaded music folder. It lists every playlist you keep downloaded, then all your downloaded songs. Those playlists show “Downloaded” in Your Library and appear under the Downloaded filter.',
+  ]},
   {version: '2.2.36', date: '2026-12-08', title: 'Lock-screen player opens Spot+', items: [
     'On iPhone, tapping Spot+ on the lock screen or in Control Center could open a different Home Screen web app. That’s an iOS bug, and it happens when a web app has no fixed identity. Spot+ now has one.',
     'iOS only reads that identity when you add the app, so Spot+ icons added before today show a one-time guide: save a backup, delete the icon, add Spot+ again from Safari, then import the backup. You can also find it in Settings → Lock-screen player.',

@@ -853,10 +853,12 @@ function viewMy(id) {
 function viewDownloads() {
   const dls = store.getDownloads();
   const k = reg(dls, { downloads: true });
-  return header({ coverHtml: `<div class="ph-cover grad2 big">${I.download}</div>`, kicker: 'Offline', title: 'Downloads', sub: `${plural(dls.length, 'song')} saved on this device` })
+  const lists = renderLibraryItems({ filter: 'downloaded', flat: true, query: '', skip: 'downloads' });
+  return header({ coverHtml: `<div class="ph-cover grad2 big">${I.download}</div>`, kicker: 'Folder · Offline', title: 'Downloaded music', sub: `${plural(dls.length, 'song')} saved on this device` })
     + (dls.length ? actions(k) : '')
     + (dls.length ? `<p class="muted pad dl-storage" id="dlStorage" aria-live="polite"></p>` : '')
-    + (dls.length ? trackRows(dls, k) : '<p class="muted pad">Download songs, albums or playlists to play them with no connection.</p>');
+    + (lists ? `<section class="dl-folder"><h2>Downloaded playlists</h2><div class="library-list">${lists}</div></section>` : '')
+    + (dls.length ? `${lists ? '<h2 class="dl-all-head">All downloaded songs</h2>' : ''}${trackRows(dls, k)}` : '<p class="muted pad">Tap the download button on Liked Songs or any playlist, like on Spotify, to keep it on this device. New songs you add download by themselves.</p>');
 }
 // How much room downloads take, and whether the phone has promised to keep them (Safari can clear site data
 // of web apps that aren't installed after a week unused).
@@ -949,7 +951,7 @@ async function viewSettings() {
 
   <section class="set-group"><h2>Your music</h2>
     ${row(spotifyAccount || cachedLinks() ? 'Spotify account' : 'Connect Spotify', {href: '#/spotify-account', detail: spotifyAccount || cachedLinks() ? 'Your playlists, likes and stats' : 'Bring your playlists and likes'})}
-    ${row('Downloads', {href: '#/downloads', detail: `${plural(dlCount, 'song')}${storage}`})}
+    ${row('Downloaded music', {href: '#/downloads', detail: `${plural(dlCount, 'song')}${storage}`})}
     ${row('Add local audio files', {act: 'import-local'})}
     ${isIOS(navigator.userAgent,navigator.platform,navigator.maxTouchPoints)?`<div class="set-pair"><span>Lock-screen player<small>If tapping it opens a different web app.</small></span><div class="set-pair-btns"><button class="btn small" data-act="lockscreen-fix">Fix</button></div></div>`:''}<div class="set-pair"><span>Backup<small>Library, playlists, themes and settings.</small></span><div class="set-pair-btns"><button class="btn small" data-act="export">Export</button><label class="btn small">Import<input type="file" id="importFile" accept="application/json,.json" hidden></label></div></div>
   </section>
@@ -1131,8 +1133,13 @@ async function startRadio(t) {
 let dlJob = null;
 const KEEP_KEY='spotplus.keepDownloaded';
 const keptLists=()=>{try{return JSON.parse(localStorage.getItem(KEEP_KEY)||'[]');}catch{return [];}};
-const setKept=(id,on)=>{const set=new Set(keptLists());on?set.add(id):set.delete(id);try{localStorage.setItem(KEEP_KEY,JSON.stringify([...set]));}catch{}};
-const keptTracks=id=>id==='liked'?store.getLikes():id.startsWith('pl:')?(store.getPlaylist(id.slice(3))?.tracks||[]):[];
+const setKept=(id,on)=>{const set=new Set(keptLists());on?set.add(id):set.delete(id);try{localStorage.setItem(KEEP_KEY,JSON.stringify([...set]));}catch{}try{renderSidebar();}catch{}};
+const keptTracks=id=>{
+  if(id==='liked')return store.getLikes();
+  if(id.startsWith('pl:'))return store.getPlaylist(id.slice(3))?.tracks||[];
+  if(id.startsWith('sp:')){const a=store.getSpotifyAccount();if(!a)return [];const sid=id.slice(3);if(sid==='likes')return a.likes||[];const p=a.playlists.find(x=>x.id===sid);return p?[...p.tracks,...store.getSpotifyAdds(sid).filter(t=>!p.tracks.some(x=>x.id===t.id))]:[];}
+  return [];
+};
 function dlState(tracks,keep){
   const list=tracks.filter(t=>!t.local);
   if(dlJob&&(dlJob.keep?dlJob.keep===keep:false))return {state:'busy',pct:dlJob.total?Math.round(dlJob.done/dlJob.total*100):0};
@@ -2512,10 +2519,10 @@ const libraryFilterNames=[['all','All'],['playlists','Playlists'],['artists','Ar
 function safeImage(url) { if(/^data:image\/(jpeg|png|webp);base64,/.test(String(url||'')))return url; try { const u=new URL(url,location.href);return ['https:','http:','blob:'].includes(u.protocol)?u.href:'icons/icon-192.png'; } catch { return 'icons/icon-192.png'; } }
 function emptyState(title,description,label,href){return `<div class="empty">${I.note}<h2>${esc(title)}</h2><p class="muted">${esc(description)}</p>${label?`<a class="btn white" href="${href}">${esc(label)}</a>`:''}</div>`;}
 function libraryFilters(){return libraryFilterNames.map(([key,label])=>`<button class="chip${store.getSettings().libraryFilter===key?' on':''}" data-act="library-filter" data-filter="${key}" aria-pressed="${store.getSettings().libraryFilter===key}">${label}</button>`).join('');}
-function libraryData(){return {likes:store.getLikes(),downloads:store.getDownloads(),playlists:store.getPlaylists(),albums:store.getAlbums(),artists:store.getArtists(),localFiles:store.getLocalFiles(),spotifyLinks:store.getSpotifyLinks(),spotifyAccount:store.getSpotifyAccount(),folders:store.getFolders()};}
-function renderLibraryItems({folderId=null,query=libraryQuery}={}){
+function libraryData(){return {kept:keptLists(),likes:store.getLikes(),downloads:store.getDownloads(),playlists:store.getPlaylists(),albums:store.getAlbums(),artists:store.getArtists(),localFiles:store.getLocalFiles(),spotifyLinks:store.getSpotifyLinks(),spotifyAccount:store.getSpotifyAccount(),folders:store.getFolders()};}
+function renderLibraryItems({folderId=null,query=libraryQuery,filter=null,flat=false,skip=''}={}){
   const s=store.getSettings(),pins=store.getPins();
-  const items=libraryItems(libraryData(),{filter:folderId?'all':s.libraryFilter,sort:s.librarySort,query,pins,folderId}).map(x=>{const m=/^#\/my\/(\w+)$/.exec(x.route||'')||/^#\/spotify-account\/playlist\/(\w+)$/.exec(x.route||'');const own=m&&store.getPlaylistCover(x.route.startsWith('#/my/')?m[1]:'sp:'+m[1]);return own?{...x,cover:own}:x;});
+  const items=libraryItems(libraryData(),{filter:filter||(folderId?'all':s.libraryFilter),sort:s.librarySort,query,pins,folderId,flat}).filter(x=>x.id!==skip).map(x=>{const m=/^#\/my\/(\w+)$/.exec(x.route||'')||/^#\/spotify-account\/playlist\/(\w+)$/.exec(x.route||'');const own=m&&store.getPlaylistCover(x.route.startsWith('#/my/')?m[1]:'sp:'+m[1]);return own?{...x,cover:own}:x;});
   return items.map(x=>`<div class="library-item${location.hash===x.route?' active':''}" data-library-id="${esc(x.id)}"><a href="${x.route}" title="${esc(x.title)}"><div class="library-art${x.type==='artists'?' artist':''}">${x.cover?img(x.cover):`<div class="ph-cover ${x.className||''}">${I[x.icon]||I.note}</div>`}</div><div class="library-copy"><b>${esc(x.title)}</b><small>${pins.includes(x.id)?I.pin:''}${esc(x.subtitle)}${query&&x.folderName?' · '+esc(x.folderName):''}</small></div></a><button class="icon pin-button${pins.includes(x.id)?' on':''}" data-act="pin" data-id="${esc(x.id)}" aria-label="${pins.includes(x.id)?'Unpin':'Pin'} ${esc(x.title)}" aria-pressed="${pins.includes(x.id)}">${I.pin}</button>${x.folderable||x.isFolder?`<button class="icon library-menu" data-act="library-menu" data-id="${esc(x.id)}" aria-label="Options for ${esc(x.title)}">${I.more}</button>`:''}</div>`).join('') || `<p class="muted pad">${folderId&&!query?'No playlists yet. Add one above, or create a new playlist.':'No matching items in your library.'}</p>`;
 }
 function renderSidebar(){
@@ -3151,7 +3158,7 @@ async function viewSpTrack(id){
 async function viewSpAlbum(id){
   let d;try{d=await fetchPublic({album:id});}catch{return (await viewSpotifyCollection('album',id))+'<p class="settings-note">Showing Spotify’s player because the album couldn’t load in Spot+ right now.</p>';}
   const tracks=visibleTracks(d.tracks.map(t=>spTrack({...t,album:d.name},d.cover)),store.getSettings()),k=reg(tracks,{name:d.name});
-  return header({cover:d.cover,kicker:'Album · from a Spotify link',title:d.name,sub:`<b>${esc(d.owner)}</b> · ${plural(tracks.length,'song')}`})+actions(k,`<button class="btn act-round" data-act="save-list" data-key="${k}" aria-label="Save as playlist">${I.plus}<span>Save as playlist</span></button>`)+trackRows(tracks,k,{numbered:true});
+  return header({cover:d.cover,kicker:'Album · from a Spotify link',title:d.name,sub:`<b>${esc(d.owner)}</b> · ${plural(tracks.length,'song')}`})+actions(k,`${dlButton(k)}<button class="btn act-round" data-act="save-list" data-key="${k}" aria-label="Save as playlist">${I.plus}<span>Save as playlist</span></button>`)+trackRows(tracks,k,{numbered:true});
 }
 /** Opens a Spotify link found in text. Returns true when it handled it. */
 function openSpotifyText(text){
@@ -3175,7 +3182,7 @@ async function viewLinked(id){
   const list=visibleTracks(tracks,store.getSettings()),k=reg(list,{name:p.name,cover:p.cover||list[0]?.coverXl||'',subtitle:`${p.owner?p.owner+' · ':''}${plural(list.length,'song')}`});
   // Who made it, like Spotify: their photo and name (linking to their profile), then followers and length.
   const by=p.owner?`${p.ownerAvatar?`<img class="owner-pic" src="${esc(safeImage(p.ownerAvatar))}" alt="">`:''}${p.ownerId?`<a href="https://open.spotify.com/user/${encodeURIComponent(p.ownerId)}" target="_blank" rel="noopener"><b>${esc(p.owner)}</b></a>`:`<b>${esc(p.owner)}</b>`}${contributors(list)}${p.followers?` · ${p.followers.toLocaleString()} saves`:''} · `:'';
-  return header({cover:p.cover||list[0]?.coverXl,kicker:p.owner&&p.owner!=='Spotify'?'Playlist':'From Spotify',title:p.name,sub:`${by}${list.length} songs`})+actions(k,`<button class="btn icon-only" data-act="playlist-menu" data-kind="spotify" data-id="${esc(id)}" data-key="${k}" aria-label="More options for ${esc(p.name)}">${I.more}</button>`)+trackRows(list,k,{numbered:p.role==='onRepeat'||p.role==='topSongs'});
+  return header({cover:p.cover||list[0]?.coverXl,kicker:p.owner&&p.owner!=='Spotify'?'Playlist':'From Spotify',title:p.name,sub:`${by}${list.length} songs`})+actions(k,`${dlButton(k,'spl:'+id)}<button class="btn icon-only" data-act="playlist-menu" data-kind="spotify" data-id="${esc(id)}" data-key="${k}" aria-label="More options for ${esc(p.name)}">${I.more}</button>`)+trackRows(list,k,{numbered:p.role==='onRepeat'||p.role==='topSongs'});
 }
 function viewSpotifyAccount(){
  const account=store.getSpotifyAccount();
@@ -3198,7 +3205,7 @@ function viewSpotifyAccountList(id){
   const added=id==='likes'?[]:store.getSpotifyAdds(id).filter(t=>!p.tracks.some(x=>x.id===t.id));
   const tracks=visibleTracks([...p.tracks,...added],store.getSettings()),key=reg(tracks,{name:p.title,spotifyPlaylistId:id==='likes'?'':id});
   const own=id==='likes'?'':store.getPlaylistCover('sp:'+id),cover=own||p.cover;
-  return header({cover,coverHtml:cover?'':mosaic(tracks),kicker:'Spotify library copy',title:p.title,sub:`${esc(p.owner||account.account.name)}${contributors(tracks)} · ${plural(tracks.length,'song')} · Updated ${esc(new Date(account.capturedAt).toLocaleDateString())}`})+(tracks.length?actions(key,`<button class="btn" data-act="save-list" data-key="${key}">${I.plus}Make editable copy</button>${id==='likes'?'':`<button class="btn icon-only" data-act="cover-pl" data-id="sp:${esc(id)}" aria-label="${own?'Change or remove cover photo':'Add a cover photo'}">${I.image}</button><button class="btn icon-only" data-act="playlist-menu" data-kind="spotify-account" data-id="${esc(id)}" data-key="${key}" aria-label="More options for ${esc(p.title)}">${I.more}</button>`}<a class="btn" href="#/spotify-account">Refresh & account</a>`):'<div class="account-actions"><a class="btn" href="#/spotify-account">Refresh & account</a></div>')+(p.status==='unavailable'?'<p class="account-status">Spotify could not return this playlist on the last refresh. Any previous tracks have been kept.</p>':p.status==='partial'?'<p class="account-status">Song entries with incomplete details: '+p.unreadable+'. An existing copy of this collection is kept; otherwise, only readable songs are shown. Refresh from Spotify to try again.</p>':'')+(added.length?`<p class="settings-note">${plural(added.length,'song')} added in Spot+ ${added.length>1?'are':'is'} at the end. Spotify itself isn’t changed.</p>`:'')+trackRows(tracks,key);
+  return header({cover,coverHtml:cover?'':mosaic(tracks),kicker:'Spotify library copy',title:p.title,sub:`${esc(p.owner||account.account.name)}${contributors(tracks)} · ${plural(tracks.length,'song')} · Updated ${esc(new Date(account.capturedAt).toLocaleDateString())}`})+(tracks.length?actions(key,`${dlButton(key,'sp:'+id)}<button class="btn" data-act="save-list" data-key="${key}">${I.plus}Make editable copy</button>${id==='likes'?'':`<button class="btn icon-only" data-act="cover-pl" data-id="sp:${esc(id)}" aria-label="${own?'Change or remove cover photo':'Add a cover photo'}">${I.image}</button><button class="btn icon-only" data-act="playlist-menu" data-kind="spotify-account" data-id="${esc(id)}" data-key="${key}" aria-label="More options for ${esc(p.title)}">${I.more}</button>`}<a class="btn" href="#/spotify-account">Refresh & account</a>`):'<div class="account-actions"><a class="btn" href="#/spotify-account">Refresh & account</a></div>')+(p.status==='unavailable'?'<p class="account-status">Spotify could not return this playlist on the last refresh. Any previous tracks have been kept.</p>':p.status==='partial'?'<p class="account-status">Song entries with incomplete details: '+p.unreadable+'. An existing copy of this collection is kept; otherwise, only readable songs are shown. Refresh from Spotify to try again.</p>':'')+(added.length?`<p class="settings-note">${plural(added.length,'song')} added in Spot+ ${added.length>1?'are':'is'} at the end. Spotify itself isn’t changed.</p>`:'')+trackRows(tracks,key);
 }
 // Blends and shared playlists: everyone who added songs, like Spotify's "You and Alex".
 function contributors(tracks){const names=[...new Set(tracks.map(t=>t.addedBy?.name).filter(Boolean))];return names.length>1?' · with '+esc(names.slice(0,4).join(', '))+(names.length>4?` and ${names.length-4} more`:''):'';}
