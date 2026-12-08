@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.26', date: '2026-12-07', title: 'AirPlay to TVs works again', items: [
+    'AirPlay to a TV or speaker could spin forever on a black screen. With AirPlay the TV downloads the song itself, but since 2.2.20 the next song played from your phone’s memory, which the TV can’t reach. While AirPlay or Cast is on, songs now always play from their web address, and a song already playing from memory switches over at the same spot when you turn AirPlay on.',
+    'Downloaded songs also stream from the web during AirPlay when you’re online, for the same reason.',
+  ]},
   {version: '2.2.25', date: '2026-12-07', title: 'Simpler Settings', items: [
     'Settings is reorganized like Spotify’s: short lists under Playback, Appearance, Your music, Devices, Notifications, DJ and About, each option with one line of explanation. It’s now 3 screens long instead of 5.',
     'Your name and photo sit at the top; tap the name to change it.',

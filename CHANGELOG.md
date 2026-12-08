@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.26 — AirPlay to TVs works again
+_2026-12-07_
+
+- AirPlay to a TV or speaker could spin forever on a black screen. With AirPlay the TV downloads the song itself, but since 2.2.20 the next song played from your phone’s memory, which the TV can’t reach. While AirPlay or Cast is on, songs now always play from their web address, and a song already playing from memory switches over at the same spot when you turn AirPlay on.
+- Downloaded songs also stream from the web during AirPlay when you’re online, for the same reason.
+
 ## 2.2.25 — Simpler Settings
 _2026-12-07_
 
