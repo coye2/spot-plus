@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.34 — Search forgives small spelling slips
+_2026-12-07_
+
+- Searching for a small artist with a one- or two-letter slip now finds them: “Alestorm I Miss You” shows “Did you mean Alastorm?” with Alastorm’s “I Miss You” on top, instead of only the famous band and blink-182. It works with the artist first or last.
+- Your results still appear right away; the corrected song slides in on top a moment later.
+
 ## 2.2.33 — Faster taps from search
 _2026-12-07_
 

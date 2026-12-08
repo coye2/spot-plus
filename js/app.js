@@ -566,6 +566,15 @@ function renderSearchResults(box, raw, q) {
   for (const k of ['deepsongs', 'deepartists', 'deepalbums']) delete box.dataset[k];
   const d = rankSearch({...raw, tracks: visibleTracks(raw.tracks, store.getSettings())}, q, knownForSearch());
   const none = !d.tracks.length && !d.artists.length && !d.albums.length && !d.playlists.length;
+  // A one-letter slip in a small artist's name ("alestorm" for Alastorm): their song arrives a moment later, on top.
+  const renderToken = box.dataset.renderToken = String(Math.random());
+  raw.spelled?.then((found) => {
+    const list = visibleTracks(found || [], store.getSettings());
+    if (!list.length || !box.isConnected || box.dataset.renderToken !== renderToken) return;
+    const sk = reg(list), html = `<section class="search-spelled"><h2>Did you mean ${esc(list[0].artist)}?</h2>${trackRows(list, sk)}</section>`;
+    if (box.querySelector('.empty')) box.innerHTML = html; else box.insertAdjacentHTML('afterbegin', html);
+    scheduleListPrewarm(view);
+  });
   if (none) { box.innerHTML = `<div class="empty"><p class="muted">Nothing found for “${esc(q)}”.</p></div>`; return; }
   const k = reg(d.tracks);
   // With a Top result, "All" shows four songs beside it; the full list is under the Songs filter.

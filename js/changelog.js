@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.34', date: '2026-12-07', title: 'Search forgives small spelling slips', items: [
+    'Searching for a small artist with a one- or two-letter slip now finds them: “Alestorm I Miss You” shows “Did you mean Alastorm?” with Alastorm’s “I Miss You” on top, instead of only the famous band and blink-182. It works with the artist first or last.',
+    'Your results still appear right away; the corrected song slides in on top a moment later.',
+  ]},
   {version: '2.2.33', date: '2026-12-07', title: 'Faster taps from search', items: [
     'Search results now get the top song ready while you read them, so tapping it starts the music in about 0.6–1 second instead of about 2.',
   ]},

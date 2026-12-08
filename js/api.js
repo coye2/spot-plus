@@ -182,12 +182,80 @@ export async function search(q) {
   ]);
   if (t.status === 'rejected' && ar.status === 'rejected') throw t.reason;
   const found = data(settled(ar)).map(normArtist), ids = new Set(found.map((x) => String(x.id)));
+  const tracks = data(settled(t)).map((x) => normTrack(x));
   return {
-    tracks: data(settled(t)).map((x) => normTrack(x)),
+    // Arrives a moment later; the results show first (see renderSearchResults).
+    spelled: nearSpellings(q, tracks).catch(() => []),
+    tracks,
     artists: [...localArtistMatches(q).filter((x) => !ids.has(String(x.id))), ...found],
     albums: data(settled(al)).map(normAlbum),
     playlists: data(settled(pl)).map(normPlaylist),
   };
+}
+
+// "alestorm i miss you" for Alastorm's "I Miss You": Deezer's search doesn't forgive a one-letter slip in a small
+// artist's name, and its exact artist+title search misses small artists too. When nothing in the results matches
+// both, look for artists spelled within two letters of the typed name and find the song in their top tracks.
+const fold = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+export function editDistance(a, b) {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+/** Ways to read a search as artist + song: "artist song…" or "song… artist" (one or two words for the artist). */
+export function artistTitleSplits(q) {
+  const words = fold(q).split(' ').filter(Boolean);
+  if (words.length < 2) return [];
+  const out = [];
+  for (const k of [1, 2]) {
+    if (words.length - k < 1) continue;
+    out.push({artist: words.slice(0, k).join(' '), title: words.slice(k).join(' ')});
+    out.push({artist: words.slice(-k).join(' '), title: words.slice(0, -k).join(' ')});
+  }
+  return out.filter((x) => x.artist.length >= 4 && x.title.length >= 2);
+}
+export async function nearSpellings(q, tracks) {
+  const splits = artistTitleSplits(q);
+  if (!splits.length) return [];
+  // Already there: a result whose title and artist both match one reading of the search.
+  if (tracks.slice(0, 8).some((t) => splits.some((x) => fold(t.title).includes(x.title) && editDistance(fold(t.artist), x.artist) === 0))) return [];
+  const names = [...new Set(splits.slice(0, 2).map((x) => x.artist))];
+  const lists = await Promise.all(names.map((name) => jsonp('/search/artist', {q: name, limit: 6}).then(data, () => [])));
+  const near = [];
+  lists.forEach((list, i) => list.forEach((a) => { const d = editDistance(fold(a.name), names[i]); if (d <= 2 && !near.some((x) => x.id === a.id)) near.push({id: a.id, name: a.name, d, typed: names[i]}); }));
+  near.sort((x, y) => x.d - y.d);
+  const hits = [];
+  for (const a of near.slice(0, 3)) {
+    const want = splits.filter((x) => x.artist === a.typed).map((x) => x.title);
+    const top = await jsonp(`/artist/${a.id}/top`, {limit: 50}).then(data, () => []);
+    for (const t of top) if (want.some((w) => fold(t.title) === w || fold(t.title).startsWith(w + ' '))) hits.push(normTrack(t));
+  }
+  // Only when you typed an existing artist's name exactly and it has no such song (Alestorm vs Alastorm).
+  if (hits.length || !near.some((x) => x.d === 0)) return hits.slice(0, 5);
+  // The artist you typed exists but has no such song (Alestorm vs the small Alastorm): YouTube's search forgives
+  // spelling, so ask it once and take the artist name from an upload titled with the song.
+  const res = await fetch(`${MATCH_ENDPOINT}?q=${encodeURIComponent(q)}`, {credentials: 'omit'}).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const names2 = new Set();
+  for (const item of res?.items || []) {
+    const raw = String(item.title || '');
+    const name = fold(raw.split(/\s[-–—]\s/)[0]);
+    const title = fold(raw.split(/\s[-–—]\s/).slice(1).join(' ').replace(/\(.*?\)|\[.*?\]/g, ''));
+    for (const sp of splits) if (title.startsWith(sp.title) && name && name !== sp.artist && editDistance(name, sp.artist) <= 2) names2.add(name);
+  }
+  // Search again with the right spelling (small artists have no "top tracks" list on Deezer) and keep that artist.
+  for (const name of [...names2].slice(0, 2)) {
+    const sp = splits.find((x) => editDistance(name, x.artist) <= 2) || splits[0];
+    const found = await jsonp('/search/track', {q: `${name} ${sp.title}`, limit: 15}).then(data, () => []);
+    for (const t of found) if (fold(t.artist?.name) === name && fold(t.title).startsWith(sp.title)) hits.push(normTrack(t));
+    if (hits.length) break;
+  }
+  return hits.slice(0, 5);
 }
 
 async function allAlbums(id) {
