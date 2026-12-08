@@ -81,6 +81,11 @@ function configureAudioElement(media) {
   media.setAttribute?.('playsinline', '');
   media.setAttribute?.('webkit-playsinline', '');
   media.setAttribute?.('x-webkit-airplay', 'allow');
+  // AirPlay: decode here and stream the sound (like Music/Spotify) instead of handing the TV the song's address.
+  // Some TVs (a Hisense Roku spun forever) can't play the relay's streaming MP4 audio themselves, and a song in this
+  // phone's memory (blob:) has no address a TV can open at all.
+  media.setAttribute?.('x-webkit-wirelessvideoplaybackdisabled', '');
+  try { media.webkitWirelessVideoPlaybackDisabled = true; } catch { /* not Safari */ }
   try { media.disableRemotePlayback = false; } catch { /* read-only in some environments */ }
   return media;
 }
@@ -1906,6 +1911,7 @@ function bindAudio(media) {
   media.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', () => {
     if (media !== audio) return;
     const wireless = !!media.webkitCurrentPlaybackTargetIsWireless;
+    logPlayback(`AirPlay ${wireless ? 'on' : 'off'} (${String(media.src).slice(0, 5) === 'blob:' ? 'memory' : state.source?.kind || '?'}, sound-only ${media.webkitWirelessVideoPlaybackDisabled === true ? 'yes' : 'no'}, ${media.paused ? 'paused' : 'playing'})`);
     airPlayActive = wireless;
     if (wireless) handOffForAirPlay();
     emit('state');
@@ -2007,6 +2013,7 @@ function bindAudio(media) {
     pauseClearTimer.unref?.();
   });
   listen('waiting', () => {
+    if (isWirelessOutputActive()) logPlayback(`waiting for audio during AirPlay (${state.source?.kind || '?'}, ready ${audio.readyState})`);
     // Buffering is normal, even on a fast link. Only a hard error or a full stall budget changes source.
     if (!isRealSrc()) return;
     bufferEngine.recordStall();

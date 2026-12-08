@@ -198,6 +198,8 @@ export class ConnectivityManager {
     if (!media) return { ok: false, transport: 'none', reason: 'no-media' };
     try { media.disableRemotePlayback = false; } catch { /* ignore */ }
     media.setAttribute?.('x-webkit-airplay', 'allow');
+    media.setAttribute?.('x-webkit-wirelessvideoplaybackdisabled', '');
+    try { media.webkitWirelessVideoPlaybackDisabled = true; } catch { /* not Safari */ }
 
     if (typeof media.webkitShowPlaybackTargetPicker === 'function') {
       try {

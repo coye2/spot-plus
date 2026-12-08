@@ -4,6 +4,8 @@ function configureMedia(media) {
   media.playsInline = true;
   media.setAttribute?.('playsinline', '');
   media.setAttribute?.('x-webkit-airplay', 'allow');
+  media.setAttribute?.('x-webkit-wirelessvideoplaybackdisabled', '');
+  try { media.webkitWirelessVideoPlaybackDisabled = true; } catch { /* not Safari */ }
   try { media.disableRemotePlayback = false; } catch { /* unsupported */ }
 }
 

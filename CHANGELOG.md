@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.28 — AirPlay streams the sound from your phone
+_2026-12-07_
+
+- AirPlay now works like Apple Music and Spotify: your iPhone plays the song and streams just the sound to the TV or speaker. Before, iPhone handed the TV the song’s address to play itself, which some TVs (like Roku TVs) couldn’t handle, so they spun forever.
+- The playback report now records when AirPlay turns on or off and any waiting during AirPlay.
+
 ## 2.2.27 — AirPlay sends the music, not the background video
 _2026-12-07_
 

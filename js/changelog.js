@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.28', date: '2026-12-07', title: 'AirPlay streams the sound from your phone', items: [
+    'AirPlay now works like Apple Music and Spotify: your iPhone plays the song and streams just the sound to the TV or speaker. Before, iPhone handed the TV the song’s address to play itself, which some TVs (like Roku TVs) couldn’t handle, so they spun forever.',
+    'The playback report now records when AirPlay turns on or off and any waiting during AirPlay.',
+  ]},
   {version: '2.2.27', date: '2026-12-07', title: 'AirPlay sends the music, not the background video', items: [
     'With a song’s looping background video (Loops) showing, iPhone sent that silent video to the TV instead of the music, so the TV sat on “Connected to iPhone” with a spinner and no sound. The background video can no longer be sent over AirPlay, so the music is what goes to your TV or speaker.',
   ]},
