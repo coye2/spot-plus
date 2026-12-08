@@ -14,7 +14,11 @@ iPhone home-screen app.
 - Don't break existing features. Don't claim something works until tested.
 - Every fix: add an entry at the top of `js/changelog.js`, bump `package.json` version and the
   `SHELL_CACHE` name in `sw.js` (`spotplus-shell-vNN`), then `npm run changelog`.
-- The owner deploys the worker himself (via his assistant Takumi, PowerShell):
+- The owner deploys the worker from his phone with CF Term (cfterm.pwr97pnmkn.workers.dev): push worker code to
+  main, then give him `gh-deploy coye2/spot-plus canvas-bridge` (relays: `gh-deploy coye2/spot-plus canvas-bridge/relay-eu.jsonc`,
+  same for relay-asia/de/west). gh-deploy follows relative imports (incl. ../js/*.js), no npm packages, no assets or
+  wrangler.toml. First used 2026-12-08: install count (Durable Object) survived the deploy.
+- Older way, from his PC (via his assistant Takumi, PowerShell):
   `cd $HOME\spot-plus; git pull; cd canvas-bridge; ..\node_modules\.bin\wrangler.cmd deploy`
   App changes go live on push (GitHub Pages).
 - Maintenance mode is ON (`js/boot.js` `MAINTENANCE=true`, `js/maintenance.js` `MAINTENANCE_MODE`).
