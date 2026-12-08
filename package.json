@@ -1,6 +1,6 @@
 {
   "name": "spot-plus",
-  "version": "2.2.34",
+  "version": "2.2.35",
   "private": true,
   "type": "module",
   "scripts": {

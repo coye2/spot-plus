@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.35', date: '2026-12-07', title: 'Lyrics show up for more songs', items: [
+    'Lyrics now find songs whose names carry extras like “- 2004 Remaster”, “(feat. …)”, “Radio Edit”, “(Official Video)” or an “Artist - Song” YouTube title, and songs with several artists listed. In a test of messy song names, lyrics were found for 17 of 18 instead of 13.',
+    'Spot+ now checks that found lyrics belong to the same song, by name, artist and length, so you see “no lyrics” rather than another song’s words.',
+    'If lyrics fail to load because you were offline, Spot+ tries again the next time you open them instead of waiting for a restart.',
+  ]},
   {version: '2.2.34', date: '2026-12-07', title: 'Search forgives small spelling slips', items: [
     'Searching for a small artist with a one- or two-letter slip now finds them: “Alestorm I Miss You” shows “Did you mean Alastorm?” with Alastorm’s “I Miss You” on top, instead of only the famous band and blink-182. It works with the artist first or last.',
     'Your results still appear right away; the corrected song slides in on top a moment later.',

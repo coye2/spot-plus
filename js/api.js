@@ -3,6 +3,7 @@
 //   Audio    : public Piped / Invidious instances (the same idea Spotube uses: match the song on YouTube)
 //   Lyrics   : LRCLib (time-synced)
 // Requests go from the listener's browser to public providers; availability and CORS vary.
+import { findLyrics } from './lyrics-lookup.js';
 import { getSettings, getVideoCache, setVideoCache } from './store.js';
 import {loopQuality, networkTimeoutMs, prefersAac} from './playback-policy.js';
 import {rankAudioMatches,chooseAudioFormat,raceAudioSources,buildMatchQueries,isLiveOrEdit,normalizeStylized} from './audio-selection.js';
@@ -1964,25 +1965,14 @@ function parseLRC(text) {
 const lyricCache = new Map();
 export async function lyrics(t) {
   if (lyricCache.has(t.id)) return lyricCache.get(t.id);
-  const shape = (r) => (r && (r.syncedLyrics || r.plainLyrics)
-    ? { synced: r.syncedLyrics ? parseLRC(r.syncedLyrics) : null, plain: r.plainLyrics || null, instrumental: !!r.instrumental }
-    : r && r.instrumental ? { synced: null, plain: null, instrumental: true } : null);
-  let res = null;
-  try {
-    const p = new URLSearchParams({ artist_name: t.artist, track_name: t.searchTitle || t.title, album_name: t.album || '', duration: Math.round(t.duration || 0) });
-    res = shape(await fetchJSON(`${LRCLIB}/get?${p}`));
-  } catch {}
-  if (!res) {
-    try {
-      const p = new URLSearchParams({ track_name: t.searchTitle || t.title, artist_name: t.artist });
-      const arr = await fetchJSON(`${LRCLIB}/search?${p}`);
-      const pick = (Array.isArray(arr) ? arr : [])
-        .filter((x) => x.syncedLyrics || x.plainLyrics)
-        .sort((a, b) => (!!b.syncedLyrics - !!a.syncedLyrics) || Math.abs(a.duration - t.duration) - Math.abs(b.duration - t.duration))[0];
-      res = shape(pick);
-    } catch {}
-  }
-  lyricCache.set(t.id, res);
+  const getJSON = async (url) => {
+    try { return await fetchJSON(url, 8000); }
+    catch (e) { if (e.status === 404) return null; throw e; }
+  };
+  const { result: r, reachable } = await findLyrics(t, getJSON, LRCLIB);
+  const res = r ? { synced: r.syncedLyrics ? parseLRC(r.syncedLyrics) : null, plain: r.plainLyrics || null, instrumental: !!r.instrumental } : null;
+  // A network failure shouldn't stick for the whole session; a real miss can.
+  if (res || reachable) lyricCache.set(t.id, res);
   return res;
 }
 

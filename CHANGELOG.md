@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.35 — Lyrics show up for more songs
+_2026-12-07_
+
+- Lyrics now find songs whose names carry extras like “- 2004 Remaster”, “(feat. …)”, “Radio Edit”, “(Official Video)” or an “Artist - Song” YouTube title, and songs with several artists listed. In a test of messy song names, lyrics were found for 17 of 18 instead of 13.
+- Spot+ now checks that found lyrics belong to the same song, by name, artist and length, so you see “no lyrics” rather than another song’s words.
+- If lyrics fail to load because you were offline, Spot+ tries again the next time you open them instead of waiting for a restart.
+
 ## 2.2.34 — Search forgives small spelling slips
 _2026-12-07_
 
