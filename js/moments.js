@@ -3,7 +3,8 @@
    into it, and recorded with MediaRecorder (MP4 on iPhone). Length is up to you, up to the
    whole song; recording runs in real time, so a 3-minute Moment takes 3 minutes. */
 import * as social from './moments-social.js';
-import { MOODS, MOOD_KEYS, LAYOUTS, moodSettings, BeatDetector, SceneClock, collageCells, coverRect, lyricAt, wrapText, pickRecorderType, clampRange, fmtTime } from './moments-engine.js';
+import { analyzeSong, bestSegment, autoMood, planScenes, sceneAt, saliency, focusRect, motionAt, ease, nearestDownbeat } from './moments-director.js';
+import { MOODS, MOOD_KEYS, LAYOUTS, moodSettings, BeatDetector, collageCells, coverRect, lyricAt, wrapText, pickRecorderType, clampRange, fmtTime } from './moments-engine.js';
 
 const W = 1080, H = 1920;
 const UPLOAD = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 20h14v-2H5v2zm7-16-7 7h4v6h6v-6h4l-7-7z"/></svg>';
@@ -223,7 +224,7 @@ export async function viewMomentNew() {
     <div class="mo-sec"><h3>Part of the song</h3>
       <label class="mo-range">Start <span id="moStartT">0:00</span><input type="range" id="moStart" min="0" max="100" step="1" value="0"></label>
       <label class="mo-range">End <span id="moEndT">0:30</span><input type="range" id="moEnd" min="1" max="100" step="1" value="30"></label>
-      <div class="chips"><button class="chip" data-len="15">15s</button><button class="chip" data-len="30">30s</button><button class="chip" data-len="60">1 min</button><button class="chip" data-len="all">Whole song</button><button class="chip" data-len="chorus">Lyrics start</button></div>
+      <div class="chips"><button class="chip" data-len="15">15s</button><button class="chip" data-len="30">30s</button><button class="chip" data-len="60">1 min</button><button class="chip" data-len="all">Whole song</button><button class="chip" data-len="best">Best part</button></div>
     </div>
     <div class="mo-sec"><h3>Photos and clips</h3><div class="mo-media" id="moMedia"></div><label class="btn small">Add from your phone<input type="file" id="moFiles" accept="image/*,video/*" multiple hidden></label></div>
     <div class="mo-sec"><h3>Layout</h3><div class="chips">${layouts}</div></div>
@@ -235,7 +236,7 @@ export async function viewMomentNew() {
       <input id="moCaption" maxlength="80" placeholder="Add a caption">
     </div>
     <button class="btn primary mo-make" id="moMake">Make Moment</button>
-    <p class="muted mo-note">Recording happens on your phone in real time. Keep Spot+ open until it finishes.</p>
+    <p class="muted mo-note" id="moSmart"></p><p class="muted mo-note">Recording happens on your phone in real time. Keep Spot+ open until it finishes.</p>
   </div></div>`;
 }
 
@@ -268,19 +269,19 @@ async function mountEditor(track) {
     $('moStart').max = Math.max(1, Math.floor(d - 1)); $('moEnd').max = Math.floor(d);
     $('moStart').value = s.opts.start; $('moEnd').value = s.opts.end;
     $('moStartT').textContent = fmtTime(s.opts.start); $('moEndT').textContent = `${fmtTime(s.opts.end)} · ${fmtTime(s.opts.end - s.opts.start)} long`;
-    s.clock = new SceneClock({ count: s.media.length, cut: s.opts.cut });
-    renderMediaList(); draw(s.opts.start);
+    replan();
+    renderMediaList(); draw(s.opts.start + 0.6);
   };
   s.sync = sync;
   document.querySelector('.mo-editor').addEventListener('click', (e) => {
     const m = e.target.closest('[data-mood]'), l = e.target.closest('[data-layout]'), len = e.target.closest('[data-len]');
-    if (m) { s.opts = { ...s.opts, ...moodSettings(m.dataset.mood) }; sync(); }
+    if (m) { s.userMood = true; s.opts = { ...s.opts, ...moodSettings(m.dataset.mood), layout: s.opts.layout }; sync(); }
     if (l) { s.opts.layout = l.dataset.layout; sync(); }
     if (len) {
       const d = s.track?.duration || 30, v = len.dataset.len;
-      if (v === 'all') { s.opts.start = 0; s.opts.end = Math.floor(d); }
-      else if (v === 'chorus') { const first = s.lines?.find((x) => x.text)?.t || 0; s.opts.start = Math.floor(first); s.opts.end = Math.floor(Math.min(d, first + 30)); }
-      else { const r = clampRange(s.opts.start, s.opts.start + Number(v), d); s.opts.start = Math.floor(r.start); s.opts.end = Math.floor(r.end); }
+      s.userRange = false;
+      if (v === 'all') { s.wantLen = Infinity; s.opts.start = 0; s.opts.end = d; }
+      else { if (v !== 'best') s.wantLen = Number(v); autoRange(); }
       sync();
     }
     const rm = e.target.closest('[data-rm]');
@@ -288,10 +289,12 @@ async function mountEditor(track) {
     if (e.target.closest('#moRetry') && s.track) setTrack(s.track);
     if (e.target.closest('#moChange')) { $('moFind').hidden = !$('moFind').hidden; $('moQ').focus(); }
   });
-  $('moStart').addEventListener('input', (e) => { const r = clampRange(e.target.value, Math.max(s.opts.end, +e.target.value + 1), s.track?.duration); s.opts.start = Math.floor(r.start); s.opts.end = Math.floor(r.end); sync(); });
-  $('moEnd').addEventListener('input', (e) => { const r = clampRange(s.opts.start, e.target.value, s.track?.duration); s.opts.end = Math.floor(r.end); sync(); });
+  // Dragging snaps to the nearest bar once the song has been analyzed, so edits stay on the beat.
+  const snap = (v) => (s.analysis ? nearestDownbeat(s.analysis, +v) : +v);
+  $('moStart').addEventListener('input', (e) => { s.userRange = true; const r = clampRange(snap(e.target.value), Math.max(s.opts.end, +e.target.value + 1), s.track?.duration); s.opts.start = r.start; s.opts.end = r.end; sync(); });
+  $('moEnd').addEventListener('input', (e) => { s.userRange = true; const r = clampRange(s.opts.start, snap(e.target.value), s.track?.duration); s.opts.end = r.end; sync(); });
   $('moViz').addEventListener('change', (e) => { s.opts.viz = e.target.value; draw(s.opts.start); });
-  $('moCut').addEventListener('change', (e) => { s.opts.cut = e.target.value; sync(); });
+  $('moCut').addEventListener('change', (e) => { s.opts.cut = e.target.value; s.userMood = true; sync(); });
   $('moLyrics').addEventListener('change', (e) => { s.opts.lyrics = e.target.checked; draw(s.opts.start); });
   $('moTitle').addEventListener('change', (e) => { s.opts.title = e.target.checked; draw(s.opts.start); });
   $('moCaption').addEventListener('input', (e) => { s.opts.caption = e.target.value; draw(s.opts.start); });
@@ -325,7 +328,8 @@ async function setTrack(t) {
   s.track = t; s.lines = null; s.status = 'Getting the song…'; s.ready = false;
   s.media.filter((m) => m.auto).forEach((m) => m.el.pause?.());
   s.media = s.media.filter((m) => !m.auto);
-  s.opts.start = 0; s.opts.end = Math.min(30, Math.floor(t.duration || 30));
+  s.analysis = null; s.userRange = false; s.userMood = false; s.wantLen = s.wantLen || 30;
+  s.opts.start = 0; s.opts.end = Math.min(30, t.duration || 30);
   renderSong(); s.sync();
   const mine = s;
   // Album art first (instant), then lyrics, the Canvas loop and the audio in parallel.
@@ -333,7 +337,7 @@ async function setTrack(t) {
   if (session !== mine) return;
   if (art) s.media.unshift({ kind: 'image', el: art, auto: true, label: 'Album art' });
   s.sync();
-  D.api.lyrics(t).then((r) => { if (session === mine && r?.synced?.length) { s.lines = r.synced; s.sync(); } }).catch(() => {});
+  D.api.lyrics(t).then((r) => { if (session === mine && r?.synced?.length) { s.lines = r.synced; if (s.analysis && !s.userRange) autoRange(); s.sync(); } }).catch(() => {});
   D.findVisualLoop(t).then(async (loop) => {
     if (session !== mine || !loop?.url) return;
     const v = await loadVideo(loop.url).catch(() => null);
@@ -343,6 +347,43 @@ async function setTrack(t) {
   if (session !== mine) return;
   s.ready = ok; s.status = ok ? '' : 'Couldn’t get this song right now. Tap Retry or pick another.';
   renderSong();
+  if (ok) listen(s, mine);
+}
+
+/* Listen to the whole song once (in the background) and let the director decide the best
+   part, the mood and the edit. The editor works before this finishes. */
+async function listen(s, mine) {
+  const note = (txt) => { const el = document.getElementById('moSmart'); if (el && session === mine) el.textContent = txt; };
+  note('Listening to the song to find the best part and the beat…');
+  try {
+    const res = await fetch(s.audio.currentSrc || s.audio.src);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const buf = await res.arrayBuffer();
+    if (session !== mine) return;
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const oc = new OAC(1, 22050, 22050);
+    const audio = await new Promise((resolve, reject) => { const p = oc.decodeAudioData(buf, resolve, reject); p?.then?.(resolve, reject); });
+    if (session !== mine) return;
+    const a = analyzeSong(audio.getChannelData(0), audio.sampleRate);
+    s.analysis = a;
+    if (!s.userMood) { const mood = autoMood(a); s.opts = { ...s.opts, ...moodSettings(mood), layout: s.opts.layout }; }
+    if (!s.userRange) autoRange();
+    s.sync();
+    note(`${Math.round(a.feel || a.bpm)} BPM · cuts land on the beat · ${s.userRange ? 'your part of the song' : 'best part picked for you'}`);
+  } catch (e) { console.warn('Moments analysis', e); note(''); }
+}
+
+function autoRange() {
+  const s = session; if (!s?.track) return;
+  const d = s.analysis?.duration || s.track.duration || 30, len = Math.min(s.wantLen || 30, d);
+  if (s.analysis) { const seg = bestSegment(s.analysis, len, s.lines); s.opts.start = seg.start; s.opts.end = seg.end; }
+  else { s.opts.start = 0; s.opts.end = len; }
+}
+
+function replan() {
+  const s = session; if (!s) return;
+  const mood = s.opts.cut === 'slow' && !['heartbreak', 'nostalgic', 'dreamy', 'calm'].includes(s.opts.mood) ? 'calm' : s.opts.mood;
+  s.plan = planScenes(s.analysis, s.opts.start, s.opts.end, { mood, count: s.opts.layout === 'lyrics' ? 1 : s.media.length });
 }
 
 /* Get the song playing in the editor as fast as possible: from this phone if it's saved or
@@ -376,7 +417,7 @@ function renderMediaList() {
   const s = session, el = document.getElementById('moMedia'); if (!el) return;
   el.innerHTML = s.media.map((m, i) => `<div class="mo-thumb"><span>${D.esc(m.label || (m.kind === 'video' ? 'Clip' : 'Photo'))}</span><button class="icon" data-rm="${i}" aria-label="Remove">${D.I.close}</button></div>`).join('') || '<p class="muted">Album art and the Canvas loop are added for you.</p>';
   const th = el.querySelectorAll('.mo-thumb');
-  s.media.forEach((m, i) => { const c = document.createElement('canvas'); c.width = 96; c.height = 170; const x = c.getContext('2d'); try { const sw = m.el.videoWidth || m.el.naturalWidth, sh = m.el.videoHeight || m.el.naturalHeight; if (sw) { const r = coverRect(sw, sh, { x: 0, y: 0, w: 96, h: 170 }); x.drawImage(m.el, r.x, r.y, r.w, r.h); } } catch {} th[i]?.prepend(c); });
+  s.media.forEach((m, i) => { const c = document.createElement('canvas'); c.width = 96; c.height = 170; const x = c.getContext('2d'); try { const sw = m.el.videoWidth || m.el.naturalWidth, sh = m.el.videoHeight || m.el.naturalHeight; if (sw) { const f = focusOf(m), r = focusRect(sw, sh, { x: 0, y: 0, w: 96, h: 170 }, 1, f.x, f.y); x.drawImage(m.el, r.x, r.y, r.w, r.h); } } catch {} th[i]?.prepend(c); });
 }
 
 async function addFile(f) {
@@ -420,7 +461,8 @@ function ensureGraph() {
   s.an = s.ac.createAnalyser(); s.an.fftSize = 1024; s.an.smoothingTimeConstant = 0.6;
   s.out = s.ac.createGain(); s.out.gain.value = 1;
   s.dest = s.ac.createMediaStreamDestination();
-  s.src.connect(s.an); s.src.connect(s.dest); s.src.connect(s.out); s.out.connect(s.ac.destination);
+  s.fade = s.ac.createGain();
+  s.src.connect(s.an); s.src.connect(s.fade); s.fade.connect(s.dest); s.fade.connect(s.out); s.out.connect(s.ac.destination);
   s.freq = new Uint8Array(s.an.frequencyBinCount); s.wave = new Uint8Array(s.an.fftSize);
 }
 
@@ -439,7 +481,7 @@ async function togglePreview() {
   D.player.pause();
   s.out.gain.value = 1;
   if (s.audio.currentTime < s.opts.start || s.audio.currentTime >= s.opts.end) s.audio.currentTime = s.opts.start;
-  s.clock = new SceneClock({ count: s.media.length, cut: s.opts.cut });
+  replan();
   await s.audio.play().catch(() => {}); setPlayIcon(true);
   const loop = () => {
     if (!session || s.stopped) return;
@@ -469,7 +511,7 @@ async function record() {
   s.recording = true; s.cancelled = false; s.out.gain.value = 0.0001;   // record quietly; the phone stays silent
   const ui = document.getElementById('moRec'); ui.hidden = false;
   const bar = document.getElementById('moRecBar'), txt = document.getElementById('moRecText');
-  s.clock = new SceneClock({ count: s.media.length, cut: s.opts.cut }); s.beat = new BeatDetector();
+  replan(); s.beat = new BeatDetector();
   s.media.forEach((m) => { if (m.kind === 'video') { try { m.el.currentTime = 0; m.el.play(); } catch {} } });
   // Start recording only once the song is actually playing from the start point, and pause
   // the recording whenever a streamed song stops to buffer, so the video never freezes.
@@ -518,38 +560,72 @@ const slimTrack = (t) => t && ({ id: t.id, title: t.title, artist: t.artist, alb
 const FONTS = { heavy: '900 {s}px system-ui, -apple-system, sans-serif', serif: 'italic 600 {s}px Georgia, "Times New Roman", serif', light: '300 {s}px system-ui, -apple-system, sans-serif' };
 const font = (kind, size) => (FONTS[kind] || FONTS.heavy).replace('{s}', size);
 
-function drawMedia(ctx, m, cell, zoom, panX, panY) {
+/* Where the subject of a picture is. Photos are measured once; clips every couple of seconds
+   so the framing follows them. */
+const probe = document.createElement('canvas'); probe.width = 48; probe.height = 48;
+function focusOf(m, now = performance.now()) {
+  if (m.focus && (m.kind !== 'video' || now - (m.focusAt || 0) < 2000)) return m.focus;
+  const el = m.el, sw = el.videoWidth || el.naturalWidth, sh = el.videoHeight || el.naturalHeight;
+  if (!sw) return m.focus || { x: 0.5, y: 0.45 };
+  try {
+    const x = probe.getContext('2d', { willReadFrequently: true }); x.drawImage(el, 0, 0, 48, 48);
+    const f = saliency(x.getImageData(0, 0, 48, 48).data, 48, 48);
+    // Clips move smoothly toward a new subject instead of jumping.
+    m.focus = m.focus && m.kind === 'video' ? { ...f, x: m.focus.x * 0.6 + f.x * 0.4, y: m.focus.y * 0.6 + f.y * 0.4 } : f;
+  } catch { m.focus = { x: 0.5, y: 0.45 }; }
+  m.focusAt = now; return m.focus;
+}
+
+function drawMedia(ctx, m, cell, zoom = 1, fx, fy) {
   const el = m.el, sw = el.videoWidth || el.naturalWidth, sh = el.videoHeight || el.naturalHeight;
   if (!sw || !sh) return;
-  const r = coverRect(sw, sh, cell, zoom, panX, panY);
+  const f = focusOf(m);
+  const r = focusRect(sw, sh, cell, zoom, fx ?? f.x, fy ?? f.y);
   ctx.save(); ctx.beginPath(); ctx.rect(cell.x, cell.y, cell.w, cell.h); ctx.clip();
   try { ctx.drawImage(el, r.x, r.y, r.w, r.h); } catch {}
+  ctx.restore();
+}
+
+/* One shot of the plan at time t: its picture(s) moving the way the director chose. */
+function drawShot(ctx, sc, t, cells, media, alpha = 1, dx = 0, scale = 1) {
+  if (!sc || !media.length) return;
+  const p = (t - sc.t) / Math.max(0.5, sc.end - sc.t);
+  ctx.save(); ctx.globalAlpha = alpha;
+  if (scale !== 1) { ctx.translate(W / 2, H / 2); ctx.scale(scale, scale); ctx.translate(-W / 2, -H / 2); }
+  cells.forEach((cell, i) => {
+    const m = media[(sc.media + i) % media.length], f = focusOf(m);
+    const mv = motionAt(i % 2 ? (sc.motion === 'in' ? 'out' : 'in') : sc.motion, p, sc.energy, f);
+    drawMedia(ctx, m, { ...cell, x: cell.x + dx }, mv.zoom, mv.fx, mv.fy);
+  });
   ctx.restore();
 }
 
 function draw(t, beat = false) {
   const s = session; if (!s) return;
   const ctx = s.ctx, o = s.opts, media = s.media;
-  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.filter = 'none';
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const idx = s.clock ? s.clock.tick(t, beat) : 0, prog = s.clock ? s.clock.progress(t) : 0, pulse = s.beat.pulse;
-  const zoom = 1 + (o.zoom || 0) * prog + (o.zoom || 0) * 0.6 * pulse;
-  const shake = (o.shake || 0) * pulse * 14;
-  const jx = shake ? (Math.random() - 0.5) * shake : 0, jy = shake ? (Math.random() - 0.5) * shake : 0;
+  const pulse = s.beat.pulse;
+  const tt = Math.max(o.start, Math.min(t, o.end));
 
   if (o.layout === 'lyrics') {
-    const bg = media[0]; if (bg) { drawMedia(ctx, bg, { x: -60, y: -60, w: W + 120, h: H + 120 }, 1.15 + 0.05 * prog, 0, 0); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); }
+    const bg = media[0], prog = (tt - o.start) / Math.max(1, o.end - o.start);
+    if (bg) { drawMedia(ctx, bg, { x: -60, y: -60, w: W + 120, h: H + 120 }, 1.15 + 0.08 * prog); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); }
     const art = media.find((m) => m.kind === 'image') || media[0];
-    if (art) { const cell = { x: 140, y: 260, w: 800, h: 800 }; ctx.save(); roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 36); ctx.clip(); drawMedia(ctx, art, cell, 1 + 0.03 * pulse, 0, 0); ctx.restore(); }
-  } else if (media.length) {
+    if (art) { const cell = { x: 140, y: 260, w: 800, h: 800 }; ctx.save(); roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 36); ctx.clip(); drawMedia(ctx, art, cell, 1 + 0.02 * pulse); ctx.restore(); }
+  } else if (media.length && s.plan?.length) {
     const cells = collageCells(o.layout, media.length);
-    cells.forEach((cell, i) => {
-      const m = media[(idx + i) % media.length];
-      const c = { ...cell, x: cell.x + jx, y: cell.y + jy };
-      drawMedia(ctx, m, c, zoom, Math.sin((t + i) * 0.15) * 0.5, Math.cos((t + i) * 0.12) * 0.5);
-    });
+    const i = sceneAt(s.plan, tt), sc = s.plan[i], prev = s.plan[i - 1];
+    const tr = sc.transition, p = tr.dur ? (tt - sc.t) / tr.dur : 1;
+    if (p < 1 && prev && tr.kind !== 'fade') {
+      const e = ease(p);
+      if (tr.kind === 'dissolve') { drawShot(ctx, prev, tt, cells, media); drawShot(ctx, sc, tt, cells, media, e); }
+      else if (tr.kind === 'push') { drawShot(ctx, prev, tt, cells, media, 1, -W * e); drawShot(ctx, sc, tt, cells, media, 1, W * (1 - e)); }
+      else if (tr.kind === 'zoom') { drawShot(ctx, prev, tt, cells, media, 1 - e, 0, 1 + 0.25 * e); drawShot(ctx, sc, tt, cells, media, e, 0, 1.12 - 0.12 * e); }
+      else { drawShot(ctx, sc, tt, cells, media, 1, 0, 1.08 - 0.08 * e); if (tr.kind === 'punch') { ctx.fillStyle = `rgba(255,255,255,${0.32 * (1 - e)})`; ctx.fillRect(0, 0, W, H); } }
+    } else drawShot(ctx, sc, tt, cells, media, 1, 0, 1 + 0.012 * pulse * (sc.energy || 0.5));
   } else {
-    ctx.fillStyle = o.tint || '#222'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = o.tint && o.tint !== '#000000' ? o.tint : '#222'; ctx.fillRect(0, 0, W, H);
   }
 
   // Color grade: mood tint, optional fade toward black-and-white, grain, vignette.
@@ -558,20 +634,23 @@ function draw(t, beat = false) {
   if (o.grain) { ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = o.grain; const p = ctx.createPattern(s.grain, 'repeat'); ctx.save(); ctx.translate((Math.random() * 256) | 0, (Math.random() * 256) | 0); ctx.fillStyle = p; ctx.fillRect(-256, -256, W + 512, H + 512); ctx.restore(); }
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   if (o.vignette) { const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${o.vignette})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-  if (pulse > 0.6 && o.cut === 'beat') { ctx.fillStyle = `rgba(255,255,255,${(pulse - 0.6) * 0.18})`; ctx.fillRect(0, 0, W, H); }
 
   drawViz(ctx, o, s);
   if (o.lyrics && s.lines) drawLyrics(ctx, o, s, t);
   if (o.caption) { ctx.font = font(o.font, 58); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18; wrapText(o.caption, 26).forEach((row, i) => ctx.fillText(row, W / 2, 190 + i * 70)); ctx.shadowBlur = 0; }
   if (o.title && s.track) drawTitle(ctx, o, s);
+  // Open from black and close to black, ending on the music.
+  const fin = Math.min(1, (t - o.start) / 0.5), fout = o.end - t < 1.2 ? Math.max(0, (o.end - t) / 1.2) : 1, f = Math.min(fin, fout);
+  if (f < 1 && !s.audio.paused) { ctx.globalAlpha = 1 - Math.max(0, f); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  if (s.fade) s.fade.gain.value = Math.max(0.0001, Math.min(Math.min(1, (t - o.start) / 0.35), o.end - t < 1.6 ? Math.max(0, (o.end - t) / 1.6) : 1));
 }
 
 function drawViz(ctx, o, s) {
   if (!s.freq || o.viz === 'none') return;
-  ctx.save(); ctx.fillStyle = ctx.strokeStyle = 'rgba(255,255,255,.85)';
+  ctx.save(); ctx.fillStyle = ctx.strokeStyle = 'rgba(255,255,255,.55)';
   if (o.viz === 'bars') {
     const n = 48, bw = W / n;
-    for (let i = 0; i < n; i++) { const v = s.freq[2 + Math.floor(i * 3.2)] / 255, h = Math.max(6, v * 360); ctx.fillRect(i * bw + 4, H - 250 - h, bw - 8, h); }
+    for (let i = 0; i < n; i++) { const v = s.freq[2 + Math.floor(i * 3.2)] / 255, h = Math.max(4, v * v * 200); ctx.fillRect(i * bw + 5, H - 232 - h, bw - 10, h); }
   } else if (o.viz === 'wave') {
     ctx.lineWidth = 6; ctx.beginPath();
     for (let i = 0; i < s.wave.length; i += 4) { const x = (i / s.wave.length) * W, y = H - 420 + ((s.wave[i] - 128) / 128) * 140; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
@@ -589,7 +668,9 @@ function drawLyrics(ctx, o, s, t) {
   const size = card ? 78 : 84, rows = wrapText(cur.text, card ? 20 : 18);
   const fadeIn = Math.min(1, cur.since / 0.25), fadeOut = Math.min(1, cur.until / 0.25);
   const a = Math.max(0, Math.min(fadeIn, fadeOut)), rise = (1 - fadeIn) * 30;
-  const baseY = card ? 1220 : H * 0.62;
+  const sc = s.plan?.[sceneAt(s.plan, t)], m = sc && s.media.length ? s.media[sc.media % s.media.length] : null, fy = m?.focus?.y ?? 0.45;
+  // Keep words off the subject: low on the frame when the subject is high, and the other way round.
+  const baseY = card ? 1220 : (o.layout === 'full' && fy > 0.58 ? H * 0.24 : H * 0.66);
   ctx.save(); ctx.textAlign = card ? 'left' : 'center'; ctx.font = font(o.font, size);
   ctx.shadowColor = o.glow ? (o.tint || '#fff') : 'rgba(0,0,0,.7)'; ctx.shadowBlur = o.glow ? 40 : 24;
   rows.forEach((row, i) => { ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.fillText(row, card ? 140 : W / 2, baseY + rise + i * (size * 1.18)); });

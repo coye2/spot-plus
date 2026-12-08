@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.41 — Moments edits itself
+_2026-12-08_
+
+- Moments now listens to the whole song first (about 2 seconds): it finds the tempo and every beat, where each bar starts, and how intense each part is.
+- It picks the best part for you, like the chorus or a build that lands, starting and ending on a bar. Choose 15s, 30s or 1 min and it finds the best stretch of that length. Dragging the start or end snaps to the nearest bar.
+- Cuts land exactly on the beat: quick cuts when the song hits hard, longer shots when it’s soft. Transitions match the moment: slow dissolves, slides, zooms, or a hard punch with a flash on drops.
+- Smart framing: Spot+ finds the subject of each photo and clip (faces first) and keeps it in frame while the camera slowly pushes in, pulls out or drifts. Lyrics move out of the way of the subject.
+- Videos and sound fade in and out cleanly, and a mood that fits the song is picked automatically. All of it can still be changed by hand.
+
 ## 2.2.40 — Moments gets the song right away
 _2026-12-08_
 

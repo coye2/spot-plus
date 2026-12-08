@@ -1,6 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.41', date: '2026-12-08', title: 'Moments edits itself', items: [
+    'Moments now listens to the whole song first (about 2 seconds): it finds the tempo and every beat, where each bar starts, and how intense each part is.',
+    'It picks the best part for you, like the chorus or a build that lands, starting and ending on a bar. Choose 15s, 30s or 1 min and it finds the best stretch of that length. Dragging the start or end snaps to the nearest bar.',
+    'Cuts land exactly on the beat: quick cuts when the song hits hard, longer shots when it’s soft. Transitions match the moment: slow dissolves, slides, zooms, or a hard punch with a flash on drops.',
+    'Smart framing: Spot+ finds the subject of each photo and clip (faces first) and keeps it in frame while the camera slowly pushes in, pulls out or drifts. Lyrics move out of the way of the subject.',
+    'Videos and sound fade in and out cleanly, and a mood that fits the song is picked automatically. All of it can still be changed by hand.',
+  ]},
   {version: '2.2.40', date: '2026-12-08', title: 'Moments gets the song right away', items: [
     'Fixed “Couldn’t get this song” in Moments. A slow server check (common while a relay wakes up) used to block every song until you restarted Spot+. Now it simply checks again next time. This also fixes some failed downloads.',
     'Moments starts the song in about half a second instead of downloading the whole song first: from your phone if it’s downloaded or playing, otherwise streamed. A Retry button appears if a song can’t load.',
