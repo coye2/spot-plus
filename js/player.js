@@ -2673,6 +2673,13 @@ export async function download(t, onProgress = () => {}, signal) {
   await c.put(offKey(t.id), new Response(blob, { headers: { 'Content-Type': type } }));
   store.addDownload(t);
 }
+/* A song already on this phone, as an object URL the caller owns: a download, or the song
+   playing right now from memory. Null when it would have to come from the network. */
+export async function localSongUrl(t) {
+  try { const c = await caches.open(AUDIO_CACHE); const hit = await c.match(offKey(t.id)); if (hit) return URL.createObjectURL(await hit.blob()); } catch {}
+  try { if (current()?.id === t.id && /^blob:/.test(audio.currentSrc || audio.src || '') && !bridging) return URL.createObjectURL(await (await fetch(audio.currentSrc || audio.src)).blob()); } catch {}
+  return null;
+}
 /* The whole song as a Blob, for Moments videos: from this device when saved, otherwise fetched
    (not stored). Needs a source the browser can read, like downloads do. */
 export async function songBlob(t, signal) {

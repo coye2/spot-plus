@@ -285,6 +285,7 @@ async function mountEditor(track) {
     }
     const rm = e.target.closest('[data-rm]');
     if (rm) { const [gone] = s.media.splice(Number(rm.dataset.rm), 1); if (gone?.own) URL.revokeObjectURL(gone.url); sync(); }
+    if (e.target.closest('#moRetry') && s.track) setTrack(s.track);
     if (e.target.closest('#moChange')) { $('moFind').hidden = !$('moFind').hidden; $('moQ').focus(); }
   });
   $('moStart').addEventListener('input', (e) => { const r = clampRange(e.target.value, Math.max(s.opts.end, +e.target.value + 1), s.track?.duration); s.opts.start = Math.floor(r.start); s.opts.end = Math.floor(r.end); sync(); });
@@ -297,7 +298,7 @@ async function mountEditor(track) {
   $('moFiles').addEventListener('change', async (e) => { for (const f of e.target.files) await addFile(f); e.target.value = ''; sync(); });
   $('moPlay').addEventListener('click', togglePreview);
   $('moMake').addEventListener('click', record);
-  $('moCancel').addEventListener('click', () => { s.cancelled = true; s.rec?.state === 'recording' && s.rec.stop(); });
+  $('moCancel').addEventListener('click', () => { s.cancelled = true; if (s.rec && s.rec.state !== 'inactive') s.rec.stop(); else if (s.rec) { s.audio.pause(); s.rec.onstop?.(); } });
   let qTimer;
   $('moQ').addEventListener('input', (e) => {
     clearTimeout(qTimer); const q = e.target.value.trim();
@@ -315,7 +316,7 @@ async function mountEditor(track) {
 function renderSong() {
   const s = session, el = document.getElementById('moSong'); if (!el) return;
   const t = s.track;
-  el.innerHTML = t ? `<img src="${D.esc(t.cover || '')}" alt=""><span><b>${D.esc(t.title)}</b><small>${D.esc(t.artist)}${s.status ? ' · ' + D.esc(s.status) : ''}</small></span><button class="btn small" id="moChange">Change song</button>`
+  el.innerHTML = t ? `<img src="${D.esc(t.cover || '')}" alt=""><span><b>${D.esc(t.title)}</b><small>${D.esc(t.artist)}${s.status ? ' · ' + D.esc(s.status) : ''}</small></span>${!s.ready && /Retry/.test(s.status || '') ? '<button class="btn small" id="moRetry">Retry</button>' : ''}<button class="btn small" id="moChange">Change song</button>`
     : `<span><b>Pick a song</b><small>Any song on Spot+</small></span><button class="btn small" id="moChange">Search</button>`;
 }
 
@@ -338,13 +339,37 @@ async function setTrack(t) {
     const v = await loadVideo(loop.url).catch(() => null);
     if (v && session === mine) { s.media.splice(art ? 1 : 0, 0, { kind: 'video', el: v, auto: true, label: 'Canvas' }); s.sync(); }
   }).catch(() => {});
-  try {
-    const blob = await D.player.songBlob(t);
-    if (session !== mine) return;
-    if (s.audioUrl) URL.revokeObjectURL(s.audioUrl);
-    s.audioUrl = URL.createObjectURL(blob); s.audio.src = s.audioUrl; s.ready = true; s.status = '';
-  } catch (e) { s.status = 'Couldn’t get this song. Try another or try again.'; console.warn('Moments audio', e); }
+  const ok = await attachSong(s, t, () => session === mine);
+  if (session !== mine) return;
+  s.ready = ok; s.status = ok ? '' : 'Couldn’t get this song right now. Tap Retry or pick another.';
   renderSong();
+}
+
+/* Get the song playing in the editor as fast as possible: from this phone if it's saved or
+   playing, otherwise streamed from the same source the player uses (no waiting for a full
+   download), and only as a last resort downloaded whole. The audio must be readable by the
+   page (CORS) so it can be recorded; sources that aren't are skipped. */
+async function attachSong(s, t, alive) {
+  const a = s.audio;
+  a.crossOrigin = 'anonymous';
+  const tryUrl = (url, own = false) => new Promise((resolve) => {
+    if (!alive()) return resolve(false);
+    let done = false;
+    const finish = (ok) => { if (done) return; done = true; clearTimeout(tm); a.removeEventListener('loadedmetadata', yes); a.removeEventListener('error', no); if (!ok && own) URL.revokeObjectURL(url); if (ok && own) { if (s.audioUrl) URL.revokeObjectURL(s.audioUrl); s.audioUrl = url; } resolve(ok); };
+    const yes = () => finish(true), no = () => finish(false), tm = setTimeout(() => finish(false), 15000);
+    a.addEventListener('loadedmetadata', yes); a.addEventListener('error', no);
+    a.src = url; a.load();
+  });
+  const playable = (r) => r && r.url && !r.preview && r.kind !== 'youtube-embed';
+  const local = await D.player.localSongUrl(t).catch(() => null);
+  if (local && await tryUrl(local, true)) return true;
+  s.status = 'Getting the song…'; renderSong();
+  const first = await D.api.resolve(t).catch(() => null);
+  if (playable(first) && await tryUrl(first.url)) return true;
+  const readable = await D.api.resolve(t, { cors: true }).catch(() => null);
+  if (playable(readable) && readable.url !== first?.url && await tryUrl(readable.url)) return true;
+  try { const blob = await D.player.songBlob(t); if (await tryUrl(URL.createObjectURL(blob), true)) return true; } catch (e) { console.warn('Moments audio', e); }
+  return false;
 }
 
 function renderMediaList() {
@@ -446,13 +471,20 @@ async function record() {
   const bar = document.getElementById('moRecBar'), txt = document.getElementById('moRecText');
   s.clock = new SceneClock({ count: s.media.length, cut: s.opts.cut }); s.beat = new BeatDetector();
   s.media.forEach((m) => { if (m.kind === 'video') { try { m.el.currentTime = 0; m.el.play(); } catch {} } });
-  s.audio.currentTime = s.opts.start;
+  // Start recording only once the song is actually playing from the start point, and pause
+  // the recording whenever a streamed song stops to buffer, so the video never freezes.
+  txt.textContent = 'Getting ready…';
+  await new Promise((resolve) => { const done = () => { s.audio.removeEventListener('seeked', done); resolve(); }; s.audio.addEventListener('seeked', done); s.audio.currentTime = s.opts.start; setTimeout(done, 8000); });
   const finished = new Promise((resolve) => { rec.onstop = resolve; });
-  rec.start(1000);
+  const onWait = () => { if (rec.state === 'recording') rec.pause(); };
+  const onPlay = () => { if (rec.state === 'paused') rec.resume(); else if (rec.state === 'inactive' && !s.cancelled) rec.start(1000); };
+  s.audio.addEventListener('waiting', onWait); s.audio.addEventListener('playing', onPlay);
   await s.audio.play().catch(() => {});
+  if (rec.state === 'inactive' && !s.audio.paused) rec.start(1000);
   const wake = await navigator.wakeLock?.request?.('screen').catch(() => null);
   const loop = () => {
-    if (!session || s.stopped || rec.state !== 'recording') return;
+    if (!session || s.stopped || s.cancelled) return;
+    if (rec.state !== 'recording') { s.raf = requestAnimationFrame(loop); return; }
     const t = s.audio.currentTime;
     draw(t, analyse(t));
     const p = Math.min(1, (t - s.opts.start) / length);
@@ -462,6 +494,7 @@ async function record() {
   };
   loop();
   await finished;
+  s.audio.removeEventListener('waiting', onWait); s.audio.removeEventListener('playing', onPlay);
   wake?.release?.().catch(() => {});
   s.audio.pause(); s.out.gain.value = 1; s.recording = false; ui.hidden = true;
   if (s.cancelled || !session) { D.toast('Moment cancelled'); return; }

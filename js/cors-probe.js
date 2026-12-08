@@ -6,12 +6,17 @@ export async function corsOK(url, fetcher = globalThis.fetch) {
   let origin; try { origin = new URL(url).origin; } catch { return false; }
   if (globalThis.location && origin === globalThis.location.origin) return true;
   if (verdicts.has(origin)) return verdicts.get(origin);
+  // A slow or dropped answer (a relay waking up, a weak signal) is not a "no": it isn't
+  // remembered, so the next try checks again. Only a real answer is kept for the session.
+  let definite = true;
   const check = (async () => {
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 2500);
-    try { const r = await fetcher(url, {mode: 'cors', credentials: 'omit', headers: {Range: 'bytes=0-1'}, signal: ctl.signal}); r.body?.cancel?.(); return r.ok || r.status === 206; }
-    catch { return false; } finally { clearTimeout(timer); }
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 6000);
+    try { const r = await fetcher(url, {mode: 'cors', credentials: 'omit', headers: {Range: 'bytes=0-1'}, signal: ctl.signal}); r.body?.cancel?.(); if (r.status >= 500) definite = false; return r.ok || r.status === 206; }
+    catch (e) { if (ctl.signal.aborted || e?.name === 'AbortError' || globalThis.navigator?.onLine === false) definite = false; return false; } finally { clearTimeout(timer); }
   })();
   verdicts.set(origin, check);
-  const ok = await check; verdicts.set(origin, ok); return ok;
+  const ok = await check;
+  if (ok || definite) verdicts.set(origin, ok); else verdicts.delete(origin);
+  return ok;
 }
 export const knownCors = url => { try { const v = verdicts.get(new URL(url).origin); return typeof v === 'boolean' ? v : undefined; } catch { return undefined; } };

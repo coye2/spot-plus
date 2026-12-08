@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.40 — Moments gets the song right away
+_2026-12-08_
+
+- Fixed “Couldn’t get this song” in Moments. A slow server check (common while a relay wakes up) used to block every song until you restarted Spot+. Now it simply checks again next time. This also fixes some failed downloads.
+- Moments starts the song in about half a second instead of downloading the whole song first: from your phone if it’s downloaded or playing, otherwise streamed. A Retry button appears if a song can’t load.
+- Recording now waits until the song is really playing and pauses if it needs to buffer, so videos never freeze or skip.
+
 ## 2.2.39 — Moments goes public: a feed for everyone
 _2026-12-08_
 

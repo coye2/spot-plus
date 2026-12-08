@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.40', date: '2026-12-08', title: 'Moments gets the song right away', items: [
+    'Fixed “Couldn’t get this song” in Moments. A slow server check (common while a relay wakes up) used to block every song until you restarted Spot+. Now it simply checks again next time. This also fixes some failed downloads.',
+    'Moments starts the song in about half a second instead of downloading the whole song first: from your phone if it’s downloaded or playing, otherwise streamed. A Retry button appears if a song can’t load.',
+    'Recording now waits until the song is really playing and pauses if it needs to buffer, so videos never freeze or skip.',
+  ]},
   {version: '2.2.39', date: '2026-12-08', title: 'Moments goes public: a feed for everyone', items: [
     'Moments now has a For you feed of Moments posted by everyone on Spot+, plus Yours for what you’ve made. Post any Moment with a caption and a nickname.',
     'It runs with no Spot+ server: videos are stored on free public video hosts (on two, in case one goes down), and posts travel over the same public relays Jam uses.',
