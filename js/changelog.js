@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.0.7', date: '2026-12-11', title: 'Clearer playback reports', items: [
+    'The playback report (Settings → Copy playback report) now says exactly why a song couldn’t load, plus how full this device’s storage is and how your account synced. Send it if songs keep skipping.',
+  ]},
   {version: '3.0.6', date: '2026-12-11', title: 'Repairs audio settings copied by account sync', items: [
     'Fixed: before 3.0.3, signing in to your account copied another device’s audio source, quality and server setup onto this one, which could stop songs from playing (an iPhone’s settings on an Android phone). Once, on every signed-in device, Spot+ now puts those back to Automatic and tells you. Your themes and everything else stay as they are.',
   ]},

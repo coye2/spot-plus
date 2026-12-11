@@ -1635,6 +1635,8 @@ async function load(opts = {}) {
     prefetch();
   } catch (e) {
     if (my !== token) return;
+    // The reason goes in the playback report: "RESOLVING→FAILED" alone couldn't say why (2026-12-11, Android).
+    logPlayback(`couldn't load "${t.title}": ${String(e?.message || e).slice(0, 160)}${e?.stack ? ' @ ' + String(e.stack).split('\n').slice(1, 3).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^ )]*\/js\//g, '')).join(' < ').slice(0, 160) : ''}`);
     telemetry.recordFailure(globalThis.navigator?.onLine === false ? 'network' : 'upstream');
     // Automatic never settles for a clip: a song with no full version anywhere is skipped, with a note.
     if (!state.offline && !t.local && !t.direct && store.getSettings().source === 'auto' && !opts.sourceOverride) { skipUnavailable(t); save(); return; }

@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.0.7 — Clearer playback reports
+_2026-12-11_
+
+- The playback report (Settings → Copy playback report) now says exactly why a song couldn’t load, plus how full this device’s storage is and how your account synced. Send it if songs keep skipping.
+
 ## 3.0.6 — Repairs audio settings copied by account sync
 _2026-12-11_
 
