@@ -55,3 +55,12 @@ body[data-motion=reduced] .mini-workspace{transform:none;transition:none}body[da
 :root:not([data-text-halo="off"]) body[data-scene="on"]{--muted:color-mix(in srgb,var(--text) 84%,rgb(var(--halo)))}
 /* Controls with their own solid background don't need it (and inputs would look blurry). */
 :root[data-text-halo] body :is(input,textarea,select,.btn.primary,.text-swatch,[contenteditable]){text-shadow:none}
+
+/* Compact dot grid for the many color choices (names stay in title/aria and in the heading above). */
+.text-color-field,.text-color-field>*{min-width:0;max-width:100%}
+.text-swatches.dots{display:flex;flex-wrap:wrap;gap:10px;width:100%;max-width:520px}
+.text-swatches.dots .text-swatch{width:38px;height:38px;min-height:0;padding:0;justify-content:center;border-radius:50%}
+.text-swatches.dots .text-swatch b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.text-swatches.dots .text-swatch i{width:26px;height:26px}
+.text-swatches.dots .text-swatch.custom i{background:conic-gradient(#ff5f6d,#ffc371,#c8f27a,#5fe0c4,#6ec3ff,#b18cff,#ff7fc8,#ff5f6d)}
+.text-swatches.dots .text-swatch.on{box-shadow:0 0 0 2px var(--accent)}

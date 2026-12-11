@@ -38,7 +38,18 @@ export const presets=[
 ];
 export const MODES=['dark','light','system','clear'];
 // Text colors offered in Themes (any other color can be picked too). '' = the theme's own text color.
-export const TEXT_COLORS=[['','Theme'],['#ffffff','White'],['#a8dcff','Light blue'],['#6ec3ff','Sky'],['#9ff0cb','Mint'],['#ffb6da','Pink'],['#cdb8ff','Lavender'],['#ffd97a','Gold'],['#ffc4a3','Peach']];
+export const TEXT_COLORS=[['','Theme'],
+  ['#ffffff','White'],['#f4efe6','Cream'],['#d9dde3','Silver'],
+  ['#a8dcff','Light blue'],['#6ec3ff','Sky'],['#7fe3ff','Cyan'],['#8fb4ff','Periwinkle'],['#5b8cff','Royal'],
+  ['#9ff0cb','Mint'],['#7ff2a8','Spring'],['#c8f27a','Lime'],['#5fe0c4','Teal'],
+  ['#ffd97a','Gold'],['#ffe873','Lemon'],['#ffb86b','Amber'],['#ffc4a3','Peach'],['#ff9e8a','Coral'],
+  ['#ff8a8a','Rose red'],['#ffb6da','Pink'],['#ff7fc8','Hot pink'],['#f5a3ff','Orchid'],
+  ['#cdb8ff','Lavender'],['#b18cff','Violet'],['#e0c9ff','Lilac']];
+// Accent colors offered as one-tap swatches (buttons, highlights, progress). Any other color can be picked too.
+export const ACCENT_COLORS=[['#1db954','Spotify green'],['#22c55e','Green'],['#14b8a6','Teal'],['#06b6d4','Cyan'],['#0ea5e9','Sky'],
+  ['#3b82f6','Blue'],['#6366f1','Indigo'],['#8b5cf6','Violet'],['#a855f7','Purple'],['#d946ef','Magenta'],['#ec4899','Pink'],
+  ['#f43f5e','Rose'],['#ef4444','Red'],['#f97316','Orange'],['#f59e0b','Amber'],['#eab308','Yellow'],['#84cc16','Lime'],
+  ['#e2e8f0','Silver'],['#ffffff','White']];
 export const validHex=x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x);
 const rgb=hex=>hex.slice(1).match(/../g).map(x=>parseInt(x,16));
 export function mix(a,b,n){const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*n).toString(16).padStart(2,'0')).join('');}

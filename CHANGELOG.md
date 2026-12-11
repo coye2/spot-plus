@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.49 — Many more colors
+_2026-12-11_
+
+- Text color now has 25 colors: whites and silvers, blues, greens, golds and oranges, pinks and purples, plus any color you pick.
+- New: Accent color swatches. One tap sets the color of buttons, highlights and progress bars, with 19 choices from Spotify green to white. Works with every theme, on iPhone and Android.
+- Colors are shown as a compact grid of dots, with the chosen color’s name above, so Themes stays short on a phone.
+
 ## 2.2.48 — Pick your text color
 _2026-12-11_
 

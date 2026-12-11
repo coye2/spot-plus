@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.49', date: '2026-12-11', title: 'Many more colors', items: [
+    'Text color now has 25 colors: whites and silvers, blues, greens, golds and oranges, pinks and purples, plus any color you pick.',
+    'New: Accent color swatches. One tap sets the color of buttons, highlights and progress bars, with 19 choices from Spotify green to white. Works with every theme, on iPhone and Android.',
+    'Colors are shown as a compact grid of dots, with the chosen color’s name above, so Themes stays short on a phone.',
+  ]},
   {version: '2.2.48', date: '2026-12-11', title: 'Pick your text color', items: [
     'New in Themes → Color & Surface: Text color. Choose White, Light blue, Sky, Mint, Pink, Lavender, Gold, Peach or any color you like. Titles and labels use it, and subtitles use a softer shade of the same color.',
     'Spot+ keeps your color readable on every theme: on light themes it uses a deeper shade of the same color, so text never disappears.',
