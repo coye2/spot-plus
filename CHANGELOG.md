@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.5.0 — Friends on Moments
+_2026-12-11_
+
+- Follow people on Moments: tap ⋯ on a Moment and choose Follow. The new Following tab shows only Moments from people you follow, and who you follow syncs with your Spot+ account.
+- See what friends are playing: under Following, “Listening now” shows the song each person you follow is playing; tap it to play it too.
+- Share what you’re playing: off unless you turn it on (Moments → Following). When on, anyone on Moments can see the song you’re playing right now under your Moments name; it disappears when the song ends.
+
 ## 3.4.0 — Favorites on your phone, smarter radio, your devices
 _2026-12-11_
 

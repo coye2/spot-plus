@@ -58,14 +58,25 @@ async function poolRemove(id) { await tx('readwrite', (s) => req(s.delete(id)), 
 
 /* ---------------- Feed ---------------- */
 let feedTab = 'public', publicPosts = [], publicCursor = null;
-let stopLive = null;
+let stopLive = null, friendsNow = [];
 export async function viewMoments(tab) {
   await ready;
-  if (tab === 'yours' || tab === 'public') feedTab = tab;
+  if (tab === 'yours' || tab === 'public' || tab === 'following') feedTab = tab;
   const { esc, I } = D;
   const later = (html) => { setTimeout(mountFeed, 0); return html; };
   const head = `<div class="mo-head"><h1>Moments</h1><div class="mo-head-btns"><label class="btn small">Add a video<input type="file" id="moImport" accept="video/*" hidden></label><button class="btn primary small" data-mo="new">${I.plus}<span>New Moment</span></button></div></div>
-  <div class="chips mo-tabs"><button class="chip${feedTab === 'public' ? ' on' : ''}" data-tab="public">For you</button><button class="chip${feedTab === 'yours' ? ' on' : ''}" data-tab="yours">Yours</button></div>`;
+  <div class="chips mo-tabs"><button class="chip${feedTab === 'public' ? ' on' : ''}" data-tab="public">For you</button><button class="chip${feedTab === 'following' ? ' on' : ''}" data-tab="following">Following</button><button class="chip${feedTab === 'yours' ? ' on' : ''}" data-tab="yours">Yours</button></div>`;
+  if (feedTab === 'following') {
+    const people = social.following();
+    const [posts, listening] = await Promise.all([social.fetchFeed({ authors: people.map((f) => f.pubkey) }).catch(() => []), social.friendsListening().catch(() => [])]);
+    publicPosts = posts; publicCursor = null;
+    const share = `<label class="mo-share"><input type="checkbox" id="moShare"${social.sharingListening() ? ' checked' : ''}><span><b>Share what I’m playing</b><small>Anyone on Moments can see the song you’re playing right now, under your Moments name. Off unless you turn it on.</small></span></label>`;
+    const strip = listening.length ? `<div class="mo-listening"><h2>Listening now</h2><div class="mo-listening-row">${listening.map((f, i) => `<button class="mo-friend" data-friend="${i}">${f.song.cover ? `<img src="${esc(f.song.cover)}" alt="">` : `<span class="mo-friend-blank">${I.note}</span>`}<b>${esc(f.name)}</b><small>${esc(f.song.title)}${f.song.artist ? ' · ' + esc(f.song.artist) : ''}</small></button>`).join('')}</div></div>` : '';
+    friendsNow = listening;
+    if (!people.length) return later(`${head}${share}<div class="empty mo-empty">${I.note}<h2>Follow people you like</h2><p class="muted">Tap ⋯ on someone’s Moment and choose Follow. Their Moments show up here, and if they share what they’re playing, you’ll see that too.</p></div>`);
+    if (!posts.length) return later(`${head}${share}${strip}<div class="empty mo-empty">${I.note}<h2>No Moments yet</h2><p class="muted">People you follow haven’t posted yet.</p></div>`);
+    return later(`${head}${share}${strip}<div class="mo-feed" id="moFeed" data-kind="following">${posts.map(publicCard).join('')}</div>`);
+  }
   if (feedTab === 'public') {
     publicPosts = await social.fetchFeed().catch(() => []);
     publicCursor = publicPosts.length ? Math.floor(publicPosts[publicPosts.length - 1].created / 1000) - 1 : null;
@@ -114,6 +125,16 @@ function mountFeed() {
     feedTab = 'yours'; D.toast('Added to your Moments'); D.route({ keepScroll: true });
   });
   view.querySelectorAll('[data-mo=new]').forEach((b) => b.addEventListener('click', () => openMomentEditor(D.player.current())));
+  document.getElementById('moShare')?.addEventListener('change', (e) => {
+    social.setSharingListening(e.target.checked);
+    D.toast(e.target.checked ? 'Sharing the song you’re playing on Moments' : 'Stopped sharing what you’re playing');
+    if (e.target.checked && D.player.current()) social.publishNowPlaying(D.player.current(), { seconds: Math.max(60, (D.player.duration?.() || 0) - (D.player.position?.() || 0)) });
+  });
+  view.querySelectorAll('[data-friend]').forEach((b) => b.addEventListener('click', async () => {
+    const f = friendsNow[Number(b.dataset.friend)]; if (!f?.song) return;
+    const hit = (await D.api.search(`${f.song.artist} ${f.song.title}`).catch(() => null))?.tracks?.[0];
+    if (hit) D.player.playList([hit], 0); else D.toast('Couldn’t find that song');
+  }));
   if (!feed) return;
   const io = new IntersectionObserver((entries) => {
     for (const en of entries) { const v = en.target.querySelector('video'); if (en.isIntersecting && en.intersectionRatio > 0.6) { if (!v.src && v.dataset.srcs) loadSrc(v); v.play().catch(() => {}); } else v.pause(); }
@@ -179,6 +200,7 @@ async function mountPublic(feed, io, onSound) {
     shownIds: () => [...byId.keys()],
     onPost: (p) => {
       if (byId.has(p.id) || !document.body.contains(feed)) return;
+      if (feed.dataset.kind === 'following' && !social.isFollowing(p.pubkey)) return;
       byId.set(p.id, p); fresh.push(p);
       if (scroller().scrollTop < 120) showFresh();
       else { pill.hidden = false; pill.textContent = `↑ ${fresh.length} new Moment${fresh.length === 1 ? '' : 's'}`; }
@@ -206,6 +228,9 @@ function moreSheet(p, card) {
   D.openSheet({ head: '<div class="sheet-title">Moment</div>', items: [
     { icon: D.I.share || D.I.download, label: 'Share link to the video', fn: async () => { try { await navigator.share({ url: p.url, title: p.song ? `${p.song.title} — Spot+ Moment` : 'Spot+ Moment' }); } catch { navigator.clipboard?.writeText(p.url); D.toast('Link copied'); } } },
     mine && { icon: D.I.trash || D.I.close, label: 'Remove my post', sub: 'Takes it off the feed and the video hosts', fn: async () => { try { await social.removePost(p); card.remove(); D.toast('Post removed'); } catch (e) { D.toast(e.message); } } },
+    !mine && (social.isFollowing(p.pubkey)
+      ? { icon: D.I.check || D.I.close, label: `Unfollow ${p.name || 'this listener'}`, fn: () => { social.unfollow(p.pubkey); D.toast('Unfollowed'); } }
+      : { icon: D.I.plus, label: `Follow ${p.name || 'this listener'}`, sub: 'See their Moments in Following', fn: () => { social.follow(p.pubkey, p.name); D.toast(`Following ${p.name || 'this listener'}`); } }),
     !mine && { icon: D.I.close, label: 'Not interested', sub: 'Hide this Moment', fn: () => { social.hide(p.id); card.remove(); } },
     !mine && { icon: D.I.close, label: `Hide everything from ${p.name || 'this listener'}`, fn: () => { social.block(p.pubkey); D.route({ keepScroll: true }); } },
     !mine && { icon: D.I.close, label: 'Report', sub: 'Hides it and flags it to the relays', fn: async () => { social.hide(p.id); card.remove(); await social.report(p).catch(() => {}); D.toast('Reported. Thanks.'); } },

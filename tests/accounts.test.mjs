@@ -348,3 +348,11 @@ test('devices: list every signed-in device and sign one out from another', async
   assert.equal((await t.call('me', {token: b.token})).status, 401, 'the other device is signed out');
   assert.equal((await t.call('devices', {token: a.token})).devices.length, 1);
 });
+
+test('Moments: who you follow on either device is combined; the account keeps one identity', async () => {
+  const {mergeSection} = await import('../js/account.js');
+  const merged = mergeSection('moments', {key: 'b'.repeat(64), name: 'phone', following: [{pubkey: '1'.repeat(64), name: 'Ana'}]},
+    {key: 'a'.repeat(64), name: 'Coye', following: [{pubkey: '2'.repeat(64), name: 'Ben'}, {pubkey: '1'.repeat(64), name: 'Ana'}]});
+  assert.equal(merged.key, 'a'.repeat(64));
+  assert.deepEqual(merged.following.map((f) => f.name).sort(), ['Ana', 'Ben']);
+});

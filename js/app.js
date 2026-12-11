@@ -379,6 +379,15 @@ setInterval(()=>{if(!document.hidden)runAccountSync();},45000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(runAccountSync,800);else if(accDirty.size)runAccountSync();});
 setTimeout(runAccountSync,2500);
 pcheck.resumeCheck();
+// Moments "Share what I'm playing" (off unless turned on): post a status that expires with the song.
+let nowShared='';
+player.on('state',()=>{
+  let on=false;try{on=localStorage.getItem('spotplus.momentsShareListening')==='true';}catch{}
+  const t=player.current();
+  if(!on||!t||!player.isPlaying()||String(t.id)===nowShared||spoken.isSpoken?.(t))return;
+  nowShared=String(t.id);
+  import('./moments-social.js').then(m=>m.publishNowPlaying(t,{seconds:Math.max(60,(player.duration()||t.duration||240)-player.position())})).catch(()=>{});
+});
 // One-time repair (3.0.6): before 3.0.3, signing in copied another device's audio source, quality and server setup
 // onto this one (an iPhone's settings broke playback on an Android phone). Put this device's own back to defaults.
 try{

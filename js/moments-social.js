@@ -24,6 +24,47 @@ export const setDisplayName = (n) => ls.set(NAME, String(n || '').slice(0, 40));
 export const blocked = () => new Set(ls.get(BLOCK, []));
 export const hidden = () => new Set(ls.get(HIDE, []));
 export const block = (pubkey) => ls.set(BLOCK, [...blocked().add(pubkey)]);
+
+/* Friends (3.4): who you follow (kept on the device and synced with your Spot+ account), and a "now playing" status
+   that's shared only if you turn it on. Both use standard Nostr events: posts filtered by author, and NIP-38 user
+   status (kind 30315, d = "music") that expires when the song ends. */
+const FOLLOW = 'spotplus.momentsFollowing', SHARE = 'spotplus.momentsShareListening';
+export const following = () => (ls.get(FOLLOW, []) || []).filter((f) => /^[a-f0-9]{64}$/.test(f?.pubkey || ''));
+export const isFollowing = (pubkey) => following().some((f) => f.pubkey === pubkey);
+export function follow(pubkey, name = '') { if (!isFollowing(pubkey)) ls.set(FOLLOW, [...following(), {pubkey, name: String(name || '').slice(0, 40), at: Date.now()}].slice(-500)); }
+export function unfollow(pubkey) { ls.set(FOLLOW, following().filter((f) => f.pubkey !== pubkey)); }
+export const sharingListening = () => ls.get(SHARE, false) === true;
+export const setSharingListening = (on) => ls.set(SHARE, !!on);
+
+let lastStatus = '';
+/** Tell people who follow you what you're playing (only when sharing is on). The status expires with the song. */
+export async function publishNowPlaying(track, { seconds = 0 } = {}) {
+  if (!sharingListening() || !track?.title) return;
+  const key = `${track.title}|${track.artist}`;
+  if (key === lastStatus) return;
+  lastStatus = key;
+  const now = Math.floor(Date.now() / 1000), ends = now + Math.max(60, Math.min(1200, Math.round(seconds || track.duration || 240)));
+  const song = JSON.stringify({ title: String(track.title).slice(0, 120), artist: String(track.artist || '').slice(0, 120), cover: /^https:\/\//.test(track.cover || '') ? track.cover : '', duration: track.duration || 0 });
+  const ev = signEvent(identity().secret, { kind: 30315, content: `${track.title} – ${track.artist || ''}`.slice(0, 200), tags: [['d', 'music'], ['t', TAG], ['expiration', String(ends)], ['spotplus-song', song], ['spotplus-name', displayName() || 'Spot+ listener']] });
+  await publish(ev).catch(() => {});
+}
+/** What the people you follow are playing now: [{pubkey, name, song, at}]. */
+export async function friendsListening(pubkeys = following().map((f) => f.pubkey)) {
+  if (!pubkeys.length) return [];
+  const now = Math.floor(Date.now() / 1000);
+  const evs = await query([{ kinds: [30315], authors: pubkeys.slice(0, 200), '#d': ['music'], since: now - 3600 }], { timeout: 4000 });
+  const latest = new Map();
+  for (const ev of evs) {
+    const exp = Number(ev.tags.find((t) => t[0] === 'expiration')?.[1] || 0);
+    if (exp && exp < now) continue;
+    if ((latest.get(ev.pubkey)?.created_at || 0) < ev.created_at) latest.set(ev.pubkey, ev);
+  }
+  const names = new Map(following().map((f) => [f.pubkey, f.name]));
+  return [...latest.values()].map((ev) => {
+    let song = null; try { song = JSON.parse(ev.tags.find((t) => t[0] === 'spotplus-song')?.[1] || 'null'); } catch { /* not ours */ }
+    return { pubkey: ev.pubkey, name: ev.tags.find((t) => t[0] === 'spotplus-name')?.[1] || names.get(ev.pubkey) || 'Spot+ listener', song: song || { title: ev.content, artist: '' }, at: ev.created_at * 1000 };
+  }).filter((f) => f.song?.title).sort((a, b) => b.at - a.at);
+}
 export const hide = (id) => ls.set(HIDE, [...hidden().add(id)].slice(-500));
 
 /* ---------- relays ---------- */
@@ -177,8 +218,9 @@ export function readPost(ev) {
   return { id: ev.id, pubkey: ev.pubkey, created: ev.created_at * 1000, caption: ev.content || '', url: f.url, fallbacks, hash: f.x || '', image: /^https:\/\//.test(f.image || '') ? f.image : '', length: Number(f.duration) || 0, mime: f.m || 'video/mp4', song, name: ev.tags.find((t) => t[0] === 'spotplus-name')?.[1] || '' };
 }
 
-export async function fetchFeed({ until, limit = 40 } = {}) {
+export async function fetchFeed({ until, limit = 40, authors = null } = {}) {
   const filter = { kinds: [22], '#t': [TAG], limit }; if (until) filter.until = until;
+  if (authors) { if (!authors.length) return []; filter.authors = authors.slice(0, 200); }
   const evs = await query([filter]);
   const deletions = evs.length ? await query([{ kinds: [5], '#e': evs.map((e) => e.id) }], { timeout: 2500 }) : [];
   const gone = new Set(deletions.flatMap((d) => d.tags.filter((t) => t[0] === 'e').map((t) => t[1] + ':' + d.pubkey)));

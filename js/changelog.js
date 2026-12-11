@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.5.0', date: '2026-12-11', title: 'Friends on Moments', items: [
+    'Follow people on Moments: tap ⋯ on a Moment and choose Follow. The new Following tab shows only Moments from people you follow, and who you follow syncs with your Spot+ account.',
+    'See what friends are playing: under Following, “Listening now” shows the song each person you follow is playing; tap it to play it too.',
+    'Share what you’re playing: off unless you turn it on (Moments → Following). When on, anyone on Moments can see the song you’re playing right now under your Moments name; it disappears when the song ends.',
+  ]},
   {version: '3.4.0', date: '2026-12-11', title: 'Favorites on your phone, smarter radio, your devices', items: [
     'Your favorites stay on this device: your 30 most-played songs download by themselves in the background (not on mobile data), so they start instantly and play offline. Turn it off in Settings → Playback.',
     'Smart Radio, which keeps the music going after your queue ends, now mixes in artists that the songs you just played have in common. A song you skip in its first 30 seconds twice stops coming back, while the rest of that artist’s songs still can.',

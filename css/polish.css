@@ -575,3 +575,13 @@ html[data-maintenance="1"] .maint-screen{display:flex!important}
 .pc-facts .pc-bad b{color:#ff8a8a}
 .acct-device{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--text) 6%,transparent)}
 .acct-device b{display:block;font-size:15px}.acct-device small{color:var(--muted);font-size:12px}
+/* Moments: friends */
+.mo-share{display:flex;gap:12px;align-items:flex-start;margin:4px 0 14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--text) 6%,transparent);cursor:pointer}
+.mo-share input{margin-top:3px;width:20px;height:20px;accent-color:var(--accent);flex:none}
+.mo-share b{display:block}.mo-share small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:2px}
+.mo-listening h2{font-size:18px;margin:0 0 10px}
+.mo-listening-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
+.mo-friend{flex:none;width:132px;text-align:left;border:0;padding:8px;border-radius:12px;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text);font:inherit;cursor:pointer}
+.mo-friend img,.mo-friend-blank{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;background:color-mix(in srgb,var(--text) 10%,transparent)}
+.mo-friend b{display:block;margin-top:6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo-friend small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

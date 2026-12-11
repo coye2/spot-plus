@@ -102,7 +102,8 @@ export function localSection(name, store, storage = ls) {
   if (name === 'moments') {
     let key = '', nick = '';
     try { key = JSON.parse(storage.getItem(MOMENTS_KEY) || '""'); nick = JSON.parse(storage.getItem(MOMENTS_NAME) || '""'); } catch { /* none yet */ }
-    return /^[a-f0-9]{64}$/.test(key) ? {key, name: String(nick || '')} : null;
+    const following = readJSON(storage, 'spotplus.momentsFollowing', []);
+    return /^[a-f0-9]{64}$/.test(key) ? {key, name: String(nick || ''), following: Array.isArray(following) ? following.slice(-500) : []} : null;
   }
   return null;
 }
@@ -137,7 +138,13 @@ export function mergeSection(name, local, remote) {
     for (const [id, list] of Object.entries(remote.adds || {})) adds[id] = unionBy(list, adds[id]);
     return {account, adds, covers: {...(local.covers || {}), ...(remote.covers || {})}};
   }
-  return remote; // settings, moments: the account's copy
+  if (name === 'moments') {
+    // Same Moments identity as the account; the people you follow on either device are combined.
+    const seen = new Set(), following = [];
+    for (const f of [...(remote.following || []), ...(local.following || [])]) if (f?.pubkey && !seen.has(f.pubkey)) { seen.add(f.pubkey); following.push(f); }
+    return {...remote, following};
+  }
+  return remote; // settings: the account's copy
 }
 
 export function applySection(name, v, store, storage = ls) {
@@ -167,7 +174,10 @@ export function applySection(name, v, store, storage = ls) {
     if (v.adds && typeof v.adds === 'object') store.writeSynced('spotifyAdds', v.adds);
     if (v.covers && typeof v.covers === 'object') store.writeSynced('plCovers', v.covers);
   } else if (name === 'moments' && /^[a-f0-9]{64}$/.test(v.key || '')) {
-    try { storage.setItem(MOMENTS_KEY, JSON.stringify(v.key)); storage.setItem(MOMENTS_NAME, JSON.stringify(String(v.name || '').slice(0, 40))); } catch { /* storage blocked */ }
+    try {
+      storage.setItem(MOMENTS_KEY, JSON.stringify(v.key)); storage.setItem(MOMENTS_NAME, JSON.stringify(String(v.name || '').slice(0, 40)));
+      if (Array.isArray(v.following)) storage.setItem('spotplus.momentsFollowing', JSON.stringify(v.following.filter((f) => /^[a-f0-9]{64}$/.test(f?.pubkey || '')).slice(-500)));
+    } catch { /* storage blocked */ }
   }
 }
 
@@ -207,7 +217,7 @@ export async function syncAccount({store, dirty = new Set(), first = false, call
     const r = remote.sections?.[name];
     if (r && r.at > (at[name] || 0)) {
       const local = localSection(name, store, storage);
-      const merging = upload.has(name) && ['library', 'history', 'spotify', 'downloads'].includes(name);
+      const merging = upload.has(name) && ['library', 'history', 'spotify', 'downloads', 'moments'].includes(name);
       const theirs = name === 'spotify' ? await unpack(r.v) : r.v;
       const next = merging ? mergeSection(name, local, theirs) : theirs;
       applySection(name, next, store, storage);

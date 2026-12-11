@@ -89,6 +89,9 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.5.0 (2026-12-11): friends on Moments
+- Follow (`spotplus.momentsFollowing`, ⋯ menu), Following tab (`fetchFeed({authors})`, live feed filtered to followed authors), "Listening now" strip (`friendsListening`: NIP-38 kind 30315, d=music, `expiration` = song end, `spotplus-song` tag), opt-in sharing (`spotplus.momentsShareListening`, default off; published from app.js on song change). Follows sync in the account `moments` section (merged as a union).
+
 ## 3.4.0 (2026-12-11): favorites offline, Smart Radio, devices
 - `keepFavourites()` (app.js): On Repeat (25) + most-played (n ≥ 3) up to 30, downloaded quietly every 30 min (not on cellular / data saver), tracked in `spotplus.autoKept`; songs that stop being favorites are removed unless in a kept list. Setting `keepFavorites` (default on).
 - Smart Radio (`mixes.radioAfter`): artists related to ≥2 of the last 3 artists add 2 top songs each (every third pick); per-song skips (`spotplus.songSkips`, early skip +1, finish −1, ≥2 = left out) also apply to Daily Mixes.
