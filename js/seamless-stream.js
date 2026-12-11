@@ -59,6 +59,9 @@ export class SeamlessStream {
     this.skipping = false;
     this.generation = 0;
     this.remoteWas = null;
+    this.download = null;
+    this.pendingKey = '';
+    this.streaming = false;
   }
 
   get active() { return !!this.media; }
@@ -69,6 +72,25 @@ export class SeamlessStream {
 
   /** Start the stream on `media` with the first song's complete audio. Returns the object URL to assign as src. */
   begin(media, blob, key, meta = {}) {
+    const gen = this.open(media);
+    this.streaming = false;
+    this.queue = this.queue.then(() => this.appendBlob(gen, blob, key, meta)).catch(e => this.failIf(gen, e));
+    return this.url;
+  }
+
+  /**
+   * Start the stream on `media` while the first song is still downloading: Spot+ fetches it in ONE request and
+   * appends each piece as it arrives, so playback starts on the first chunk. (On iPhone, a plain `src` makes Safari
+   * probe the relay with a 2-byte request first and hold back a big reserve before it plays.)
+   */
+  beginStreaming(media, url, key, meta = {}) {
+    const gen = this.open(media);
+    this.streaming = true;
+    this.queue = this.queue.then(() => this.appendStream(gen, url, key, meta)).catch(e => this.failIf(gen, e));
+    return this.url;
+  }
+
+  open(media) {
     this.detach();
     const MS = mediaSourceClass();
     if (!MS || !native) throw new Error('no MediaSource');
@@ -95,16 +117,19 @@ export class SeamlessStream {
       URL.revokeObjectURL(this.url); // the element holds it now
       this.sb = this.ms.addSourceBuffer(AAC);
       this.sb.mode = 'sequence';
-      this.sb.addEventListener('error', () => this.fail(new Error('stream buffer error')));
-    }).then(() => this.appendBlob(gen, blob, key, meta)).catch(e => this.fail(e));
-    return this.url;
+      this.sb.addEventListener('error', () => this.failIf(gen, new Error('stream buffer error')));
+    });
+    return gen;
   }
 
   /** Put the next song right behind the current one. Only one song is kept ahead. */
   append(blob, key, meta = {}) {
-    if (!this.active || this.hasNext(key)) return this.queue;
+    if (!this.active || this.hasNext(key) || this.pendingKey === key) return this.queue;
     const gen = this.generation;
-    this.queue = this.queue.then(() => this.dropFutureNow(gen)).then(() => this.appendBlob(gen, blob, key, meta)).catch(e => this.fail(e));
+    this.pendingKey = key; // the current song may still be downloading: queue this once, not on every check
+    const settle = () => { if (this.pendingKey === key) this.pendingKey = ''; };
+    this.queue = this.queue.then(() => this.dropFutureNow(gen)).then(() => this.appendBlob(gen, blob, key, meta))
+      .then(settle, (e) => { settle(); this.failIf(gen, e); });
     return this.queue;
   }
 
@@ -112,7 +137,7 @@ export class SeamlessStream {
   dropFuture() {
     if (!this.active || !this.upcoming) return this.queue;
     const gen = this.generation;
-    this.queue = this.queue.then(() => this.dropFutureNow(gen)).catch(e => this.fail(e));
+    this.queue = this.queue.then(() => this.dropFutureNow(gen)).catch(e => this.failIf(gen, e));
     return this.queue;
   }
 
@@ -139,7 +164,7 @@ export class SeamlessStream {
       if (!this.active) return;
     }
     const seg = this.current;
-    if (seg && !this.upcoming && !this.ended && seg.end > seg.start && raw >= seg.end - 0.25) {
+    if (seg && seg.complete && !this.upcoming && !this.ended && seg.end > seg.start && raw >= seg.end - 0.25) {
       this.ended = true;
       this.hooks.onEnd?.(seg);
     }
@@ -148,7 +173,7 @@ export class SeamlessStream {
   /** Near the end of the last song with nothing after it (a 'waiting' here is the end, not a stall). */
   atEnd() {
     const seg = this.current;
-    return !!(seg && !this.upcoming && seg.end > seg.start && this.rawTime() >= seg.end - 1.0);
+    return !!(seg && seg.complete && !this.upcoming && seg.end > seg.start && this.rawTime() >= seg.end - 1.0);
   }
 
   /** Leave the stream: give the element back its normal properties. The caller then assigns a normal src. */
@@ -156,6 +181,9 @@ export class SeamlessStream {
     if (!this.media) return;
     const media = this.media;
     this.generation++;
+    try { this.download?.abort(); } catch { /* already done */ }
+    this.download = null;
+    this.pendingKey = '';
     this.removeShims(media);
     if (this.remoteWas !== null) { try { media.disableRemotePlayback = this.remoteWas; } catch { /* ignore */ } }
     this.remoteWas = null;
@@ -187,9 +215,54 @@ export class SeamlessStream {
     if (gen !== this.generation) return;
     const end = this.bufferedEnd();
     if (!(end > start + 1)) throw new Error('song did not append');
-    this.segments.push({key, start, end, meta});
+    this.segments.push({key, start, end, meta, complete: true});
     this.ended = false;
     this.hooks.log?.(`gapless: queued "${meta.title || key}" (${Math.round(end - start)} s)`);
+  }
+
+  async appendStream(gen, url, key, meta) {
+    if (gen !== this.generation || !this.sb) return;
+    const ctrl = new AbortController();
+    this.download = ctrl;
+    const t0 = Date.now();
+    const res = await fetch(url, {signal: ctrl.signal, cache: 'no-store'});
+    if (gen !== this.generation) { ctrl.abort(); return; }
+    if (!res.ok || !res.body) throw new Error(`stream download failed (${res.status})`);
+    const start = this.bufferedEnd();
+    const seg = {key, start, end: start, meta, complete: false};
+    this.segments.push(seg);
+    const reader = res.body.getReader();
+    let parts = [], size = 0, first = true;
+    const stop = () => { reader.cancel().catch(() => {}); };
+    const flush = async () => {
+      if (!size) return;
+      const buf = new Uint8Array(size);
+      let at = 0;
+      for (const p of parts) { buf.set(p, at); at += p.byteLength; }
+      parts = []; size = 0;
+      await this.whenIdle(() => this.sb.appendBuffer(buf));
+      if (gen === this.generation) seg.end = Math.max(seg.end, this.bufferedEnd());
+    };
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (gen !== this.generation) return stop();
+      if (done) break;
+      parts.push(value); size += value.byteLength;
+      // A small first piece so sound starts at once, then bigger ones (fewer buffer updates).
+      if (size >= (first ? 40960 : 262144)) {
+        await flush();
+        if (gen !== this.generation) return stop();
+        if (first) this.hooks.log?.(`gapless: first audio in ${Date.now() - t0} ms`);
+        first = false;
+      }
+    }
+    await flush();
+    if (gen !== this.generation) return;
+    if (!(seg.end > seg.start + 1)) throw new Error('song did not append');
+    seg.complete = true;
+    this.download = null;
+    this.ended = false;
+    this.hooks.log?.(`gapless: streamed "${meta.title || key}" (${Math.round(seg.end - seg.start)} s in ${Date.now() - t0} ms)`);
   }
 
   async dropFutureNow(gen) {
@@ -229,6 +302,9 @@ export class SeamlessStream {
     });
   }
 
+  /** An error from a stream that was already replaced (a new song started) is not this stream's error. */
+  failIf(gen, err) { if (gen === this.generation) this.fail(err); }
+
   fail(err) {
     if (!this.active) return;
     this.hooks.log?.(`gapless: ${err?.message || err} — back to normal playback`);
@@ -237,6 +313,13 @@ export class SeamlessStream {
 
   offset() { return this.current?.start || 0; }
 
+  /** A song's length: what's in the stream once complete; while it downloads, its known length. */
+  segLength(seg) {
+    if (seg.complete) return seg.end - seg.start;
+    const known = Number(seg.meta?.duration) || 0;
+    return known > 0 ? known : Infinity;
+  }
+
   installShims(media) {
     const self = this;
     Object.defineProperty(media, 'currentTime', {
@@ -244,7 +327,7 @@ export class SeamlessStream {
       get() { return Math.max(0, native.currentTime.get.call(media) - self.offset()); },
       set(v) {
         const seg = self.current;
-        const len = seg ? seg.end - seg.start : Infinity;
+        const len = seg ? self.segLength(seg) : Infinity;
         native.currentTime.set.call(media, self.offset() + Math.max(0, Math.min(Number(v) || 0, len - 0.05)));
       },
     });
@@ -252,7 +335,8 @@ export class SeamlessStream {
       configurable: true,
       get() {
         const seg = self.current;
-        return seg && seg.end > seg.start ? seg.end - seg.start : native.duration.get.call(media);
+        const len = seg ? self.segLength(seg) : 0;
+        return len > 0 && Number.isFinite(len) ? len : native.duration.get.call(media);
       },
     });
     Object.defineProperty(media, 'buffered', {

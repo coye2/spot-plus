@@ -69,7 +69,12 @@ try {
   await ev(async (songs) => { (await import('./js/store.js')).setSettings({source: 'ytrelay', preloadNext: true}); (await import('./js/player.js')).playList(songs, 0); }, songs);
   const t0 = Date.now();
   await waitFor((x) => x.index === 0 && x.playing && x.pos > 0.3, 30000, 'song 1 starts');
-  console.log(`OK  song 1 playing after ${((Date.now() - t0) / 1000).toFixed(1)}s (classic start, nothing downloaded yet)`);
+  const s1 = await snap();
+  const streamed = s1.src.startsWith('blob:') && s1.log.some((l) => /streaming ".*" as it downloads/.test(l));
+  console.log(`OK  song 1 playing after ${((Date.now() - t0) / 1000).toFixed(1)}s (${streamed ? 'streamed into the gapless stream' : 'classic start'})`);
+  for (const l of s1.log.filter((l) => /gapless|playing "/.test(l))) console.log('      ' + l);
+  if (process.env.EXPECT_STREAM_FIRST !== '0') assert.ok(streamed, 'iPhone song 1 should stream into the gapless stream');
+  // A seek inside the downloading song must still work (it may wait for the download to reach that point).
 
   // Song 2 must become the first gapless song: let song 1 run past the download threshold, then cross into song 2.
   await ev(async () => (await import('./js/player.js')).seek(9));

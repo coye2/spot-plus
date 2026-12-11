@@ -387,6 +387,15 @@ function assignSrc(url) {
       logPlayback(`gapless stream unavailable (${e?.message || e})`);
       audio.src = url;
     }
+  } else if (streamFirstEligible(src, url)) {
+    try {
+      audio.src = seamless.beginStreaming(audio, url, api.streamKey(current()),
+        {title: current()?.title, source: src, duration: Number(src.duration) || Number(current()?.duration) || 0});
+      logPlayback(`gapless stream on, streaming "${current()?.title || '?'}" as it downloads`);
+    } catch (e) {
+      logPlayback(`gapless stream unavailable (${e?.message || e})`);
+      audio.src = url;
+    }
   } else {
     audio.src = url;
   }
@@ -1896,6 +1905,14 @@ function seamlessEligible() {
     && !isCaptured(audio) && !effectsOn() && !receiverFetchesSong() && !isWirelessOutputActive()
     && !mixSeconds && state.repeat !== 'one';
 }
+// iPhone: a plain relay src makes Safari probe with a 2-byte request and hold a big reserve before it plays.
+// Streaming the song into the gapless stream ourselves starts it on the first chunk. Android and desktop already
+// start instantly, so they keep the plain path. One failed stream turns this off for the rest of the session.
+let streamFirstBroken = false;
+function streamFirstEligible(src, url) {
+  return !streamFirstBroken && prefersAac() && src?.kind === 'ytrelay' && !src.prefetched && typeof url === 'string'
+    && url.includes('/yta?') && !/[?&]fmt=opus/.test(url) && streamableMime(src.mime) && seamlessEligible();
+}
 const seamless = new SeamlessStream({
   log: logPlayback,
   onBoundary: (segment, { skipped }) => seamlessAdvance(segment, skipped),
@@ -1904,6 +1921,7 @@ const seamless = new SeamlessStream({
     songFinished();
   },
   onError: () => {
+    if (seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
     gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
     if (gaplessErrors.length >= 2) {
       try { localStorage.setItem(GAPLESS_OFF_KEY, String(Date.now() + 864e5)); } catch { /* storage blocked */ }

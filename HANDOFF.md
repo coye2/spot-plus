@@ -89,6 +89,13 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## Learned 2026-12-11 (2.2.52): iPhone stream-first start
+- Owner report: Android and PC start instantly, iPhone did not. Cause: a plain relay `src` on iOS makes AVPlayer send a 2-byte probe request (a full relay → YouTube round trip) and buffer a big reserve before playing.
+- Fix: on iPhone (`prefersAac()`), a cold relay song (`ytrelay`, `/yta?`, AAC, not prefetched) goes through `SeamlessStream.beginStreaming()`: one `fetch`, chunks appended to the (Managed)MediaSource as they arrive (first piece 40 KB, then 256 KB). The song is a segment with `complete:false` until the download ends; `onEnd`/`atEnd` wait for `complete`, the next song is only appended after it (`pendingKey` stops repeat queuing), and duration/seek use the known song length while downloading.
+- Errors from a replaced stream are ignored (`failIf(gen, …)`): the relay-region race (`api.onRelayReady`) re-assigns the song ~100 ms later and the aborted first download used to count as a failure.
+- One streaming failure sets `streamFirstBroken` for the session → classic start. Android/desktop never take this path.
+- smoke-gapless (iPhone UA, Chromium): song 1 first audio 236 ms, whole 175 s song in 258 ms, song 1→2 now gapless. Set `EXPECT_STREAM_FIRST=0` to skip that assertion. Still unverified on a real iPhone.
+
 ## Learned 2026-12-11 (2.2.47): gapless stream
 - **js/seamless-stream.js** plays songs back to back from ONE (Managed)MediaSource on the main `<audio>`. When a song
   starts from a full download (track-prefetch), `assignSrc()` opens the stream instead of the blob URL; each next song,

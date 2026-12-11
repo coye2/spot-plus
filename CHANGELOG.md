@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.52 — Instant playback on iPhone
+_2026-12-11_
+
+- iPhone: the first song you tap now starts as soon as its first piece arrives. Spot+ downloads the song itself in one go instead of letting Safari check the server first and wait for a large reserve.
+- iPhone: the first song now joins the gapless stream too, so the change from your first song to the second has no pause, even with the screen locked.
+- If a phone can’t stream this way, Spot+ switches back to the normal start for that session, so nothing gets slower. Android and computers are unchanged.
+- New: Reset text to default (Themes → Color & Surface) puts text color and text shadow back to the theme’s own in one tap.
+
 ## 2.2.51 — Updates install completely
 _2026-12-11_
 

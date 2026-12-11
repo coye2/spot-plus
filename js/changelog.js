@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.52', date: '2026-12-11', title: 'Instant playback on iPhone', items: [
+    'iPhone: the first song you tap now starts as soon as its first piece arrives. Spot+ downloads the song itself in one go instead of letting Safari check the server first and wait for a large reserve.',
+    'iPhone: the first song now joins the gapless stream too, so the change from your first song to the second has no pause, even with the screen locked.',
+    'If a phone can’t stream this way, Spot+ switches back to the normal start for that session, so nothing gets slower. Android and computers are unchanged.',
+    'New: Reset text to default (Themes → Color & Surface) puts text color and text shadow back to the theme’s own in one tap.',
+  ]},
   {version: '2.2.51', date: '2026-12-11', title: 'Updates install completely', items: [
     'Fixed: part of the new gapless player was missing from Spot+’s offline copy. Opening Spot+ without a connection, or right after an update, could mix old and new parts, so new settings (like text color) didn’t take effect. Every part of the app is now saved together with each update.',
     'A new automatic check makes sure no part of the app can be left out of an update again.',
