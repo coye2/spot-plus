@@ -1368,6 +1368,36 @@ async function keepFavourites(){
   }catch{/* try again later */}
 }
 setTimeout(keepFavourites,45000);
+
+/* Re-check downloads after the matching rules change (3.6.1): a song downloaded before a fix may hold the wrong
+   recording (a live video for a Belmont song). Each download is matched again with the current rules; only songs
+   that now get a different upload are downloaded again, one at a time, never on mobile data. Songs you picked
+   yourself ("Pick another version") are left alone. */
+async function recheckDownloads(){
+  const KEY='spotplus.dlRecheck';
+  try{if(Number(localStorage.getItem(KEY)||0)>=api.MATCH_VERSION)return;}catch{return;}
+  const c=navigator.connection;
+  if(c?.saveData||c?.type==='cellular'||!navigator.onLine||dlJob)return;
+  let fixed=0;
+  for(const t of store.getDownloads()){
+    if(t.local||t.direct)continue;
+    const known=store.getVideoCache(t.id);
+    if(known?.manual||known?.matchVersion>=api.MATCH_VERSION)continue;
+    if(document.hidden||!navigator.onLine||dlJob)return; // carry on next time the app is open
+    try{
+      const best=(await api.candidates(t))[0];
+      if(best?.id&&best.id!==known?.id){
+        store.setVideoCache(t.id,null); // forget the old pick so the download takes the new one
+        await player.download(t);fixed++;
+      } else if(best?.id) store.setVideoCache(t.id,{...(known||{}),id:best.id,matchVersion:api.MATCH_VERSION});
+    }catch{/* try this one again next time */ return;}
+    await new Promise(r=>setTimeout(r,1500));
+  }
+  try{localStorage.setItem(KEY,String(api.MATCH_VERSION));}catch{}
+  if(fixed)toast(`Fixed ${plural(fixed,'downloaded song')}: they now have the right recording.`);
+}
+setTimeout(recheckDownloads,60000);
+setInterval(()=>{if(!document.hidden)recheckDownloads();},20*60e3);
 setInterval(()=>{if(!document.hidden)keepFavourites();},30*60e3);
 
 /* Every list in the library, kept downloaded: Liked Songs, your playlists and your Spotify copies. */
@@ -1429,10 +1459,14 @@ async function pickMatch(t) {
     const curId = store.getVideoCache(t.id)?.id;
     openSheet({
       head: `${sheetHead(t)}<div class="sheet-title">Pick the right version</div>`,
-      items: c.map((x) => ({ icon: x.id === curId ? I.check : I.note, label: x.title, sub: `${x.channel || 'YouTube'} · ${fmt(x.duration)}`, fn: () => {
+      items: c.map((x) => ({ icon: x.id === curId ? I.check : I.note, label: x.title, sub: `${x.channel || 'YouTube'} · ${fmt(x.duration)}`, fn: async () => {
         if (player.current()?.id === t.id) player.useMatch(x.id);
-        else store.setVideoCache(t.id, { id: x.id, manual: true });
-        toast('Saved — this version will be used from now on');
+        else store.setVideoCache(t.id, { id: x.id, manual: true, matchVersion: api.MATCH_VERSION });
+        // A downloaded song keeps playing its saved audio: download the chosen version in its place.
+        if (store.isDownloaded(t.id)) {
+          toast('Downloading this version in place of the old one…');
+          try { await player.download(t); toast('Saved. This version plays from now on, offline too.'); } catch (e) { toast('Couldn’t download this version: ' + e.message); }
+        } else toast('Saved. This version will be used from now on.');
       } })),
     });
   } catch (e) { closeSheet(); toast(e.message); }

@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.6.1 — Right recordings, downloads included
+_2026-12-11_
+
+- Smaller artists: an upload by someone other than the artist or their label that adds unexplained words in brackets (like “Bowser’s Castle (Des Moines)”, a concert video) no longer counts as the song.
+- Your downloads get fixed too: Spot+ checks each downloaded song against the new rules in the background (not on mobile data) and downloads the right recording only where it was wrong.
+- “Wrong song? Pick another version” now works on downloaded songs: the version you pick replaces the saved one.
+
 ## 3.6.0 — Faster starts on iPhone
 _2026-12-11_
 

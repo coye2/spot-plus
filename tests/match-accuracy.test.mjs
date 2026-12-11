@@ -74,3 +74,20 @@ test('a song that is itself a live recording still finds its live upload', async
   const items = [{id: 'aaaaaaaaaaa', title: 'Hollowed Out (Live)', channel: 'Belmont - Topic', duration: 188}];
   assert.equal(rankAudioMatches(items, {title: 'Hollowed Out (Live)', artist: 'Belmont', duration: 188, album: 'Live from Rax Trax, Chicago'})[0]?.id, 'aaaaaaaaaaa');
 });
+test('Belmont "Bowser\'s Castle": a city in brackets on a fan upload is not the song; clean uploads still win', async () => {
+  const {rankAudioMatches} = await import('../js/audio-selection.js');
+  const items = [
+    {id: 'aaaaaaaaaaa', title: "Belmont - Bowser's Castle (Des Moines)", channel: 'howdy', duration: 182},
+    {id: 'bbbbbbbbbbb', title: "Belmont - Bowser's Castle", channel: 'M D', duration: 172},
+    {id: 'ccccccccccc', title: 'Belmont "Bowser\'s Castle" Instrumental', channel: 'Pure Noise Records', duration: 178},
+    {id: 'ddddddddddd', title: "Belmont - Bowser's Castle (Karaoke)", channel: 'Oculus Karaoke', duration: 180},
+  ];
+  assert.equal(rankAudioMatches(items, {title: "Bowser's Castle", artist: 'Belmont', duration: 177})[0].id, 'bbbbbbbbbbb');
+});
+test('harmless brackets and brackets in the song’s own title are fine', async () => {
+  const {rankAudioMatches} = await import('../js/audio-selection.js');
+  for (const [title, own] of [['Belmont - Overstepping (Official Audio)', 'Overstepping'], ['Belmont - Overstepping (feat. Somebody)', 'Overstepping'], ['Belmont - Overstepping [HQ]', 'Overstepping'], ['Belmont - Overstepping (2018)', 'Overstepping'], ['Belmont - Stay (Interlude)', 'Stay (Interlude)']]) {
+    const r = rankAudioMatches([{id: 'aaaaaaaaaaa', title, channel: 'Some Uploader', duration: 200}, {id: 'bbbbbbbbbbb', title: 'Belmont - ' + own + ' (Brooklyn)', channel: 'Other Uploader', duration: 200}], {title: own, artist: 'Belmont', duration: 200});
+    assert.equal(r[0]?.id, 'aaaaaaaaaaa', title);
+  }
+});

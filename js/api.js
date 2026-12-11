@@ -509,7 +509,7 @@ export function instances(force = false) {
 // Shared match & stream lookup on the Spot+ bridge: edge-cached search and stream resolution.
 // Bump when the upload ranking changes, so songs picked by the old rules are checked again (4: 2026-12-07, alternate
 // mixes/versions rejected, radio edits matched, artist art tracks preferred, length gaps weigh more).
-const MATCH_VERSION = 5; // 5: concert videos without "live", fan subtitle copies, label channels (Belmont, 2026-12-11)
+export const MATCH_VERSION = 6; // 6: unexplained bracket tags on unofficial uploads ("Bowser's Castle (Des Moines)", 2026-12-11)
 export const MATCH_ENDPOINT = 'https://spot-plus-canvas.pwr97pnmkn.workers.dev/match';
 export const STREAM_ENDPOINT = 'https://spot-plus-canvas.pwr97pnmkn.workers.dev/stream';
 // Full songs from SoundCloud's official API through the worker (off until the worker has a SoundCloud key).

@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.6.1', date: '2026-12-11', title: 'Right recordings, downloads included', items: [
+    'Smaller artists: an upload by someone other than the artist or their label that adds unexplained words in brackets (like “Bowser’s Castle (Des Moines)”, a concert video) no longer counts as the song.',
+    'Your downloads get fixed too: Spot+ checks each downloaded song against the new rules in the background (not on mobile data) and downloads the right recording only where it was wrong.',
+    '“Wrong song? Pick another version” now works on downloaded songs: the version you pick replaces the saved one.',
+  ]},
   {version: '3.6.0', date: '2026-12-11', title: 'Faster starts on iPhone', items: [
     'iPhone: if the Spot+ server you’re on hasn’t sent any music within about 1.6 seconds, Spot+ now asks the next-best server at the same time and plays whichever answers first. Before, a stuck server could make a song wait up to 12 seconds before Spot+ tried another.',
   ]},

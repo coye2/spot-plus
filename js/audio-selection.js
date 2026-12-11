@@ -94,6 +94,12 @@ const US_STATE = '(?:A[LKZR]|C[AOT]|D[EC]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|
 const SHOW_RE = new RegExp(String.raw`\b\d{1,2}[/.-]\d{1,2}[/.-](?:\d{2}|\d{4})\b|,\s?${US_STATE}\b|\bfull\s+(?:set|show|concert)\b|\b(?:tour|festival|fest)\s+(?:19|20)\d{2}\b|\b(?:19|20)\d{2}\s+(?:tour|festival)\b|\bin\s+concert\b|\bpro[\s-]?shot\b|\bfront\s+row\b|\bbarricade\b`, 'i');
 // Re-uploads with subtitles or translations: someone else's copy of the song, usually re-encoded.
 export const FAN_COPY_RE = /\b(?:sub(?:\.|s)?\s*(?:espa[nñ]ol|ingl[eé]s|english|pt|br)|subtitulad[ao]|traducid[ao]|traduç[aã]o|legendad[ao]|letra|lyrics?\s+(?:español|em\s+portugu[eê]s)|nightcore|sped\s+up|slowed)\b/i;
+const HARMLESS_TAG_RE = /^(?:official\s*(?:audio|video|music\s*video|lyric\s*video|visuali[sz]er)?|audio|hq|hd|4k|lyrics?|lyric\s*video|explicit|clean|remaster(?:ed)?(?:\s*\d{4})?|\d{4}\s*remaster(?:ed)?|music\s*video|video|visuali[sz]er|full\s*song|album\s*version|single|from\s.+|prod\.?\s.+|feat\.?\s.+|ft\.?\s.+|with\s.+|[0-9]{4})$/i;
+function unexplainedTag(rawTitle, track) {
+  const mine = String(track?.title || '').toLowerCase();
+  const tags = [...String(rawTitle || '').matchAll(/[([]([^)\]]{2,60})[)\]]/g)].map((m) => m[1].trim());
+  return tags.some((tag) => !HARMLESS_TAG_RE.test(tag) && !mine.includes(tag.toLowerCase()) && !String(track?.artist || '').toLowerCase().includes(tag.toLowerCase()));
+}
 const LABEL_CHANNEL_RE = /\b(?:records|recordings|music group|entertainment|label)\b/i;
 const UNWANTED_TITLE_RE = /\b(?:empty arena|in an empty|other room|another room|crowd sounds|mashup|mash up|medley|megamix|bootleg|blend|versus|vs|reaction|tutorial|lesson|chords|tabs|synthesia|midi|bass boosted|bass boost|earrape|ear rape|muffled|underwater|from another room|in a bathroom|rain sounds|car bass|tiktok version|tiktok audio|fan made|fanmade|unofficial|amv|gmv|mmv|snippet|teaser|trailer|review|interview|behind the scenes|making of|breakdown|explained|1 hour|10 hours|full album|looped|loop)\b/;
 
@@ -272,6 +278,10 @@ export function rankAudioMatches(items, track) {
     const isMusicVideo = /\b(?:official\s+(?:music\s+)?video|music\s+video|from\s+.*\bfilm\b)\b/i.test(rawTitle);
     const isFanLyrics = !exactArtist && /\b(?:lyrics?|lyric\s+video|subtitulada|traducida)\b/i.test(rawTitle);
     const isFanCopy = !exactArtist && FAN_COPY_RE.test(rawTitle) && !FAN_COPY_RE.test(String(track?.title || ''));
+    // An upload by someone other than the artist, their label or YouTube's studio channel that adds unexplained
+    // words in brackets is a different recording more often than not: "Bowser's Castle (Des Moines)" was a concert
+    // video (Belmont, 2026-12-11). Harmless additions (Official Audio, HQ, Lyrics, Explicit…) don't count.
+    const extraTag = !exactArtist && !isTopic && unexplainedTag(rawTitle, track);
     // A record label's channel with the band in the title is an official upload (Pure Noise Records, Mutant League).
     const isLabel = !exactArtist && artistInTitle && LABEL_CHANNEL_RE.test(rawChannel);
 
@@ -306,6 +316,7 @@ export function rankAudioMatches(items, track) {
         - (isMusicVideo ? 24 : 0)
         - (isFanLyrics ? 14 : 0)
         - (isFanCopy ? 30 : 0)
+        - (extraTag ? 45 : 0)
         + (isLabel ? 18 : 0)
         // Seconds off the real length usually mean a video intro/outro or a different edit: each one past 3 counts triple.
         - delta - Math.max(0, delta - 3) * 2;

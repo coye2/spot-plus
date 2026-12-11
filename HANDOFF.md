@@ -89,6 +89,10 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.6.1 (2026-12-11): Belmont again + downloads
+- “Bowser’s Castle” has no studio upload on YouTube or YouTube Music (checked: search, “Provided to YouTube by”, YTM search) and isn't on Deezer; candidates are the label's music video (+36 s), instrumental/karaoke/live uploads, a city-tagged concert video “(Des Moines)” and a clean 172 s copy. `unexplainedTag()` (−45) for non-artist/non-Topic uploads whose bracket text isn't harmless (official audio, HQ, lyrics, feat., year…) or part of the song's own title. `MATCH_VERSION` 6 (exported).
+- Downloads kept their old (live) audio: `recheckDownloads()` (app.js) re-ranks each download whose remembered match predates `MATCH_VERSION` and re-downloads only when the pick changed (not on cellular, one at a time, skips manual picks; `spotplus.dlRecheck`). `pickMatch` re-downloads a downloaded song with the chosen version. Verified in Chromium: planted download from the concert video → re-matched to the clean upload and saved (2.0 MB).
+
 ## 3.6.0 (2026-12-11): iOS start racing (tested in WebKit)
 - Playwright WebKit (`node /tmp/lk/node_modules/playwright-core/cli.js install webkit`, PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb) runs the live site with an iPhone UA: it has MediaSource (not ManagedMediaSource) and plays AAC, so the stream-first path runs. Note: the page's upgrade-insecure-requests sends localhost subresources over https, so test routes must match both schemes; use waitUntil 'domcontentloaded'.
 - Found: a region that answers the warm probe but then stalls the download held the first song for up to 12 s (stall budget for cold relay starts) before a retry. `SeamlessStream.race()`: if no audio within 1.6 s, the next-best region (`api.relayHedgeUrls`, up to 3, best odds first, never one that refused the song) is asked too; first audio wins, the rest are aborted; a fast failure moves on at once. Normal WebKit starts 0.8–1.4 s; with stalling regions ~4 s (was 12 s+).
