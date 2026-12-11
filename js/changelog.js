@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.7.0', date: '2026-12-11', title: 'The official recording, found by its code', items: [
+    'Every released recording has an official code (its ISRC). Spot+ now looks it up and finds the exact album recording that labels and artists upload to YouTube, whatever its title says. Movements’ “Nineteen”, Belmont’s “Bowser’s Castle” and “Colorblind” now play the real studio recordings, not live or fan uploads.',
+    'When a recording has no official upload, Spot+ falls back to its careful title matching. Songs you played before and your downloads are matched again.',
+  ]},
   {version: '3.6.1', date: '2026-12-11', title: 'Right recordings, downloads included', items: [
     'Smaller artists: an upload by someone other than the artist or their label that adds unexplained words in brackets (like “Bowser’s Castle (Des Moines)”, a concert video) no longer counts as the song.',
     'Your downloads get fixed too: Spot+ checks each downloaded song against the new rules in the background (not on mobile data) and downloads the right recording only where it was wrong.',

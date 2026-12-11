@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.7.0 — The official recording, found by its code
+_2026-12-11_
+
+- Every released recording has an official code (its ISRC). Spot+ now looks it up and finds the exact album recording that labels and artists upload to YouTube, whatever its title says. Movements’ “Nineteen”, Belmont’s “Bowser’s Castle” and “Colorblind” now play the real studio recordings, not live or fan uploads.
+- When a recording has no official upload, Spot+ falls back to its careful title matching. Songs you played before and your downloads are matched again.
+
 ## 3.6.1 — Right recordings, downloads included
 _2026-12-11_
 

@@ -91,3 +91,15 @@ test('harmless brackets and brackets in the song’s own title are fine', async 
     assert.equal(r[0]?.id, 'aaaaaaaaaaa', title);
   }
 });
+test('an upload found by the song’s ISRC wins, even titled "(Live Video)"', async () => {
+  const {rankAudioMatches} = await import('../js/audio-selection.js');
+  const items = [
+    {id: 'aaaaaaaaaaa', title: 'Movements - Nineteen', channel: 'none', duration: 227},
+    {id: 'bbbbbbbbbbb', title: 'Movements - Nineteen (Live Video)', channel: 'Fearless Records', duration: 244},
+    {id: 'ccccccccccc', title: 'Nineteen', channel: 'Movements: Official', duration: 242, isrc: true},
+  ];
+  assert.equal(rankAudioMatches(items, {title: 'Nineteen', artist: 'Movements', duration: 241})[0].id, 'ccccccccccc');
+  // An ISRC hit of the wrong length (a different edit) gets no special treatment.
+  const far = rankAudioMatches([{...items[2], duration: 300}, items[0]], {title: 'Nineteen', artist: 'Movements', duration: 241});
+  assert.notEqual(far[0]?.score, 1000);
+});

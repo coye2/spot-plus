@@ -509,7 +509,7 @@ export function instances(force = false) {
 // Shared match & stream lookup on the Spot+ bridge: edge-cached search and stream resolution.
 // Bump when the upload ranking changes, so songs picked by the old rules are checked again (4: 2026-12-07, alternate
 // mixes/versions rejected, radio edits matched, artist art tracks preferred, length gaps weigh more).
-export const MATCH_VERSION = 6; // 6: unexplained bracket tags on unofficial uploads ("Bowser's Castle (Des Moines)", 2026-12-11)
+export const MATCH_VERSION = 7; // 7: ISRC lookup finds the official recording ("Nineteen (Live Video)", 2026-12-11)
 export const MATCH_ENDPOINT = 'https://spot-plus-canvas.pwr97pnmkn.workers.dev/match';
 export const STREAM_ENDPOINT = 'https://spot-plus-canvas.pwr97pnmkn.workers.dev/stream';
 // Full songs from SoundCloud's official API through the worker (off until the worker has a SoundCloud key).
@@ -910,6 +910,48 @@ async function fetchBridgeItems(q, signal) {
   }
   return abortable(sharedJob, signal);
 }
+/* ISRC (3.7): every commercial recording has a unique code, and YouTube's official uploads (Topic art tracks and
+   official channels) can be found by searching it in quotes. When that finds an upload of the right length, it is
+   the album recording, no guessing from titles. Deezer gives the code: directly for its own songs, by an exact
+   artist + title + length match for songs from a Spotify import. Codes are kept on the device (misses for 2 weeks). */
+const ISRC_KEY = 'spotplus.isrc';
+const isrcCache = () => { try { return JSON.parse(localStorage.getItem(ISRC_KEY) || '{}'); } catch { return {}; } };
+function saveIsrc(id, code) {
+  const all = isrcCache(); all[id] = code || -Date.now();
+  const keys = Object.keys(all); if (keys.length > 4000) keys.slice(0, keys.length - 4000).forEach((k) => delete all[k]);
+  try { localStorage.setItem(ISRC_KEY, JSON.stringify(all)); } catch { /* storage full */ }
+}
+const isrcNorm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+export async function trackIsrc(t) {
+  if (!t || t.local || t.direct || t.provider === 'podcast') return '';
+  if (/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(t.isrc || '')) return t.isrc;
+  const id = String(t.id), saved = isrcCache()[id];
+  if (typeof saved === 'string') return saved;
+  if (typeof saved === 'number' && Date.now() + saved < 14 * 864e5) return '';
+  let code = '';
+  try {
+    let deezerId = /^\d+$/.test(id) ? id : (/^\d+$/.test(String(t.deezerId || '')) ? String(t.deezerId) : '');
+    if (!deezerId && t.title && t.artist) {
+      const first = String(t.artist).split(/\s*(?:,|&|\bfeat\.?|\bft\.?)\s*/i)[0];
+      // Plain words: Deezer's artist:"" track:"" syntax returns nothing for many songs (Belmont, Movements).
+      const hits = data(await jsonp('/search', {q: `${first} ${String(t.title).replace(/"/g, '')}`, limit: 10}));
+      const hit = hits.find((h) => isrcNorm(h.title) === isrcNorm(t.title) && isrcNorm(h.artist?.name) === isrcNorm(first) && (!t.duration || Math.abs(h.duration - t.duration) <= 3));
+      deezerId = hit ? String(hit.id) : '';
+    }
+    if (deezerId) code = String((await jsonp(`/track/${deezerId}`))?.isrc || '');
+  } catch { return ''; } // a network hiccup isn't a miss: ask again next time
+  if (!/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(code)) code = '';
+  saveIsrc(id, code);
+  return code;
+}
+async function isrcMatches(t, signal) {
+  const code = await trackIsrc(t);
+  if (!code) return [];
+  const items = await fetchBridgeItems(`"${code}"`, signal);
+  const want = Number(t.duration) || 0;
+  return (items || []).filter((x) => !want || Math.abs((Number(x.duration) || 0) - want) <= 8).map((x) => ({...x, isrc: true}));
+}
+
 async function bridgeMatches(t, signal) {
   if (matchDown > Date.now()) throw new Error('Match lookup paused');
   signal?.throwIfAborted?.();
@@ -928,11 +970,18 @@ async function bridgeMatches(t, signal) {
     }
   };
   let lastErr = null;
+  // The ISRC lookup runs alongside the normal search; it gets at most 1.5 s more once the search is back.
+  const byIsrc = isrcMatches(t, signal).catch(() => []);
   try {
     merge(await fetchBridgeItems(primaryQ, signal));
   } catch (e) {
     if (signal?.aborted) throw e;
     lastErr = e;
+  }
+  const official = await Promise.race([byIsrc, new Promise((r) => setTimeout(() => r([]), 1500))]);
+  if (official.length) {
+    for (const x of official) { const i = pool.findIndex((p) => p.id === x.id); if (i >= 0) pool.splice(i, 1); seen.add(x.id); }
+    pool.unshift(...official);
   }
   let matches = best(pool, t);
   // If primary lookup missed or only yielded non-official/weak hits, run one clean fallback query

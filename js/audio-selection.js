@@ -219,6 +219,11 @@ export function rankAudioMatches(items, track) {
   const crewCompact = crew.map(a => a.replace(/ /g, ''));
 
   return (items || []).map(item => {
+    // Found by the recording's ISRC (its official code) and the right length: this is the album recording, whatever
+    // its title says ("Nineteen (Live Video)" carries the studio audio). It outranks every title-based guess (3.7).
+    if (item?.isrc && (!expected || Math.abs((Number(item.duration) || 0) - expected) <= 8)) {
+      return { ...item, why: 'the official recording (matched by its ISRC code)', score: 1000 - Math.abs((Number(item.duration) || 0) - expected) };
+    }
     const rawTitle = String(item?.title || '');
     const rawChannel = String(item?.channel || item?.author || '');
     const name = baseTitle(rawTitle);
