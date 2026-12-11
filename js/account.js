@@ -12,6 +12,15 @@ export const SECTIONS = ['library', 'settings', 'history', 'moments', 'spotify',
 
 /* Downloads: the audio stays on each device; the account keeps every device's list of downloaded songs and kept
    lists, so another device can offer to download the same music. Each device only ever changes its own entry. */
+/* Settings that belong to one device: where its audio comes from and its own setup. They never travel, so a
+   choice that works on an iPhone can't break playback on an Android phone (and the reverse). */
+export const DEVICE_SETTINGS = ['source', 'quality', 'customPiped', 'customInvidious', 'customHifi', 'spotifyClientId', 'spotifyRelayUrl', 'sidebarWidth', 'preloadNext', 'gapless'];
+export function shareableSettings(settings = {}) {
+  const out = {...settings};
+  for (const k of DEVICE_SETTINGS) delete out[k];
+  if (out.scene && out.scene.kind !== 'catalog') delete out.scene; // a photo uploaded on one device isn't on the others
+  return out;
+}
 const DEVICE = 'spotplus.deviceId', KNOWN = 'spotplus.accountDownloads', KEEP = 'spotplus.keepDownloaded';
 export function deviceId(storage = ls) {
   let id = ''; try { id = storage.getItem(DEVICE) || ''; } catch { /* storage blocked */ }
@@ -77,7 +86,7 @@ const unionBy = (a = [], b = []) => { const out = byId(a); for (const [id, x] of
 
 export function localSection(name, store, storage = ls) {
   if (name === 'library') return {...store.librarySnapshot(), pins: store.getPins(), spotifyLinks: store.getSpotifyLinks()};
-  if (name === 'settings') return {settings: store.getSettings(), themes: store.getThemes()};
+  if (name === 'settings') return {settings: shareableSettings(store.getSettings()), themes: store.getThemes()};
   if (name === 'history') return {recent: store.getRecent(), plays: store.getPlays(), searches: store.getSearches()};
   if (name === 'downloads') {
     const devices = {...readJSON(storage, KNOWN, {})};
@@ -138,7 +147,7 @@ export function applySection(name, v, store, storage = ls) {
     if (Array.isArray(v.pins)) store.writeSynced('pins', v.pins.filter((p) => typeof p === 'string'));
     if (Array.isArray(v.spotifyLinks)) store.writeSynced('spotifyLinks', v.spotifyLinks);
   } else if (name === 'settings') {
-    if (v.settings && typeof v.settings === 'object') store.setSettings(v.settings);
+    if (v.settings && typeof v.settings === 'object') store.setSettings(shareableSettings(v.settings));
     if (Array.isArray(v.themes)) store.writeSynced('themes', v.themes.filter((t) => t && typeof t.id === 'string'));
   } else if (name === 'history') {
     if (Array.isArray(v.recent)) store.writeSynced('recent', v.recent);

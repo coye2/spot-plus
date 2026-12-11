@@ -89,6 +89,10 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.0.3 (2026-12-11): device-only settings
+- Owner report: Android showed unavailable audio / no songs after signing in. Live Android check (search + play) worked, so the cause was the synced settings: `source`, `quality`, custom servers, Spotify client/relay, `sidebarWidth`, `preloadNext`, `gapless` and uploaded-photo `scene` are now in `DEVICE_SETTINGS` and never sent or applied (`shareableSettings`). Devices already overwritten keep the copied value until changed in Settings.
+- Also seen tonight: YouTube's bot check refuses some uploads from every relay region (e.g. c5gGIn3VvaY) while others play; the relay's `alt=` fallback covers it.
+
 ## 3.0.2 (2026-12-11): sections new in an update
 - Bug (owner report, iOS → Android): devices signed in on 3.0.0 only uploaded dirty sections, so the new `spotify`/`downloads` sections were never sent. `syncAccount` now uploads (merging) any section missing from `state.at`; empty ones are recorded as `at[name]=0`. Sync errors are saved (`lastError`) and shown on the account page.
 

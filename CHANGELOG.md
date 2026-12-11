@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.0.3 — Each device keeps its own audio setup
+_2026-12-11_
+
+- Fixed: signing in on a second device copied the first device’s audio source and server setup, which could leave songs unavailable there (for example an iPhone setting on an Android phone). Audio source, quality, custom servers, Spotify Playback setup, gapless and preloading now stay on each device. Themes, colors and everything else still follow your account.
+- A background photo you uploaded stays on the device it’s on (the photo itself isn’t in your account); backgrounds from the gallery still sync.
+
 ## 3.0.2 — Spotify playlists reach your other devices
 _2026-12-11_
 

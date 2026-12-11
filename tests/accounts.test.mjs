@@ -317,3 +317,17 @@ test('a phone signed in before 3.0.1 still uploads its Spotify import (sections 
   await syncAccount({store: ios, call: spy, now: t.now, storage: lsI});
   assert.deepEqual(pushes, []);
 });
+
+test('device-only settings (audio source, servers, uploaded background) never travel between devices', async () => {
+  const {shareableSettings, applySection, localSection} = await import('../js/account.js');
+  const iphone = {source: 'spotify', quality: 'high', customHifi: 'https://x', spotifyClientId: 'abc', themePreset: 'amber', textColor: '#a8dcff', scene: {kind: 'upload', id: 'u1'}};
+  const shared = shareableSettings(iphone);
+  assert.deepEqual(shared, {themePreset: 'amber', textColor: '#a8dcff'});
+  assert.deepEqual(shareableSettings({scene: {kind: 'catalog', id: '123'}}).scene, {kind: 'catalog', id: '123'});
+  let android = {source: 'auto', themePreset: 'pine'};
+  const store = {getSettings: () => android, getThemes: () => [], setSettings: (p) => { android = {...android, ...p}; }, writeSynced: () => {}};
+  applySection('settings', {settings: iphone, themes: []}, store);
+  assert.equal(android.source, 'auto', 'Android keeps its own audio source');
+  assert.equal(android.themePreset, 'amber', 'looks still follow the account');
+  assert.equal('source' in localSection('settings', {getSettings: () => iphone, getThemes: () => []}).settings, false);
+});

@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.0.3', date: '2026-12-11', title: 'Each device keeps its own audio setup', items: [
+    'Fixed: signing in on a second device copied the first device’s audio source and server setup, which could leave songs unavailable there (for example an iPhone setting on an Android phone). Audio source, quality, custom servers, Spotify Playback setup, gapless and preloading now stay on each device. Themes, colors and everything else still follow your account.',
+    'A background photo you uploaded stays on the device it’s on (the photo itself isn’t in your account); backgrounds from the gallery still sync.',
+  ]},
   {version: '3.0.2', date: '2026-12-11', title: 'Spotify playlists reach your other devices', items: [
     'Fixed: if you signed in on 3.0.0, your Spotify import (Spotify liked songs and “Spotify copy” playlists) was never sent to your account, so your other devices didn’t get it. It’s sent on the next sync now.',
     'The account page now says when a sync didn’t finish, and why.',
