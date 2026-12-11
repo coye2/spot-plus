@@ -1892,7 +1892,7 @@ const GAPLESS_OFF_KEY = 'spotplus.gapless.offUntil';
 const gaplessOffHere = () => { try { return Number(localStorage.getItem(GAPLESS_OFF_KEY) || 0) > Date.now(); } catch { return false; } };
 let gaplessErrors = [];
 function seamlessEligible() {
-  return isFeatureEnabled('sPlusGaplessStream') && seamlessSupported() && !gaplessOffHere()
+  return isFeatureEnabled('sPlusGaplessStream') && store.getSettings().gapless !== false && seamlessSupported() && !gaplessOffHere()
     && !isCaptured(audio) && !effectsOn() && !receiverFetchesSong() && !isWirelessOutputActive()
     && !mixSeconds && state.repeat !== 'one';
 }

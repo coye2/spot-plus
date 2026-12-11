@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.47 — Gapless playback: no more pauses between songs
+_2026-12-11_
+
+- Songs now flow straight into each other with no pause, the way Spotify does it. Spot+ plays one continuous stream and adds each next song behind the current one as soon as it has downloaded, so the music never stops between tracks.
+- This also works with the screen off: your iPhone no longer has to start a new song in the background, which is where songs used to stall or start over.
+- Skipping to a song that is already downloaded is now instant.
+- If anything goes wrong, Spot+ switches back to the previous way of playing by itself. You can also turn it off in Settings → Playback → Gapless playback.
+- Sound studio: tips for louder, clearer AirPods and Beats that work in every app with the screen off (iPhone’s Headphone Accommodations).
+
 ## 2.2.46 — Relay recovery and complete-song preloading
 _2026-12-08_
 

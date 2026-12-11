@@ -936,6 +936,7 @@ async function viewSettings() {
 
   <section class="set-group"><h2>Playback</h2>
     ${short('preloadNext', 'Prepare the next song', 'Next song starts instantly. Off on data saver.')}
+    ${short('gapless', 'Gapless playback', 'Songs flow into each other with no pause, even with the screen off. Turn off if songs stop between tracks.')}
     <label class="field"><span>Crossfade<small>${player.crossfadeSupported ? 'Blend songs into each other.' : 'Not supported in this browser.'}</small></span>${sel('automix', [['0', 'Off'], ['3', '3 s'], ['6', '6 s'], ['9', '9 s'], ['12', '12 s']])}</label>
     ${short('smartRadio', 'Smart Radio', 'Keep playing similar songs when your queue ends.')}
     ${short('showExplicit', 'Allow explicit content')}

@@ -1,6 +1,6 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
-Last updated 2026-11-19, version 1.9.49. Research on Metrolist/NewPipe/ViMusic/OuterTune: docs/relay-research.md. Read this before changing playback.
+Last updated 2026-12-11, version 2.2.47. Research on Metrolist/NewPipe/ViMusic/OuterTune: docs/relay-research.md. Read this before changing playback.
 
 ## What Spot+ is
 A music PWA (GitHub Pages: https://coye2.github.io/spot-plus/) plus a Cloudflare Worker
@@ -88,6 +88,28 @@ Key facts learned the hard way:
 - **Audit tooling:** /tmp scripts aren't kept; the approach: seed library via store APIs, visit routes at 390×844
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
+
+## Learned 2026-12-11 (2.2.47): gapless stream
+- **js/seamless-stream.js** plays songs back to back from ONE (Managed)MediaSource on the main `<audio>`. When a song
+  starts from a full download (track-prefetch), `assignSrc()` opens the stream instead of the blob URL; each next song,
+  once downloaded, is appended behind it (`seamlessFeed()`, AAC/MP4 only, 'sequence' mode). The element never changes
+  source, so there is no gap and nothing new for iOS to start with the screen locked. `next()` jumps into a queued song
+  (17-28 ms in tests).
+- While active, `audio.currentTime/duration/buffered` are own-property shims reporting the CURRENT song; the player
+  is told at each boundary (`seamlessAdvance()`), which switches `state.index`, `state.source`, lock screen, save.
+- Not used with AirPlay/Cast, effects (Web Audio), AutoMix, repeat-one. Any `assignSrc()`, the silence bridge, unlock
+  or embed upgrade calls `seamless.detach()` first. Stream errors fall back to `load({startAt, keepSkip})`; two errors
+  in a day turn it off on that phone (`spotplus.gapless.offUntil`). Switches: Settings → Gapless playback
+  (`gapless`), flag `sPlusGaplessStream`.
+- Tests: `scripts/smoke-gapless.mjs` (live worker; crosses song changes visible and hidden; skip). In some sandboxes
+  Chromium sends even localhost through the proxy; that script serves dist/ through page routes for that reason
+  (smoke-playback.mjs still fails there with 405s).
+- **Not yet verified on an iPhone**: ManagedMediaSource opening, background crossing, lock-screen title at the change.
+  Ask the owner for a playback report: look for "gapless stream on", "gapless into", "gapless: … back to normal".
+- Next step if it holds up: stream the FIRST song into the stream too (append the relay response progressively), so
+  even song 1 → 2 has no source change.
+- Earbuds: AutoEq/EQ/limiter (dsp.js) only run while the app is open; `handOffForBackground()` drops Web Audio when
+  hidden, and iOS ignores `audio.volume`. The AutoEq tab points to iOS Headphone Accommodations for screen-off tuning.
 
 ## Open issues (in priority order)
 1. **Songs sometimes stop playing until the app is restarted (iPhone).** Cause not confirmed.

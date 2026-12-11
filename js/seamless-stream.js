@@ -88,7 +88,7 @@ export class SeamlessStream {
     this.installShims(media);
     const opened = new Promise((resolve, reject) => {
       this.ms.addEventListener('sourceopen', resolve, {once: true});
-      setTimeout(() => reject(new Error('stream did not open')), 8000);
+      setTimeout(() => reject(new Error('stream did not open')), 3000); // fall back quickly if this phone won't open it
     });
     this.queue = opened.then(() => {
       if (gen !== this.generation) return;

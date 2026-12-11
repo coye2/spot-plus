@@ -128,7 +128,8 @@ export function renderAudioStudio({ tab = 'eq', selectedBand = 0, autoEqQuery = 
       <div class="row-btns" style="margin-top:10px">
         <button type="button" class="btn small" data-act="autoeq-import">Import AutoEq text</button>
       </div>
-      <p class="settings-note">${esc(autoeq.AUTOEQ_ATTRIBUTION)}</p>`;
+      <p class="settings-note">${esc(autoeq.AUTOEQ_ATTRIBUTION)}</p>
+      <p class="settings-note"><b>With the screen off:</b> iPhone pauses Spot+'s sound studio in the background, so the correction above applies while Spot+ is open. For AirPods and Beats, iPhone can tune the sound itself, in every app and with the screen off: Settings → Accessibility → Audio &amp; Visual → Headphone Accommodations (pick “Balanced Tone” or “Vocal Range”, or run Custom Audio Setup). If songs sound quiet, check Settings → Sounds &amp; Haptics → Headphone Safety → Reduce Loud Audio.</p>`;
   } else if (activeTab === 'dsp') {
     const slider = (key, label, min, max, step, fmt) =>
       `<label class="fx-slider"><span>${label}<b id="dspv-${key}">${fmt(s[key])}</b></span><input type="range" data-dsp-range="${key}" min="${min}" max="${max}" step="${step}" value="${s[key]}" aria-label="${label}"></label>`;
