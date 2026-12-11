@@ -8,6 +8,8 @@ export const DEFAULT_FLAGS = Object.freeze({
   sPlusStateMachine: true,
   sPlusRecoveryCheckpoint: true,
   sPlusAdaptivePreload: true,
+  // Gapless playback: songs play back to back from one continuous stream (js/seamless-stream.js).
+  sPlusGaplessStream: true,
   sPlusCrossfadeGuard: true,
   sPlusGracefulDegradation: true,
   sPlusNetworkTimeouts: true,

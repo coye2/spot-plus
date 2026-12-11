@@ -43,7 +43,8 @@ export async function prefetchAudio(key, source, {fetcher = globalThis.fetch, ti
     const range = response.headers?.get?.('content-range');
     if (range && !new RegExp(`^bytes 0-${blob.size - 1}/${blob.size}$`).test(range)) return false;
     const typed = blob.type ? blob : new Blob([blob], {type: source.mime || 'audio/mp4'});
-    ready.set(key, {objectUrl: URL.createObjectURL(typed), bytes: typed.size, source: {...source}, at: Date.now()});
+    // The Blob is kept too: the gapless stream (seamless-stream.js) appends the song's bytes behind the current one.
+    ready.set(key, {objectUrl: URL.createObjectURL(typed), blob: typed, bytes: typed.size, source: {...source}, at: Date.now()});
     evict();
     return true;
   } catch {
@@ -63,6 +64,9 @@ export function takeAudio(key) {
 }
 
 export const hasAudio = (key) => ready.has(key);
+
+/** Look at a downloaded song without taking it (the gapless stream copies its bytes; the entry stays for fallback). */
+export const peekAudio = (key) => ready.get(key) || null;
 
 /** A song that just played from memory: keep it for "previous" / replay instead of throwing it away. */
 export function giveBack(key, entry) {

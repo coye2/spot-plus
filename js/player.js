@@ -2,6 +2,7 @@
 // dual-element predictive buffering, adaptive stall recovery, lock-screen controls, and offline downloads.
 import { logPlayback } from './playback-log.js';
 import * as trackPrefetch from './track-prefetch.js';
+import { SeamlessStream, seamlessSupported, streamableMime } from './seamless-stream.js';
 import * as api from './api.js';
 import * as store from './store.js';
 import { NextAudioBuffer } from './audio-buffer.js';
@@ -376,7 +377,19 @@ function assignSrc(url) {
   if (typeof url === 'string' && url.includes('/yta?')) telemetry.recordRelayRequest('yta-get');
   // The media element can still fire an asynchronous error queued from its previous src.
   suppressError = true;
-  audio.src = url;
+  if (seamless.active) seamless.detach();
+  const src = state.source;
+  if (src?.prefetched && src.blob && url === src.url && seamlessEligible() && streamableMime(src.mime, src.blob.type)) {
+    try {
+      audio.src = seamless.begin(audio, src.blob, api.streamKey(current()), {title: current()?.title, source: src});
+      logPlayback(`gapless stream on with "${current()?.title || '?'}"`);
+    } catch (e) {
+      logPlayback(`gapless stream unavailable (${e?.message || e})`);
+      audio.src = url;
+    }
+  } else {
+    audio.src = url;
+  }
   const release = () => { if (mediaTicket === ticket) suppressError = false; };
   if (typeof setImmediate === 'function') setImmediate(release);
   const timer = setTimeout(release, 0);
@@ -1008,6 +1021,7 @@ function unlock() {
     if (sparesReady) unbindUnlockListener();
     return;
   }
+  if (seamless.active) return; // already playing from the stream
   audio.src = SILENT;
   audio.play().then(() => {
     activation.markUnlocked(audio);
@@ -1040,6 +1054,7 @@ function bridgeWithSilence() {
   try {
     bridging = true;
     logPlayback('silence bridge on (next link not ready, screen off)');
+    seamless.detach();
     audio.loop = true;
     suppressError = true;
     audio.src = silence();
@@ -1300,7 +1315,7 @@ async function load(opts = {}) {
   // element spins up a brand new AVPlayer (+300-600ms lag). Reuse the hot active element with the warmed URL instead.
   const reuseHotOnIOS = isIOS && !!warmed && !opts.mixSeconds && (warmed.media.readyState || 0) < 2 && !isCaptured(audio);
   const bgSource = prebuf
-    ? {...prebuf.source, url: prebuf.objectUrl, remoteUrl: prebuf.source.url, prefetched: true, cacheLayer: 'prefetched'}
+    ? {...prebuf.source, url: prebuf.objectUrl, remoteUrl: prebuf.source.url, prefetched: true, cacheLayer: 'prefetched', blob: prebuf.blob}
     : (inBackground || reuseHotOnIOS) && !isCaptured(audio)
       ? (warmed?.source || (streamKeyForTrack && !t.local ? memoryEngine.getStream(streamKeyForTrack) : null))
       : null;
@@ -1646,6 +1661,7 @@ async function upgradeFromEmbed(t, my, signal) {
   suppressError = true;
   audio.volume = 0;
   audio.preload = 'auto';
+  seamless.detach();
   audio.src = s.url;
   const ready = await new Promise(ok => {
     const done = v => { clearTimeout(timer); audio.removeEventListener('canplay', yes); audio.removeEventListener('error', no); ok(v); };
@@ -1825,6 +1841,7 @@ function scheduleDownload(track, source, generation, attemptNumber = 0) {
     trackPrefetch.cancelExcept(key);
     trackPrefetch.prefetchAudio(key, source).then((ok) => {
       telemetry.recordPrefetch?.(ok);
+      if (ok) seamlessFeed();
       if (ok || generation !== warmGeneration || !isPlaying() || state.loading || navigator.onLine === false) return;
       // A HEAD success is not a complete song. Retire the failed link and warm another region.
       api.refuseRelayRegion(track.id, source.relayRegion, 30000);
@@ -1866,6 +1883,83 @@ api.onEmbedFound?.((id) => {
   const later = globalThis.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
   later(() => boot(), { timeout: 2500 });
 })();
+
+/* ---------- Gapless stream (js/seamless-stream.js) ---------- */
+// Songs that are downloaded in full play back to back from one continuous stream: no gap between songs and no new
+// source for iOS to refuse while the screen is locked. Anything unusual (AirPlay/Cast, effects, AutoMix, repeat-one,
+// a stream error) uses the classic one-song-per-source path. Two stream errors in a day turn it off on that phone.
+const GAPLESS_OFF_KEY = 'spotplus.gapless.offUntil';
+const gaplessOffHere = () => { try { return Number(localStorage.getItem(GAPLESS_OFF_KEY) || 0) > Date.now(); } catch { return false; } };
+let gaplessErrors = [];
+function seamlessEligible() {
+  return isFeatureEnabled('sPlusGaplessStream') && seamlessSupported() && !gaplessOffHere()
+    && !isCaptured(audio) && !effectsOn() && !receiverFetchesSong() && !isWirelessOutputActive()
+    && !mixSeconds && state.repeat !== 'one';
+}
+const seamless = new SeamlessStream({
+  log: logPlayback,
+  onBoundary: (segment, { skipped }) => seamlessAdvance(segment, skipped),
+  onEnd: () => {
+    logPlayback(`ended "${current()?.title || '?'}" (gapless stream${globalThis.document?.hidden ? ', screen off' : ''})`);
+    songFinished();
+  },
+  onError: () => {
+    gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
+    if (gaplessErrors.length >= 2) {
+      try { localStorage.setItem(GAPLESS_OFF_KEY, String(Date.now() + 864e5)); } catch { /* storage blocked */ }
+      logPlayback('gapless stream turned off for a day on this phone after two errors');
+    }
+    const at = position();
+    seamless.detach();
+    if (current()) load({ startAt: at, trigger: 'gapless-fallback', keepSkip: true });
+  },
+});
+let lastFeedCheck = 0;
+/** Keep the song after the current one in the stream: the right one, once it's downloaded; drop it if the queue changed. */
+function seamlessFeed() {
+  if (!seamless.active) return;
+  const now = Date.now();
+  if (now - lastFeedCheck < 400) return;
+  lastFeedCheck = now;
+  const nextTrack = state.repeat === 'one' || !seamlessEligible() ? null : state.queue[state.index + 1];
+  const key = nextTrack ? api.streamKey(nextTrack) : '';
+  const queued = seamless.upcoming;
+  if (queued && queued.key !== key) { logPlayback('gapless: up-next changed, dropping the queued song'); seamless.dropFuture(); return; }
+  if (!key || queued) return;
+  const entry = trackPrefetch.peekAudio(key);
+  if (!entry?.blob || !streamableMime(entry.source?.mime, entry.blob.type)) return;
+  seamless.append(entry.blob, key, { title: nextTrack.title, source: entry.source });
+}
+/** Playback flowed (or skipped) into the next song inside the stream: switch the player over to it. */
+function seamlessAdvance(segment, skipped) {
+  const nextTrack = state.queue[state.index + 1];
+  if (!nextTrack || api.streamKey(nextTrack) !== segment.key) {
+    logPlayback('gapless: the queue changed at the song change, reloading');
+    const at = position();
+    seamless.detach();
+    if (nextTrack) { state.index++; load({ trigger: 'auto-advance' }); } else if (current()) load({ startAt: at, trigger: 'gapless-fallback', keepSkip: true });
+    return;
+  }
+  if (!skipped) { telemetry.recordTrackCompleted(); onFinish(current()); }
+  state.index++;
+  errRetries = 0;
+  restorePos = 0;
+  state.playbackId = (state.playbackId || 0) + 1;
+  const entry = trackPrefetch.peekAudio(segment.key);
+  const src = entry?.source || segment.meta?.source || state.source;
+  state.source = { ...src, url: entry?.objectUrl || src?.url, remoteUrl: src?.url, prefetched: true, cacheLayer: 'gapless', blob: entry?.blob };
+  state.error = null;
+  clearStall();
+  gaplessScheduler.cancel();
+  setPhase(STATES.PLAYING);
+  logPlayback(`${skipped ? 'skipped' : 'gapless'} into "${current()?.title || '?'}"${globalThis.document?.hidden ? ' (screen off)' : ''}`);
+  if ('mediaSession' in navigator) { navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; updateSession(current()); }
+  positionState();
+  emit('state');
+  save();
+  window.dispatchEvent?.(new Event('spotplus:music-play'));
+  prefetch();
+}
 
 /* ---------- Audio element events ---------- */
 let lastSave = 0, lastPos = 0;
@@ -2048,6 +2142,8 @@ function bindAudio(media) {
     pauseClearTimer.unref?.();
   });
   listen('waiting', () => {
+    // In the gapless stream, waiting at the very end of the last song is the song ending, not a stall.
+    if (seamless.active) { seamless.tick(); if (!seamless.active || seamless.atEnd()) return; }
     if (isWirelessOutputActive()) logPlayback(`waiting for audio during AirPlay (${state.source?.kind || '?'}, ready ${audio.readyState})`);
     // Buffering is normal, even on a fast link. Only a hard error or a full stall budget changes source.
     if (!isRealSrc()) return;
@@ -2087,6 +2183,7 @@ function bindAudio(media) {
     bufferEngine.recordBufferProgress(audio, state.source?.bitrate || 128_000);
   });
   listen('timeupdate', () => {
+    if (seamless.active) { seamlessFeed(); seamless.tick(); }
     skipNonMusic();
     if (isRealSrc() && (audio.currentTime || 0) > 0.35 && !audio.paused) clearStall();
     if (isRealSrc() && audio.currentTime > 0) restorePos = 0;
@@ -2241,6 +2338,12 @@ export function next(fromUser = true) {
   if (fromUser && current() && (isRealSrc() || isEmbed() || isSpotifyOfficial())) {
     skipTracker.record();
     onSkip(current(), position());
+  }
+  // The next song is already in the gapless stream: jump to it (instant, no new source).
+  const streamNext = state.queue[state.index + 1];
+  if (seamless.active && streamNext && seamless.hasNext(api.streamKey(streamNext)) && seamless.skipToNext()) {
+    if (audio.paused && pendingPlay !== false) audio.play().catch(() => {});
+    return;
   }
   if (state.index < state.queue.length - 1) state.index++;
   else if (state.repeat === 'all' && state.queue.length) state.index = 0;
