@@ -135,6 +135,8 @@ test('two devices sync through the account: library merges, settings follow, Mom
       getPins: () => d.pins, getSpotifyLinks: () => d.links, getSettings: () => d.settings, setSettings: (p) => { d.settings = {...d.settings, ...p}; },
       getThemes: () => d.themes, getRecent: () => d.recent, getPlays: () => d.plays, getSearches: () => d.searches,
       writeSynced: (k, v) => { d[k === 'spotifyLinks' ? 'links' : k] = v; }, d,
+      readSynced: (k, def) => d[k] ?? def,
+      getDownloads: () => d.downloads || [], getSpotifyAccount: () => d.spotify || null, setSpotifyAccount: (x) => { d.spotify = x; }, clearSpotifyAccount: () => { d.spotify = null; },
     };
   };
   const s = await t.call('start', {username: 'twophones'});
@@ -151,7 +153,7 @@ test('two devices sync through the account: library merges, settings follow, Mom
   saveAccountState({username: 'twophones', token: l.token, at: {}}, lsB);
   t.tick(1000);
   const changed = await syncAccount({store: phoneB, first: true, call, now: t.now, storage: lsB});
-  assert.deepEqual(changed.sort(), ['history', 'library', 'moments', 'settings']);
+  assert.deepEqual(changed.sort(), ['downloads', 'history', 'library', 'moments', 'settings']);
   assert.deepEqual(phoneB.d.likes.map((x) => x.id).sort(), ['a1', 'b1'], 'nothing liked on either phone is lost');
   assert.equal(phoneB.d.settings.theme, 'amber', 'the account’s settings come over');
   assert.equal(JSON.parse(lsB.getItem('spotplus.momentsKey')), 'a'.repeat(64), 'same Moments identity on both phones');
@@ -168,4 +170,115 @@ test('two devices sync through the account: library merges, settings follow, Mom
   await syncAccount({store: phoneB, call, now: t.now, storage: lsB});
   assert.equal(phoneB.d.settings.theme, 'violet');
   assert.ok(accountState(lsB).syncedAt > 0);
+});
+
+test('Spotify import, Spotify-playlist adds and covers follow the account (compressed, chunked)', async () => {
+  const {syncAccount, saveAccountState} = await import('../js/account.js');
+  const t = setup();
+  const call = async (action, body) => { const r = await t.call(action, body); if (r.status !== 200) throw Object.assign(new Error(r.error), {status: r.status}); return r; };
+  const mem = () => { const m = new Map(); return {getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k)}; };
+  const phone = (spotify = null, extra = {}) => {
+    const d = {likes: [], playlists: [], albums: [], artists: [], folders: [], pins: [], links: [], settings: {}, themes: [], recent: [], plays: {}, searches: [], spotify, spotifyAdds: {}, plCovers: {}, ...extra};
+    return {d, librarySnapshot: () => ({likes: d.likes, playlists: d.playlists, albums: d.albums, artists: d.artists, folders: d.folders}), replaceLibrary: (l) => Object.assign(d, l),
+      getPins: () => d.pins, getSpotifyLinks: () => d.links, getSettings: () => d.settings, setSettings: (p) => { d.settings = {...d.settings, ...p}; }, getThemes: () => d.themes,
+      getRecent: () => d.recent, getPlays: () => d.plays, getSearches: () => d.searches, writeSynced: (k, v) => { d[k === 'spotifyLinks' ? 'links' : k] = v; }, readSynced: (k, def) => d[k] ?? def,
+      getDownloads: () => d.downloads || [], getSpotifyAccount: () => d.spotify, setSpotifyAccount: (x) => { d.spotify = x; }, clearSpotifyAccount: () => { d.spotify = null; }};
+  };
+  // A big import: 12,000 liked songs plus 150 playlists of 60 songs (about 4 MB of JSON).
+  const song = (i) => ({id: 'sp' + i, title: 'Song number ' + i, artist: 'Artist ' + (i % 300), album: 'Album ' + (i % 900), duration: 180 + (i % 90), cover: 'https://i.scdn.co/image/ab67616d0000b273' + String(i).padStart(24, '0')});
+  const snapshot = {app: 'spotplus-account', version: 2, complete: true, capturedAt: 1000, account: {id: 'coye', name: 'Coye'}, likes: Array.from({length: 12000}, (_, i) => song(i)),
+    playlists: Array.from({length: 150}, (_, p) => ({id: 'pl' + p, title: 'Playlist ' + p, status: 'ready', tracks: Array.from({length: 60}, (_, i) => song(p * 60 + i))})), albums: [], artists: []};
+  const raw = JSON.stringify(snapshot).length;
+  const s = await t.call('start', {username: 'spotfan'});
+  const c = await t.call('create', {username: 'spotfan', code: await t.code(s.secret)});
+  const a = phone(snapshot, {spotifyAdds: {pl1: [{id: 'x1', title: 'Added here'}]}, plCovers: {'spot-1': 'data:image/jpeg;base64,AAAA'}}), lsA = mem();
+  saveAccountState({username: 'spotfan', token: c.token, at: {}}, lsA);
+  await syncAccount({store: a, first: true, call, now: t.now, storage: lsA});
+  const meta = (await t.store.storage.get('d:spotfan')).sections.spotify;
+  assert.ok(meta.size < raw / 4, `compressed ${raw} → ${meta.size}`);
+  // Force chunking by storing a section bigger than one chunk (history with many searches).
+  t.tick(30_000);
+  const l = await t.call('login', {username: 'spotfan', code: await t.code(s.secret)});
+  const b = phone(null), lsB = mem();
+  saveAccountState({username: 'spotfan', token: l.token, at: {}}, lsB);
+  t.tick(1000);
+  const changed = await syncAccount({store: b, first: true, call, now: t.now, storage: lsB});
+  assert.ok(changed.includes('spotify'));
+  assert.equal(b.d.spotify.likes.length, 12000, 'liked songs from the Spotify import arrive');
+  assert.equal(b.d.spotify.playlists.length, 150, 'Spotify playlists arrive');
+  assert.equal(b.d.spotifyAdds.pl1[0].title, 'Added here');
+  assert.equal(b.d.plCovers['spot-1'], 'data:image/jpeg;base64,AAAA');
+  // The next round downloads nothing that this phone already has.
+  t.tick(1000);
+  const pulled = await t.call('pull', {token: l.token, have: JSON.parse(lsB.getItem('spotplus.account')).at});
+  assert.deepEqual(Object.keys(pulled.sections), []);
+  // A newer Spotify sync on phone B reaches phone A; an older one never replaces it.
+  b.d.spotify = {...snapshot, capturedAt: 2000, likes: snapshot.likes.slice(0, 10)};
+  t.tick(1000);
+  await syncAccount({store: b, dirty: new Set(['spotify']), call, now: t.now, storage: lsB});
+  t.tick(1000);
+  await syncAccount({store: a, call, now: t.now, storage: lsA});
+  assert.equal(a.d.spotify.capturedAt, 2000);
+  assert.equal(a.d.spotify.likes.length, 10);
+});
+
+test('big sections are split into chunks and read back whole', async () => {
+  const t = setup();
+  const s = await t.call('start', {username: 'chunky'});
+  const c = await t.call('create', {username: 'chunky', code: await t.code(s.secret)});
+  const big = 'x'.repeat(2_500_000);
+  assert.equal((await t.call('push', {token: c.token, sections: {history: {at: 10, v: {blob: big}}}})).changed, true);
+  const keys = [...t.store.storage.map.keys()].filter((k) => k.startsWith('c:chunky:history:'));
+  assert.equal(keys.length, 3);
+  assert.equal((await t.call('pull', {token: c.token})).sections.history.v.blob.length, 2_500_000);
+  // Shrinking removes the extra chunks.
+  await t.call('push', {token: c.token, sections: {history: {at: 20, v: {blob: 'small'}}}});
+  assert.equal([...t.store.storage.map.keys()].filter((k) => k.startsWith('c:chunky:history:')).length, 1);
+  t.tick(30_000);
+  assert.equal((await t.call('delete', {token: c.token, code: await t.code(s.secret)})).ok, true);
+  assert.equal([...t.store.storage.map.keys()].some((k) => k.includes('chunky')), false, 'deleting removes every chunk');
+});
+
+test('downloads: each device keeps its own list; other devices are offered the missing music', async () => {
+  const {syncAccount, saveAccountState, missingDownloads} = await import('../js/account.js');
+  const t = setup();
+  const call = async (action, body) => { const r = await t.call(action, body); if (r.status !== 200) throw Object.assign(new Error(r.error), {status: r.status}); return r; };
+  const mem = (deviceId) => { const m = new Map([['spotplus.deviceId', deviceId]]); return {getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k)}; };
+  const phone = (downloads) => {
+    const d = {likes: [], playlists: [], albums: [], artists: [], folders: [], pins: [], links: [], settings: {}, themes: [], recent: [], plays: {}, searches: [], downloads};
+    return {d, librarySnapshot: () => ({likes: d.likes, playlists: d.playlists, albums: d.albums, artists: d.artists, folders: d.folders}), replaceLibrary: (l) => Object.assign(d, l),
+      getPins: () => d.pins, getSpotifyLinks: () => d.links, getSettings: () => d.settings, setSettings: (p) => { d.settings = {...d.settings, ...p}; }, getThemes: () => d.themes,
+      getRecent: () => d.recent, getPlays: () => d.plays, getSearches: () => d.searches, writeSynced: (k, v) => { d[k] = v; }, readSynced: (k, def) => d[k] ?? def,
+      getDownloads: () => d.downloads, getSpotifyAccount: () => null};
+  };
+  const s = await t.call('start', {username: 'offline'});
+  const c = await t.call('create', {username: 'offline', code: await t.code(s.secret)});
+  const a = phone([{id: 'd1', title: 'traitor'}, {id: 'd2', title: 'drivers license'}, {id: 'loc', title: 'Voice memo', local: true}]);
+  const lsA = mem('aaaaaaaaaaaaaaaa'); lsA.setItem('spotplus.keepDownloaded', JSON.stringify(['liked']));
+  saveAccountState({username: 'offline', token: c.token, at: {}}, lsA);
+  await syncAccount({store: a, first: true, call, now: t.now, storage: lsA});
+  t.tick(30_000);
+  const l = await t.call('login', {username: 'offline', code: await t.code(s.secret)});
+  const b = phone([{id: 'd2', title: 'drivers license'}]), lsB = mem('bbbbbbbbbbbbbbbb');
+  saveAccountState({username: 'offline', token: l.token, at: {}}, lsB);
+  t.tick(1000);
+  await syncAccount({store: b, first: true, call, now: t.now, storage: lsB});
+  const miss = missingDownloads(b, lsB);
+  assert.deepEqual(miss.songs.map((x) => x.id), ['d1'], 'only what this phone lacks; local files never travel');
+  assert.deepEqual(miss.kept, ['liked']);
+  assert.deepEqual(b.d.downloads.map((x) => x.id), ['d2'], 'this phone’s own downloads are untouched');
+  // Phone B's upload keeps phone A's entry; A removing a song updates only A's entry.
+  t.tick(1000);
+  a.d.downloads = [{id: 'd2', title: 'drivers license'}];
+  await syncAccount({store: a, dirty: new Set(['downloads']), call, now: t.now, storage: lsA});
+  t.tick(1000);
+  await syncAccount({store: b, call, now: t.now, storage: lsB});
+  assert.deepEqual(missingDownloads(b, lsB).songs, []);
+  // Turning on a kept list on B (outside the store) is noticed and uploaded.
+  lsB.setItem('spotplus.keepDownloaded', JSON.stringify(['pl:road-trip']));
+  t.tick(1000);
+  await syncAccount({store: b, call, now: t.now, storage: lsB});
+  t.tick(1000);
+  await syncAccount({store: a, call, now: t.now, storage: lsA});
+  assert.deepEqual(missingDownloads(a, lsA).kept, ['pl:road-trip']);
 });

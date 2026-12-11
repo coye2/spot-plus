@@ -8,7 +8,45 @@ import {STATS_URL} from './live-stats.js';
 import {mergeLibraries} from './library-sync.js';
 
 export const ACCOUNT_URL = STATS_URL + '/account/';
-export const SECTIONS = ['library', 'settings', 'history', 'moments'];
+export const SECTIONS = ['library', 'settings', 'history', 'moments', 'spotify', 'downloads'];
+
+/* Downloads: the audio stays on each device; the account keeps every device's list of downloaded songs and kept
+   lists, so another device can offer to download the same music. Each device only ever changes its own entry. */
+const DEVICE = 'spotplus.deviceId', KNOWN = 'spotplus.accountDownloads', KEEP = 'spotplus.keepDownloaded';
+export function deviceId(storage = ls) {
+  let id = ''; try { id = storage.getItem(DEVICE) || ''; } catch { /* storage blocked */ }
+  if (!/^[a-f0-9]{16}$/.test(id)) { id = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join(''); try { storage.setItem(DEVICE, id); } catch { /* storage blocked */ } }
+  return id;
+}
+const readJSON = (storage, key, def) => { try { return JSON.parse(storage.getItem(key) || 'null') ?? def; } catch { return def; } };
+export function deviceName(ua = globalThis.navigator?.userAgent || '') {
+  return /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android phone' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows PC' : 'Computer';
+}
+/** Songs and kept lists downloaded on your other devices that aren't on this one. */
+export function missingDownloads(store, storage = ls) {
+  const me = deviceId(storage), devices = readJSON(storage, KNOWN, {}), here = new Set(store.getDownloads().map((t) => String(t.id)));
+  const keptHere = new Set(readJSON(storage, KEEP, []));
+  const songs = new Map(), kept = new Set();
+  for (const [id, d] of Object.entries(devices)) {
+    if (id === me || !d) continue;
+    for (const t of d.songs || []) if (t?.id != null && !t.local && !here.has(String(t.id))) songs.set(String(t.id), t);
+    for (const k of d.kept || []) if (typeof k === 'string' && !keptHere.has(k)) kept.add(k);
+  }
+  return {songs: [...songs.values()], kept: [...kept]};
+}
+
+/* The Spotify import can be 12 MB of JSON: it travels gzip-compressed (song lists shrink 6-8×). */
+const toB64 = (bytes) => { let out = ''; for (let i = 0; i < bytes.length; i += 32768) out += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(out); };
+const fromB64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+export async function pack(value) {
+  const stream = new Blob([JSON.stringify(value)]).stream().pipeThrough(new CompressionStream('gzip'));
+  return {gz: toB64(new Uint8Array(await new Response(stream).arrayBuffer()))};
+}
+export async function unpack(v) {
+  if (!v?.gz) return v ?? null;
+  const stream = new Blob([fromB64(v.gz)]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(stream).text());
+}
 const STATE = 'spotplus.account';
 const MOMENTS_KEY = 'spotplus.momentsKey', MOMENTS_NAME = 'spotplus.momentsName';
 
@@ -41,6 +79,17 @@ export function localSection(name, store, storage = ls) {
   if (name === 'library') return {...store.librarySnapshot(), pins: store.getPins(), spotifyLinks: store.getSpotifyLinks()};
   if (name === 'settings') return {settings: store.getSettings(), themes: store.getThemes()};
   if (name === 'history') return {recent: store.getRecent(), plays: store.getPlays(), searches: store.getSearches()};
+  if (name === 'downloads') {
+    const devices = {...readJSON(storage, KNOWN, {})};
+    devices[deviceId(storage)] = {name: deviceName(), songs: store.getDownloads().filter((t) => !t.local), kept: readJSON(storage, KEEP, [])};
+    return {devices};
+  }
+  if (name === 'spotify') {
+    const account = store.getSpotifyAccount?.() || null;
+    const adds = store.readSynced('spotifyAdds', {}), covers = store.readSynced('plCovers', {});
+    if (!account && !Object.keys(adds).length && !Object.keys(covers).length) return null;
+    return {account, adds, covers};
+  }
   if (name === 'moments') {
     let key = '', nick = '';
     try { key = JSON.parse(storage.getItem(MOMENTS_KEY) || '""'); nick = JSON.parse(storage.getItem(MOMENTS_NAME) || '""'); } catch { /* none yet */ }
@@ -66,6 +115,19 @@ export function mergeSection(name, local, remote) {
     const recent = unionBy(local.recent, remote.recent).slice(0, 200);
     return {recent, plays, searches: [...new Set([...(local.searches || []), ...(remote.searches || [])])].slice(0, 50)};
   }
+  if (name === 'downloads') {
+    // Every other device's entry from the account; this device's own entry from here.
+    const me = deviceId();
+    return {devices: {...(local.devices || {}), ...(remote.devices || {}), [me]: local.devices?.[me]}};
+  }
+  if (name === 'spotify') {
+    // The newer Spotify import wins (the same Spotify account); added songs and custom covers are combined.
+    const a = local.account, b = remote.account;
+    const account = a && b && a.account?.id === b.account?.id ? ((a.capturedAt || 0) > (b.capturedAt || 0) ? a : b) : b || a || null;
+    const adds = {...(local.adds || {})};
+    for (const [id, list] of Object.entries(remote.adds || {})) adds[id] = unionBy(list, adds[id]);
+    return {account, adds, covers: {...(local.covers || {}), ...(remote.covers || {})}};
+  }
   return remote; // settings, moments: the account's copy
 }
 
@@ -82,6 +144,19 @@ export function applySection(name, v, store, storage = ls) {
     if (Array.isArray(v.recent)) store.writeSynced('recent', v.recent);
     if (v.plays && typeof v.plays === 'object') store.writeSynced('plays', v.plays);
     if (Array.isArray(v.searches)) store.writeSynced('searches', v.searches.filter((q) => typeof q === 'string'));
+  } else if (name === 'downloads') {
+    if (v.devices && typeof v.devices === 'object') {
+      const me = deviceId(storage), devices = {...v.devices};
+      delete devices[me]; // this device's own list is its real downloads, never the account's copy
+      try { storage.setItem(KNOWN, JSON.stringify(devices)); } catch { /* storage full */ }
+    }
+  } else if (name === 'spotify') {
+    const mine = store.getSpotifyAccount?.();
+    if (v.account && (!mine || mine.account?.id !== v.account.account?.id || (v.account.capturedAt || 0) > (mine.capturedAt || 0))) {
+      try { if (mine && mine.account?.id !== v.account.account?.id) store.clearSpotifyAccount(); store.setSpotifyAccount(v.account); } catch { /* not a usable copy: keep this device's */ }
+    }
+    if (v.adds && typeof v.adds === 'object') store.writeSynced('spotifyAdds', v.adds);
+    if (v.covers && typeof v.covers === 'object') store.writeSynced('plCovers', v.covers);
   } else if (name === 'moments' && /^[a-f0-9]{64}$/.test(v.key || '')) {
     try { storage.setItem(MOMENTS_KEY, JSON.stringify(v.key)); storage.setItem(MOMENTS_NAME, JSON.stringify(String(v.name || '').slice(0, 40))); } catch { /* storage blocked */ }
   }
@@ -92,6 +167,8 @@ export function sectionFor(key) {
   if (['likes', 'playlists', 'albums', 'artists', 'folders', 'pins', 'spotifyLinks'].includes(key)) return 'library';
   if (['settings', 'themes'].includes(key)) return 'settings';
   if (['recent', 'plays', 'searches'].includes(key)) return 'history';
+  if (['spotifyAccount', 'spotifyAdds', 'plCovers'].includes(key)) return 'spotify';
+  if (key === 'downloads') return 'downloads';
   return '';
 }
 
@@ -104,18 +181,21 @@ export async function syncAccount({store, dirty = new Set(), first = false, call
   const state = accountState(storage);
   if (!state?.token) return [];
   const at = state.at || {};
-  const remote = await call('pull', {token: state.token});
+  const remote = await call('pull', {token: state.token, have: first ? {} : at});
   const changedHere = [];
   const upload = new Set(first ? SECTIONS : dirty);
   // Moments name/key changes don't go through the store: notice them by comparing with what was last uploaded.
   const momentsNow = JSON.stringify(localSection('moments', store, storage));
   if (momentsNow !== 'null' && momentsNow !== state.momentsSig) upload.add('moments');
+  const keptNow = JSON.stringify(readJSON(storage, KEEP, []));
+  if (state.keptSig !== undefined && keptNow !== state.keptSig) upload.add('downloads');
   for (const name of SECTIONS) {
     const r = remote.sections?.[name];
     if (r && r.at > (at[name] || 0)) {
       const local = localSection(name, store, storage);
-      const merging = upload.has(name) && (name === 'library' || name === 'history');
-      const next = merging ? mergeSection(name, local, r.v) : r.v;
+      const merging = upload.has(name) && ['library', 'history', 'spotify', 'downloads'].includes(name);
+      const theirs = name === 'spotify' ? await unpack(r.v) : r.v;
+      const next = merging ? mergeSection(name, local, theirs) : theirs;
       applySection(name, next, store, storage);
       changedHere.push(name);
       at[name] = r.at;
@@ -125,13 +205,13 @@ export async function syncAccount({store, dirty = new Set(), first = false, call
   const sections = {};
   for (const name of upload) {
     const v = localSection(name, store, storage);
-    if (v) sections[name] = {at: now, v};
+    if (v) sections[name] = {at: now, v: name === 'spotify' ? await pack(v) : v};
   }
   if (Object.keys(sections).length) {
     await call('push', {token: state.token, sections});
     for (const name of Object.keys(sections)) at[name] = now;
   }
-  saveAccountState({...state, at, syncedAt: now, momentsSig: JSON.stringify(localSection('moments', store, storage))}, storage);
+  saveAccountState({...state, at, syncedAt: now, momentsSig: JSON.stringify(localSection('moments', store, storage)), keptSig: JSON.stringify(readJSON(storage, KEEP, []))}, storage);
   return changedHere;
 }
 

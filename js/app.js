@@ -341,6 +341,7 @@ async function runAccountSync({first=false,quiet=true}={}){
     applyingAccount=true;
     const changed=await account.syncAccount({store,dirty,first});
     applyingAccount=false;
+    if(changed.includes('downloads')||first)setTimeout(offerAccountDownloads,first?1500:300);
     if(changed.length){if(changed.includes('settings'))applyPreferences();renderSidebar?.();if(!/^#\/(account|moments\/new)/.test(location.hash))route({keepScroll:true});}
     return true;
   }catch(e){
@@ -349,6 +350,22 @@ async function runAccountSync({first=false,quiet=true}={}){
     else if(!quiet)toast(e.message);
     return false;
   }finally{accBusy=false;}
+}
+// Music downloaded on your other devices: ask once (it can be gigabytes), then download it here too.
+function offerAccountDownloads(){
+  if(!account.signedIn()||dlJob)return;
+  const {songs,kept}=account.missingDownloads(store);
+  const listed=new Set(kept.flatMap(k=>keptTracks(k).map(t=>String(t.id))));
+  const singles=songs.filter(t=>!listed.has(String(t.id)));
+  const total=new Set([...songs.map(t=>String(t.id)),...listed]).size;
+  if(!total)return;
+  const sig=account.deviceId()+':'+total+':'+kept.join(',');
+  try{if(localStorage.getItem('spotplus.accountDownloadsAsked')===sig)return;}catch{}
+  const ask=()=>{try{localStorage.setItem('spotplus.accountDownloadsAsked',sig);}catch{}};
+  openSheet({head:`<div class="sheet-title">Download your music here too?</div><p class="muted pad">${plural(total,'song')} ${kept.length?`(including ${plural(kept.length,'downloaded list')}) `:''}${total===1?'is':'are'} downloaded on your other devices. Downloads stay on each device, so Spot+ fetches them again here. Best on Wi-Fi.</p>`,items:[
+    {icon:I.download,label:`Download ${plural(total,'song')}`,sub:'You can keep using Spot+ while it works',fn:()=>{ask();for(const k of kept)setKept(k,true);if(singles.length)downloadTracks(singles);else topUpKept();}},
+    {icon:I.close,label:'Not now',sub:'Download songs and lists from Your Library any time',fn:ask},
+  ]});
 }
 setInterval(()=>{if(!document.hidden)runAccountSync();},45000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(runAccountSync,800);else if(accDirty.size)runAccountSync();});
@@ -370,7 +387,7 @@ async function viewAccount(){
     if(!i){account.accountInfo().then(x=>{acct.info=x;if(location.hash==='#/account')route({keepScroll:true});}).catch(e=>{if(e.status===401){account.saveAccountState(null);route();}});}
     const synced=st.syncedAt?new Date(st.syncedAt).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'not yet';
     return `<div class="acct"><div class="acct-badge" aria-hidden="true">${esc(st.username.slice(0,1).toUpperCase())}</div><h1>@${esc(st.username)}</h1>
-      <p class="muted">Your library and playlists, settings and themes, listening history and your Moments name follow this account to every device you sign in on.</p>
+      <p class="muted">Your liked songs and playlists, your Spotify import, downloads, settings and themes, listening history and your Moments name follow this account to every device you sign in on.</p>
       <div class="acct-facts"><div><b>${esc(synced)}</b><small>Last synced</small></div><div><b>${i?i.devices:'…'}</b><small>Signed-in devices</small></div><div><b>${i?i.backupLeft:'…'}</b><small>Backup codes left</small></div></div>
       ${acctErr()}
       <button class="btn primary wide" data-act="acct-sync"${acct.busy?' disabled':''}>Sync now</button>
@@ -1220,7 +1237,7 @@ async function startRadio(t) {
 let dlJob = null;
 const KEEP_KEY='spotplus.keepDownloaded';
 const keptLists=()=>{try{return JSON.parse(localStorage.getItem(KEEP_KEY)||'[]');}catch{return [];}};
-const setKept=(id,on)=>{const set=new Set(keptLists());on?set.add(id):set.delete(id);try{localStorage.setItem(KEEP_KEY,JSON.stringify([...set]));}catch{}try{renderSidebar();}catch{}};
+const setKept=(id,on)=>{const set=new Set(keptLists());on?set.add(id):set.delete(id);try{localStorage.setItem(KEEP_KEY,JSON.stringify([...set]));}catch{}try{renderSidebar();}catch{}if(account.signedIn()){accDirty.add('downloads');clearTimeout(accTimer);accTimer=setTimeout(()=>runAccountSync(),3000);}};
 const keptTracks=id=>{
   if(id==='liked')return store.getLikes();
   if(id.startsWith('pl:'))return store.getPlaylist(id.slice(3))?.tracks||[];

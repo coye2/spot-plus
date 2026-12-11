@@ -10,7 +10,7 @@
 //   /account/create {username, code}           → {token, backup, username}
 //   /account/login  {username, code}           → {token, username, backupLeft}   code = 6 digits or a backup code
 //   /account/me     {token}                    → {username, created, backupLeft, devices}
-//   /account/pull   {token}                    → {sections, updatedAt}
+//   /account/pull   {token, have}              → {sections, updatedAt}   only sections newer than have[name]
 //   /account/push   {token, sections}          → {updatedAt}           sections: {name: {at, v}}
 //   /account/codes  {token, code}              → {backup}              new backup codes (needs a current code)
 //   /account/logout {token}                    → {ok}
@@ -22,9 +22,12 @@ const SESSION_MS = 400 * 864e5;
 const MAX_SESSIONS = 20;
 const FAIL_LIMIT = 6, FAIL_WINDOW = 15 * 60 * 1000;
 const SIGNUPS_PER_DAY = 6;
-const MAX_DATA = 1_800_000; // bytes of synced data per account (SQLite Durable Object values hold up to 2 MB)
-export const MAX_BODY = 1_900_000;
-const SECTIONS = ['library', 'settings', 'history', 'moments'];
+// Synced data is stored per section, split into chunks (a SQLite Durable Object value holds up to 2 MB).
+const CHUNK = 1_000_000;
+const MAX_SECTION = 8_000_000; // characters of one section (the Spotify import arrives gzip-compressed)
+const MAX_DATA = 16_000_000; // all sections of one account
+export const MAX_BODY = 17_000_000;
+const SECTIONS = ['library', 'settings', 'history', 'moments', 'spotify', 'downloads'];
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 const enc = new TextEncoder();
@@ -209,31 +212,56 @@ export class AccountStore {
   async pull(body, now) {
     const w = await this.who(body, now);
     if (!w) return oops(401, 'Signed out');
-    const data = (await this.storage.get('d:' + w.user.name)) || {updatedAt: 0, sections: {}};
-    return reply(data);
+    const index = (await this.storage.get('d:' + w.user.name)) || {updatedAt: 0, sections: {}};
+    const have = body.have && typeof body.have === 'object' ? body.have : {};
+    const sections = {};
+    for (const [name, meta] of Object.entries(index.sections || {})) {
+      if (!(meta.at > (Number(have[name]) || 0))) continue; // the device already has this copy
+      sections[name] = {at: meta.at, v: await this.readSection(w.user.name, name, meta)};
+    }
+    return reply({updatedAt: index.updatedAt, sections});
   }
+
+  async readSection(user, name, meta) {
+    if ('v' in meta) return meta.v; // stored before sections were chunked
+    let text = '';
+    for (let i = 0; i < (meta.chunks || 0); i++) text += (await this.storage.get(`c:${user}:${name}:${i}`)) || '';
+    try { return JSON.parse(text); } catch { return null; }
+  }
+
+  chunkKeys(user, name, n) { return Array.from({length: n}, (_, i) => `c:${user}:${name}:${i}`); }
 
   async push(body, now, size) {
     const w = await this.who(body, now);
     if (!w) return oops(401, 'Signed out');
-    if (size > MAX_DATA + 4096) return oops(413, 'Your library is too big to sync in one go.');
+    if (size > MAX_BODY) return oops(413, 'Your library is too big to sync in one go.');
+    const user = w.user.name;
     const incoming = body.sections && typeof body.sections === 'object' ? body.sections : {};
-    const data = (await this.storage.get('d:' + w.user.name)) || {updatedAt: 0, sections: {}};
+    const index = (await this.storage.get('d:' + user)) || {updatedAt: 0, sections: {}};
     let changed = false;
     for (const name of SECTIONS) {
       const s = incoming[name];
       if (!s || typeof s !== 'object' || !(Number(s.at) > 0)) continue;
       const at = Math.min(Number(s.at), now + 60e3);
-      if (at <= (data.sections[name]?.at || 0)) continue; // an older copy never replaces a newer one
-      data.sections[name] = {at, v: s.v};
+      const old = index.sections[name];
+      if (at <= (old?.at || 0)) continue; // an older copy never replaces a newer one
+      const text = JSON.stringify(s.v ?? null);
+      if (text.length > MAX_SECTION) return oops(413, name === 'spotify' ? 'Your Spotify library is too big to sync.' : 'Your library is too big to sync.');
+      const total = Object.entries(index.sections).reduce((n, [k, m]) => n + (k === name ? 0 : m.size || 0), 0) + text.length;
+      if (total > MAX_DATA) return oops(413, 'Your account is full. Remove some playlists and try again.');
+      const chunks = Math.ceil(text.length / CHUNK) || 1;
+      const puts = {};
+      for (let i = 0; i < chunks; i++) puts[`c:${user}:${name}:${i}`] = text.slice(i * CHUNK, (i + 1) * CHUNK);
+      for (let i = 0; i < chunks; i += 100) await this.storage.put(Object.fromEntries(Object.entries(puts).slice(i, i + 100)));
+      if (old && !('v' in old) && old.chunks > chunks) await this.storage.delete(this.chunkKeys(user, name, old.chunks).slice(chunks));
+      index.sections[name] = {at, chunks, size: text.length};
       changed = true;
     }
     if (changed) {
-      data.updatedAt = now;
-      if (JSON.stringify(data).length > MAX_DATA) return oops(413, 'Your library is too big to sync.');
-      await this.storage.put('d:' + w.user.name, data);
+      index.updatedAt = now;
+      await this.storage.put('d:' + user, index);
     }
-    return reply({updatedAt: data.updatedAt, changed});
+    return reply({updatedAt: index.updatedAt, changed});
   }
 
   async needsCode(w, body, now) {
@@ -267,7 +295,10 @@ export class AccountStore {
     if (!w) return oops(401, 'Signed out');
     if (!(await this.needsCode(w, body, now))) return oops(401, 'Type the current code from your authenticator app.');
     const name = w.user.name;
-    await this.storage.delete([...Object.keys(w.user.sessions || {}).map((h) => 't:' + h), 'u:' + name, 'd:' + name]);
+    const index = (await this.storage.get('d:' + name)) || {sections: {}};
+    const chunks = Object.entries(index.sections || {}).flatMap(([sec, m]) => this.chunkKeys(name, sec, m.chunks || 0));
+    const keys = [...Object.keys(w.user.sessions || {}).map((h) => 't:' + h), 'u:' + name, 'd:' + name, ...chunks];
+    for (let i = 0; i < keys.length; i += 120) await this.storage.delete(keys.slice(i, i + 120));
     return reply({ok: true});
   }
 }

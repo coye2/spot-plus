@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.0.1', date: '2026-12-11', title: 'Your Spotify library and downloads sync too', items: [
+    'Your Spot+ account now also keeps what you brought over from Spotify: its liked songs, playlists and stats, songs you added to Spotify playlists in Spot+, and your custom playlist covers. Sign in on another device and it’s all there.',
+    'Big libraries are fine: it’s compressed before upload (up to 20,000 songs), and each sync only downloads what changed on your other devices.',
+    'Downloads follow you too: your account remembers what each device has downloaded. Sign in on another phone or computer and Spot+ offers to download the same songs and lists there. It asks first, since it can be a lot of data. Removing a download on one device never deletes it anywhere else.',
+  ]},
   {version: '3.0.0', date: '2026-12-11', title: 'Spot+ 3.0: accounts, live Moments and GIF backgrounds', items: [
     'New: Spot+ accounts (Settings → Spot+ account). Pick a username and sign in with a code from any authenticator app: Google Authenticator, Authy, 1Password or Apple Passwords. No email, no password, no phone number.',
     'Everything follows your account: library and playlists, settings, themes and text colors, listening history, and your Moments name. Sign in on another phone or computer and it’s all there. If both devices added songs, nothing is lost.',

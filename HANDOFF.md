@@ -89,6 +89,12 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.0.1 (2026-12-11): Spotify import in the account
+- New section `spotify` = {account: Spotify import snapshot, adds: spotifyAdds, covers: plCovers}, sent as `{gz: base64}` (CompressionStream gzip; a 4 MB test import compressed >4×). Merge: newer `capturedAt` wins for the same Spotify account, adds/covers are combined.
+- Server stores each section as an index entry in `d:<user>` plus chunks `c:<user>:<section>:<i>` (1 MB each; 8 MB per section, 16 MB per account). `pull` takes `have` (section → at) and returns only newer sections. Old inline `v` entries still read.
+- Section `downloads` = {devices: {<deviceId>: {name, songs, kept}}}: each device writes only its own entry (`spotplus.deviceId`); other devices' entries are kept in `spotplus.accountDownloads`. `missingDownloads()` → one-time sheet (“Download your music here too?”, remembered in `spotplus.accountDownloadsAsked`); yes = mark the kept lists + download single songs. Kept-list changes (localStorage, not the store) are noticed via `keptSig`.
+- Owner: redeploy the worker (`gh-deploy coye2/spot-plus canvas-bridge`).
+
 ## 3.0.0 (2026-12-11): accounts, live Moments, GIF backgrounds
 - **Accounts** (`canvas-bridge/accounts.js`, Durable Object `AccountStore`, binding `ACCOUNTS`, migration tag v2): username + TOTP (RFC 6238, SHA-1, 30 s, ±1 step, a code works once), 10 backup codes, per-device sessions (400 days). Only SHA-256 hashes of tokens and backup codes are stored. 6 wrong codes in 15 min lock sign-in. 6 sign-ups per network per day. Routes POST `/account/{start,create,login,me,pull,push,codes,logout,delete}`, JSON sent as text/plain (no CORS preflight). Until the worker is deployed the app shows “Accounts aren’t switched on on this server yet.”
 - **Sync** (`js/account.js`): sections library/settings/history/moments, each with its own timestamp; newer wins; library and history merge instead (`mergeLibraries`). Store changes mark sections dirty (3 s debounce); rounds every 45 s while open and on return to the app. The Moments posting key + name are a section, so posts are the same author on every device. The older key-based “Sync another device” still works alongside.

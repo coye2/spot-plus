@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.0.1 — Your Spotify library and downloads sync too
+_2026-12-11_
+
+- Your Spot+ account now also keeps what you brought over from Spotify: its liked songs, playlists and stats, songs you added to Spotify playlists in Spot+, and your custom playlist covers. Sign in on another device and it’s all there.
+- Big libraries are fine: it’s compressed before upload (up to 20,000 songs), and each sync only downloads what changed on your other devices.
+- Downloads follow you too: your account remembers what each device has downloaded. Sign in on another phone or computer and Spot+ offers to download the same songs and lists there. It asks first, since it can be a lot of data. Removing a download on one device never deletes it anywhere else.
+
 ## 3.0.0 — Spot+ 3.0: accounts, live Moments and GIF backgrounds
 _2026-12-11_
 
