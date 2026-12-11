@@ -27,6 +27,7 @@ import * as live from './live-stats.js';
 import * as mixes from './mixes.js';
 import * as libsync from './library-sync.js';
 import * as account from './account.js';
+import * as pcheck from './session-check.js';
 import * as gen from './generator.js';
 import * as spoken from './spoken.js';
 import {unseen as unseenReleases,markSeen as markReleasesSeen,APP_VERSION,CHANGELOG as CHANGELOG_ALL} from './changelog.js';
@@ -370,6 +371,7 @@ function offerAccountDownloads(){
 setInterval(()=>{if(!document.hidden)runAccountSync();},45000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(runAccountSync,800);else if(accDirty.size)runAccountSync();});
 setTimeout(runAccountSync,2500);
+pcheck.resumeCheck();
 // One-time repair (3.0.6): before 3.0.3, signing in copied another device's audio source, quality and server setup
 // onto this one (an iPhone's settings broke playback on an Android phone). Put this device's own back to defaults.
 try{
@@ -434,6 +436,26 @@ async function acctRun(fn){
 }
 const acctVal=id=>($('#'+id)?.value||'').trim();
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||location.hash!=='#/account')return;const t=e.target;if(!(t instanceof HTMLInputElement)||!/^acct/.test(t.id))return;e.preventDefault();$('.acct .btn.primary')?.click();});
+
+/* ---------------- Playback check ---------------- */
+let pcheckTimer=0;
+function viewPlaybackCheck(){
+  clearInterval(pcheckTimer);
+  const r=pcheck.checkState(),running=!!r?.running,a=r?pcheck.analyze(r):null;
+  if(running)pcheckTimer=setInterval(()=>{if(location.hash==='#/playback-check')route({keepScroll:true});else clearInterval(pcheckTimer);},3000);
+  const stat=(v,l,bad)=>`<div class="${bad?'pc-bad':''}"><b>${v}</b><small>${l}</small></div>`;
+  return `<div class="acct pcheck"><h1>Playback check</h1>
+    <p class="muted">Proves playback on this phone. Tap Start, play a playlist or album, then lock your phone and listen for at least 10 minutes. Spot+ records how fast each song starts, the gap between songs, every stall and every audio refill.</p>
+    ${a?`<div class="pc-score${a.passed?' pass':''}"><b>${a.score}</b><small>/10${a.passed?' · passed':running?' so far':''}</small></div>
+    <div class="acct-facts pc-facts">
+      ${stat(a.minutes+' min',a.hiddenMinutes+' min screen off')}${stat(a.songs,'songs played')}${stat(a.starts?a.startMedian+' ms':'–','typical start',a.startMedian>1500)}
+      ${stat(a.gaps?a.gapWorst+' ms':'–','worst gap',a.gapWorst>500)}${stat(a.stalls,'stalls',a.stalls>0)}${stat(a.failures,'songs failed',a.failures>0)}
+    </div>
+    <p class="muted acct-small">${a.refills} audio refill${a.refills===1?'':'s'} · ${a.recoveries} recover${a.recoveries===1?'y':'ies'}${a.reloads?` · ${a.reloads} page reload${a.reloads===1?'':'s'}`:''}. ${running?'Keep listening; this page updates by itself.':a.passed?'Playback held up with the screen off.':(a.minutes<10||a.hiddenMinutes<5)?'For a full check, listen at least 10 minutes, 5 of them with the screen off.':'Copy the result and send it so it can be fixed.'}</p>`:''}
+    ${running?`<button class="btn primary wide" data-act="pcheck-stop">Stop and score</button>`:`<button class="btn primary wide" data-act="pcheck-start">${r?'Start a new check':'Start'}</button>`}
+    ${r&&!running?`<button class="btn wide" data-act="pcheck-copy">Copy result</button>`:''}
+  </div>`;
+}
 
 function devicesSheet(){
   const link=libsync.pairLink(appBase(),syncKey()),on=!!libsync.syncState();
@@ -1090,6 +1112,7 @@ async function viewSettings() {
   <section class="set-group"><h2>About</h2>
     <div class="set-pair"><span>Spot+ ${esc(APP_VERSION)}<small>${isStandalone() ? 'Installed on this device' : 'Running in the browser'}</small></span><div class="set-pair-btns">${isStandalone() ? '' : '<button class="btn small" data-act="open-landing">Install</button>'}<button class="btn small primary" data-act="check-update">Check for updates</button></div></div>
     ${row('What’s new', {act: 'changelog'})}
+    ${row('Playback check', {href: '#/playback-check', detail: pcheck.isRunning() ? 'Running now. Tap to see how it’s going.' : 'Lock your phone and listen; Spot+ scores every start, gap and stall.'})}
     ${row('Copy playback report', {act: 'playback-report', detail: 'A song stopped or started slowly? Copy this and send it to the developer.'})}
     ${row(rating.myRating() ? `You rated ${'★'.repeat(rating.myRating())}` : 'Rate Spot+', {act: 'rate'})}
     ${row('Share Spot+', {act: 'share-spotplus'})}
@@ -1158,6 +1181,7 @@ const routes = [
   [/^#\/moments\/new$/, viewMomentNew],
   [/^#\/settings$/, viewSettings],
   [/^#\/account$/, viewAccount],
+  [/^#\/playback-check$/, viewPlaybackCheck],
   [/^#\/profile$/, viewProfile],
   [/^#\/recent$/, viewRecent],
   [/^#\/rewind$/, rewindView],
@@ -1868,6 +1892,9 @@ async function handleAct(act, el) {
     case 'link-devices': devicesSheet(); break;
     case 'copy-pair': navigator.clipboard?.writeText(libsync.pairLink(appBase(),syncKey())).then(()=>toast('Link copied. Open it on your other device.'),()=>toast('Couldn’t copy. Scan the code instead.')); break;
     case 'stop-sync': libsync.stopSync(); closeSheet(); toast('This device stopped syncing.'); break;
+    case 'pcheck-start': pcheck.startCheck(APP_VERSION);toast('Playback check started. Play some music, lock your phone and listen.');route({keepScroll:true});break;
+    case 'pcheck-stop': pcheck.stopCheck();route({keepScroll:true});break;
+    case 'pcheck-copy': {const r=pcheck.checkState();const text=pcheck.reportText(r)+'\n\n'+(await import('./playback-log.js')).playbackLog().slice(-40).join('\n');navigator.clipboard?.writeText(text).then(()=>toast('Result copied. Paste it to the developer.'),()=>openSheet({title:'Playback check',body:`<textarea class="report-text" readonly rows="14">${esc(text)}</textarea>`}));break;}
     case 'acct-mode': acct={...acct,mode:el.dataset.mode,step:'name',error:'',username:acctVal('acctUser')||acct.username};route({keepScroll:true});break;
     case 'acct-start': {const u=acctVal('acctUser');acct.username=u;await acctRun(async()=>{const r=await account.startSignup(u);acct={...acct,username:r.username,secret:r.secret,uri:r.uri,step:'scan'};});break;}
     case 'acct-create': {const c=acctVal('acctCode');await acctRun(async()=>{const r=await account.finishSignup(acct.username,c);acct={...acct,backup:r.backup,step:'codes',secret:'',uri:''};runAccountSync({first:true});});break;}

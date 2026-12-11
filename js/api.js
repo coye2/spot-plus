@@ -1202,6 +1202,9 @@ export function prefetchBackup(track) {
   if (!track || track.local || !monoProxy) return;
   monoSearch(monoSearchURL(MONO_BASE, track)).catch(() => {});
 }
+const MONO_OFF = 'spotplus.monoOffUntil';
+const monoResting = () => { try { return Number(localStorage.getItem(MONO_OFF) || 0) > Date.now(); } catch { return false; } };
+function monoRest(ms) { try { localStorage.setItem(MONO_OFF, String(Date.now() + ms)); } catch { /* storage blocked */ } }
 async function monochromeStream(base, track, signal, ms = 2200) {
   // Ensure worker health has reported whether /mono proxy is active so the first song does not hit CORS directly.
   if (!scKnown) await checkSoundcloud().catch(() => {});
@@ -1224,6 +1227,17 @@ async function monochromeStream(base, track, signal, ms = 2200) {
   if (!matches.length) throw new Error('No matching Monochrome track');
   const chosen = matches[0];
   const mime = 'audio/flac';
+  // Monochrome's search kept working after its audio began asking for a signed-in session (401 SESSION_REQUIRED,
+  // 2026-12-11): it then won the race with a link that failed seconds later. Open the audio first.
+  if (monoProxy) {
+    const head = await fetch(`${RELAY_BASE.replace(/\/yta$/, '')}/mono?id=${encodeURIComponent(chosen.id)}`, {headers: {Range: 'bytes=0-1'}, signal, credentials: 'omit'}).catch(() => null);
+    if (!head || !(head.status === 206 || head.status === 200) || !/audio|octet/.test(head.headers.get('Content-Type') || '')) {
+      if (head && [401, 403, 502].includes(head.status)) monoRest(12 * 3600e3);
+      try { head?.body?.cancel(); } catch { /* nothing to cancel */ }
+      throw new Error('Monochrome audio unavailable');
+    }
+    try { head.body?.cancel(); } catch { /* nothing to cancel */ }
+  }
   // iPhone Safari plays FLAC but may not say so in canPlayType, so only a plain "no" on a non-Apple browser stops it.
   if (probe && !monoProxy && !probe.canPlayType(mime) && !probe.canPlayType('audio/x-flac')) throw new Error('This device cannot play lossless audio');
   return {
@@ -1526,7 +1540,7 @@ async function resolveUncached(t, { skip = [], signal, cors = false, allowEmbed 
     if (activeKinds.includes('soundcloud') || activeKinds.includes('ytrelay')) checkSoundcloud();
     if (activeKinds.includes('ytrelay') && !skip.includes(RELAY_BASE) && relayOff <= Date.now()) sources.push({ kind: 'ytrelay', base: RELAY_BASE });
     if (activeKinds.includes('soundcloud') && !skip.includes(SC_BASE) && scOff <= Date.now()) sources.push({ kind: 'soundcloud', base: SC_BASE });
-    if (activeKinds.includes('monochrome') && !skip.includes(MONO_BASE)) sources.push({ kind: 'monochrome', base: MONO_BASE });
+    if (activeKinds.includes('monochrome') && !skip.includes(MONO_BASE) && !(isAuto && monoResting())) sources.push({ kind: 'monochrome', base: MONO_BASE });
     if (activeKinds.includes('jiosaavn')) {
       for (const base of orderedInstances('jiosaavn', inst, set).slice(0, 2)) {
         if (!skip.includes(base) && !(sourceRest.get(base) > Date.now())) sources.push({ kind: 'jiosaavn', base });

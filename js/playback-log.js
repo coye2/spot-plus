@@ -25,9 +25,14 @@ function save() {
 const two = (n) => String(n).padStart(2, '0');
 const stamp = (d = new Date()) => `${two(d.getMonth() + 1)}-${two(d.getDate())} ${d.toTimeString().slice(0, 8)}.${String(d.getMilliseconds()).padStart(3, '0')}`;
 
+const watchers = new Set();
+/** Hear every new log line (the Playback check counts refills, recoveries and errors from them). */
+export const onPlaybackLog = (fn) => { watchers.add(fn); return () => watchers.delete(fn); };
+
 export function logPlayback(message) {
   const list = loadLines();
   list.push(`${stamp()} ${String(message).replace(/\s+/g, ' ').slice(0, 220)}`);
+  for (const fn of watchers) { try { fn(String(message)); } catch { /* a watcher's problem */ } }
   if (list.length > MAX) list.splice(0, list.length - MAX);
   save();
 }

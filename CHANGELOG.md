@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.1.0 — Playback that keeps going, and proof of it
+_2026-12-11_
+
+- Fewer skipped songs: when YouTube turns a song away, the Spot+ server now asks again a moment later before giving up (after the next server update).
+- Monochrome now asks for a sign-in to play audio, so Spot+ checks that its audio opens before using it and leaves it out otherwise. Songs no longer stall on it before playing.
+- New: Playback check (Settings → About). Tap Start, play some music, lock your phone and listen. Spot+ scores every song start, the gap between songs, stalls and refills, so you can see playback hold up with the screen off.
+
 ## 3.0.7 — Clearer playback reports
 _2026-12-11_
 

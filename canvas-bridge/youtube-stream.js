@@ -133,7 +133,7 @@ export async function freshVisitor(fetcher = fetch, {signal} = {}) {
 
 // visitor: use this visitor identity instead of the shared one (parallel lookups each bring their own).
 // retryLogin: on a bot check, fetch a new shared identity and ask again (off for parallel lookups).
-export async function innertubeStream(videoId, {fetcher, preferAac, order = null, validate = null, profiles = PROFILE_ORDER, signal, visitor, retryLogin = true}) {
+export async function innertubeStream(videoId, {fetcher, preferAac, order = null, validate = null, profiles = PROFILE_ORDER, signal, visitor, retryLogin = true, rounds = 3, budgetMs = 9000}) {
   if (visitor === undefined) await ensureVisitor(fetcher, {signal});
   const vd = () => (visitor === undefined ? visitorData : visitor);
   const attempt = async (profile) => {
@@ -185,19 +185,34 @@ export async function innertubeStream(videoId, {fetcher, preferAac, order = null
     } finally { clearTimeout(timer); }
   };
 
+  // YouTube's bot check ("Sign in to confirm you're not a bot", LOGIN_REQUIRED) is aimed at Cloudflare's addresses,
+  // and each request leaves from a different one: about 7 in 10 get through (live sample, 2026-12-11). So a refused
+  // song gets up to `rounds` passes over the clients, each with a fresh visitor, inside a time budget. A video that
+  // is truly unavailable (UNPLAYABLE, ERROR) is not retried.
   let firstFailure = null;
-  for (const profile of profiles.filter(name => PROFILES[name])) {
-    if (signal?.aborted) return {error: 'Playback request cancelled'};
-    let result = await attempt(profile);
-    if (result.login && retryLogin) {
-      await ensureVisitor(fetcher, {force: true, signal});
-      result = await attempt(profile);
+  const started = Date.now();
+  const names = profiles.filter(name => PROFILES[name]);
+  for (let round = 0; round < (retryLogin ? rounds : 1); round++) {
+    let refusedByBotCheck = false;
+    for (const profile of names) {
+      if (signal?.aborted) return {error: 'Playback request cancelled'};
+      if (round > 0 && Date.now() - started > budgetMs) return firstFailure || {error: 'No audio'};
+      let result = await attempt(profile);
+      if (result.login && retryLogin) {
+        refusedByBotCheck = true;
+        await ensureVisitor(fetcher, {force: true, signal});
+        result = await attempt(profile);
+      }
+      if (result.stream && validate && !(await Promise.resolve(validate(result.stream)).catch(() => false))) {
+        result = {error: `YouTube refused the ${profile} link past the first chunk`, login: true};
+        refusedByBotCheck = true;
+      }
+      if (result.stream) { if (round > 0) result.stream.retries = round; return result; }
+      if (result.login) refusedByBotCheck = true;
+      firstFailure ||= result;
     }
-    if (result.stream && validate && !(await Promise.resolve(validate(result.stream)).catch(() => false))) {
-      result = {error: `YouTube refused the ${profile} link past the first chunk`};
-    }
-    if (result.stream) return result;
-    firstFailure ||= result;
+    if (!refusedByBotCheck) break; // unavailable, not refused: another round won't help
+    await ensureVisitor(fetcher, {force: true, signal});
   }
   return firstFailure || {error: 'No audio'};
 }

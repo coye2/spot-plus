@@ -89,6 +89,11 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.1.0 (2026-12-11): reliability + playback check
+- YouTube's bot check targets Cloudflare's addresses (same songs always play from a home connection), and each request leaves from a different one: ~70% get through per try (live sample across 6 regions × 6 songs × 2). Relay `WAVES` gained a third wave (visionos ×2, +1.2 s), skipped when YouTube says the video itself is unavailable. `innertubeStream` also retries bot-check refusals in rounds (default 3, 9 s budget) for callers that use `retryLogin`. Needs a worker deploy.
+- Backups checked 2026-12-11: Monochrome audio now needs a session (401 SESSION_REQUIRED) → app opens the audio before using it and rests Monochrome 12 h (`spotplus.monoOffUntil`); JioSaavn's public proxy is over its Cloudflare quota (1027) and JioSaavn's own API lacks most Western songs from the US; SoundCloud needs registered credentials. No keyless non-YouTube full-song source is left.
+- Playback check (`js/session-check.js`, Settings → About → `#/playback-check`): records ticks, song changes, log lines and screen on/off to localStorage (resumes after a reload), `analyze()` scores start median, gaps between finished songs, stalls (wall clock − song clock > 1.5 s), failures, refills. Tests: `tests/session-check.test.mjs`.
+
 ## 3.0.6 (2026-12-11): one-time repair of copied device settings
 - Signed-in devices reset `DEVICE_SETTINGS` to `store.settingDefault(k)` once (`spotplus.deviceSettingsRepaired`) with a toast: 3.0.0–3.0.2 had copied them from other devices. Note: patching settings with `undefined` leaves undefined in the store's hot cache until reload, so use real defaults.
 

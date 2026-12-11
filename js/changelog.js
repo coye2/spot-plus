@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.1.0', date: '2026-12-11', title: 'Playback that keeps going, and proof of it', items: [
+    'Fewer skipped songs: when YouTube turns a song away, the Spot+ server now asks again a moment later before giving up (after the next server update).',
+    'Monochrome now asks for a sign-in to play audio, so Spot+ checks that its audio opens before using it and leaves it out otherwise. Songs no longer stall on it before playing.',
+    'New: Playback check (Settings → About). Tap Start, play some music, lock your phone and listen. Spot+ scores every song start, the gap between songs, stalls and refills, so you can see playback hold up with the screen off.',
+  ]},
   {version: '3.0.7', date: '2026-12-11', title: 'Clearer playback reports', items: [
     'The playback report (Settings → Copy playback report) now says exactly why a song couldn’t load, plus how full this device’s storage is and how your account synced. Send it if songs keep skipping.',
   ]},

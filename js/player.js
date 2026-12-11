@@ -154,6 +154,7 @@ export async function showWirelessOutputPicker() {
 
 const listeners = { state: new Set(), time: new Set(), error: new Set(), notice: new Set(), 'effects-skipped': new Set() };
 export const on = (ev, fn) => listeners[ev].add(fn);
+export const off = (ev, fn) => listeners[ev]?.delete(fn);
 /** Every media element the player uses (current + preloaded next). */
 export const mediaElements = () => [audio, nextBuffer.spare];
 /* Effects hooks (set by fx.js): which elements are routed through effects, and whether effects are on. */

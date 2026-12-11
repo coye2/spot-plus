@@ -566,3 +566,10 @@ html[data-maintenance="1"] .maint-screen{display:flex!important}
 .mo-fresh{animation:moFresh .5s ease-out}
 @keyframes moFresh{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mo-fresh{animation:none}}
+/* Playback check */
+.pc-score{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:6px 0 0}
+.pc-score b{font-size:64px;line-height:1;font-weight:900}
+.pc-score small{color:var(--muted);font-weight:700}
+.pc-score.pass b{color:var(--accent)}
+.pc-facts{grid-template-columns:repeat(3,1fr)}
+.pc-facts .pc-bad b{color:#ff8a8a}

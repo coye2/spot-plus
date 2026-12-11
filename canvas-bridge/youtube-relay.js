@@ -25,6 +25,10 @@ export const RETRY_WAITS = [0, 1200]; // kept for older callers
 export const WAVES = [
   {profile: 'visionos', lookups: 2},
   {profile: 'android_vr', lookups: 1, wait: 800},
+  // A third wave a moment later: the bot check's refusals cluster in time on one Cloudflare location (live sample,
+  // 2026-12-11: same song refused twice in a row, then fine). Skipped when YouTube said the video itself is
+  // unavailable, since asking again can't change that.
+  {profile: 'visionos', lookups: 2, wait: 1200, onlyAfterBotCheck: true},
 ];
 
 /** Runs the lookups at once; resolves with the first that found a stream (and cancels the rest), else the first failure. */
@@ -113,6 +117,7 @@ async function resolveLink(id, {fetcher, cache, waitUntil, fresh = false, fmt = 
   let result = null;
   for (const [index, wave] of WAVES.entries()) {
     if (signal?.aborted) throw new Error('Playback request cancelled');
+    if (wave.onlyAfterBotCheck && result && !result.login && /^(UNPLAYABLE|ERROR|LIVE_STREAM_OFFLINE|AGE_CHECK_REQUIRED|CONTENT_CHECK_REQUIRED)$/.test(String(result.error || ''))) break;
     if (wave.wait) await new Promise((ok) => setTimeout(ok, wave.wait));
     result = await firstGood(Array.from({length: wave.lookups}, (_, n) => async (waveSignal) => {
       // The first lookup of the first wave uses the shared identity (no extra request); the others bring their own.
