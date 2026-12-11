@@ -33,3 +33,25 @@ body[data-cover=disc] .card img,body[data-cover=disc] .tcover,body[data-cover=di
 @media(max-width:767px),(max-width:950px) and (max-height:500px) and (orientation:landscape){.spotify-heading,.studio-heading{flex-direction:column;align-items:stretch;gap:14px;padding:12px 0 6px}.studio-heading h1,.spotify-heading h1{font-size:32px;margin:4px 0 6px}.studio-grid{grid-template-columns:1fr;gap:14px;margin:16px 0}.studio-preview,.studio-controls{padding:16px}.studio-preview{min-height:0}.mini-workspace{max-width:320px;align-self:center;width:100%;margin:14px auto 4px;transform:none}.studio-controls .field select{min-width:124px}.theme-presets{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-preset{padding:8px}.theme-preset strong{font-size:13px}.theme-swatch{aspect-ratio:1.65}.theme-preset small{font-size:11px}.studio-comfort{grid-template-columns:1fr;gap:0}.studio-comfort .field{flex-direction:row;align-items:center}.studio-comfort select{width:50%}.artist-collections{grid-template-columns:1fr}.spotify-heading~.dj-request{flex-wrap:wrap}.spotify-heading~.dj-request input{width:100%;flex-basis:100%}.studio-heading .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.studio-heading .btn{height:44px;padding:0 14px;font-size:14px}.studio-preview-bottom{font-size:11px}.np{border:0;border-radius:0}}
 @media(prefers-reduced-motion:reduce){.mini-workspace{transform:none;transition:none}.theme-preset{transition:none}.theme-preset:hover{transform:none}}
 body[data-motion=reduced] .mini-workspace{transform:none;transition:none}body[data-motion=reduced] .theme-preset{transition:none}body[data-motion=reduced] .theme-preset:hover{transform:none}
+
+/* Text color (Themes → Color & Surface). Swatches show the color as a dot plus its name. */
+.text-color-field{display:grid;gap:10px;margin:14px 0 4px}
+.text-color-field>span{display:grid;gap:3px;font-weight:600}
+.text-color-field>span small{font-weight:400;color:var(--muted)}
+.text-swatches{display:flex;flex-wrap:wrap;gap:8px}
+.text-swatch{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 12px 6px 8px;border-radius:999px;border:1px solid var(--line);background:var(--bg3);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.text-swatch i{width:18px;height:18px;border-radius:50%;background:var(--sw,linear-gradient(135deg,var(--text) 50%,var(--muted) 50%));box-shadow:inset 0 0 0 1px rgba(127,127,127,.45);flex:none}
+.text-swatch b{font-weight:500}
+.text-swatch.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.text-swatch.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+
+/* Text over wallpapers and scenes: a soft shadow (dark, or light on light themes) keeps every label readable on busy
+   pictures. Automatic = only while a background shows. Pictures, icons and artwork are not affected. */
+:root[data-text-halo="auto"] body[data-scene="on"],:root[data-text-halo="soft"] body{
+  text-shadow:0 0 2px rgba(var(--halo),.85),0 1px 3px rgba(var(--halo),.7),0 0 12px rgba(var(--halo),.45)}
+:root[data-text-halo="strong"] body{
+  text-shadow:0 0 1px rgba(var(--halo),1),0 0 3px rgba(var(--halo),.95),0 1px 5px rgba(var(--halo),.85),0 0 18px rgba(var(--halo),.65)}
+/* Over a picture, grey subtitles get lost: lift them to a softer shade of the text color instead. */
+:root:not([data-text-halo="off"]) body[data-scene="on"]{--muted:color-mix(in srgb,var(--text) 84%,rgb(var(--halo)))}
+/* Controls with their own solid background don't need it (and inputs would look blurry). */
+:root[data-text-halo] body :is(input,textarea,select,.btn.primary,.text-swatch,[contenteditable]){text-shadow:none}

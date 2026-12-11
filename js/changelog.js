@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.48', date: '2026-12-11', title: 'Pick your text color', items: [
+    'New in Themes → Color & Surface: Text color. Choose White, Light blue, Sky, Mint, Pink, Lavender, Gold, Peach or any color you like. Titles and labels use it, and subtitles use a softer shade of the same color.',
+    'Spot+ keeps your color readable on every theme: on light themes it uses a deeper shade of the same color, so text never disappears.',
+    'Text over backgrounds: a soft shadow behind text keeps labels readable on wallpapers and moving scenes, and grey subtitles are brightened while a background shows. Choose Automatic (only with a background), Always soft, Strong or Off.',
+    'Saved and shared theme files now include your text color and text shadow choice.',
+  ]},
   {version: '2.2.47', date: '2026-12-11', title: 'Gapless playback: no more pauses between songs', items: [
     'Songs now flow straight into each other with no pause, the way Spotify does it. Spot+ plays one continuous stream and adds each next song behind the current one as soon as it has downloaded, so the music never stops between tracks.',
     'This also works with the screen off: your iPhone no longer has to start a new song in the background, which is where songs used to stall or start over.',

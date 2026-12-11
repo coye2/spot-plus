@@ -37,6 +37,8 @@ export const presets=[
  {id:'sky',name:'Sky',note:'Light · blue',seed:'#3d7ab8',material:true,mode:'light'},
 ];
 export const MODES=['dark','light','system','clear'];
+// Text colors offered in Themes (any other color can be picked too). '' = the theme's own text color.
+export const TEXT_COLORS=[['','Theme'],['#ffffff','White'],['#a8dcff','Light blue'],['#6ec3ff','Sky'],['#9ff0cb','Mint'],['#ffb6da','Pink'],['#cdb8ff','Lavender'],['#ffd97a','Gold'],['#ffc4a3','Peach']];
 export const validHex=x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x);
 const rgb=hex=>hex.slice(1).match(/../g).map(x=>parseInt(x,16));
 export function mix(a,b,n){const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*n).toString(16).padStart(2,'0')).join('');}
@@ -73,6 +75,11 @@ export function palette(settings={}){
     canvas=settings.amoled===false?(chosen.material?tone(seed,4.5,.3):'#080a09'):'#000000';
     text='#ffffff';muted=readable(tone(seed,72,.12),raised,4.6,'#ffffff');
   }
+  // A chosen text color (e.g. light blue) keeps its hue and is nudged only as far as needed to stay readable here.
+  if(validHex(settings.textColor)){
+    text=readable(settings.textColor,light?surface:raised,light?4.8:7,light?'#000000':'#ffffff');
+    muted=readable(mix(text,light?surface:raised,.32),light?surface:raised,4.6,light?'#000000':'#ffffff');
+  }
   let accentText=light?tone(accent,28,1):mix(accent,'#ffffff',.56);
   accentText=readable(accentText,raised,4.5,light?'#000000':'#ffffff');
   const ink=contrast(accent,'#ffffff')>=contrast(accent,'#000000')?'#ffffff':'#000000';
@@ -83,6 +90,9 @@ export function applyTheme(settings){
   lastSettings=settings;
   const p=palette(settings),root=document.documentElement;
   for(const [key,value]of Object.entries({'--canvas':p.canvas,'--bg':p.canvas,'--bg2':p.surface,'--bg3':p.raised,'--accent':p.accent,'--accent2':p.accent,'--accent-text':p.accentText,'--accent-ink':p.ink,'--line':p.line,'--hover':p.hover,'--text':p.text,'--muted':p.muted,'--contrast':p.contrastBg,'--on-contrast':p.contrastInk,'--radius':p.radius+'px'}))root.style.setProperty(key,value);
+  // Text over wallpapers: 'auto' adds a soft shadow only while a background picture or scene shows (body[data-scene=on]).
+  root.dataset.textHalo=['auto','soft','strong','off'].includes(settings.textHalo)?settings.textHalo:'auto';
+  root.style.setProperty('--halo',p.mode==='light'?'255,255,255':'0,0,0');
   document.body.dataset.cover=settings.coverStyle||'square';document.body.dataset.theme=p.id;document.body.dataset.mode=p.mode;
   const chrome=settings.themeMode==='clear'?'clear':'solid';
   document.body.dataset.chrome=chrome;root.dataset.chrome=chrome;
@@ -99,6 +109,7 @@ export function normalizeTheme(data){
   for(const key of ['accent','surface','raised']){if(!validHex(p.themeCustom?.[key]))throw new Error('This theme contains an invalid color.');colors[key]=p.themeCustom[key];}
   const settings={themePreset:presets.some(t=>t.id===p.themePreset)?p.themePreset:'pine',themeCustom:colors,...(MODES.includes(p.themeMode)?{themeMode:p.themeMode}:{}),amoled:p.amoled!==false,cornerRadius:Math.max(0,Math.min(24,Number(p.cornerRadius)||0)),coverStyle:['square','disc'].includes(p.coverStyle)?p.coverStyle:'square'};
   // Older theme files omit these preferences; do not reset the listener's values.
-  for(const [key,allowed]of Object.entries({density:['comfortable','compact'],textSize:['normal','large'],motion:['system','reduced']}))if(allowed.includes(p[key]))settings[key]=p[key];
+  for(const [key,allowed]of Object.entries({density:['comfortable','compact'],textSize:['normal','large'],motion:['system','reduced'],textHalo:['auto','soft','strong','off']}))if(allowed.includes(p[key]))settings[key]=p[key];
+  if(validHex(p.textColor))settings.textColor=p.textColor;
   return settings;
 }

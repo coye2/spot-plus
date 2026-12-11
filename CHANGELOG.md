@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.48 — Pick your text color
+_2026-12-11_
+
+- New in Themes → Color & Surface: Text color. Choose White, Light blue, Sky, Mint, Pink, Lavender, Gold, Peach or any color you like. Titles and labels use it, and subtitles use a softer shade of the same color.
+- Spot+ keeps your color readable on every theme: on light themes it uses a deeper shade of the same color, so text never disappears.
+- Text over backgrounds: a soft shadow behind text keeps labels readable on wallpapers and moving scenes, and grey subtitles are brightened while a background shows. Choose Automatic (only with a background), Always soft, Strong or Off.
+- Saved and shared theme files now include your text color and text shadow choice.
+
 ## 2.2.47 — Gapless playback: no more pauses between songs
 _2026-12-11_
 
