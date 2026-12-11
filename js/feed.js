@@ -1,3 +1,4 @@
+import {discoverWeekly, releaseRadar as releaseRadarFrom} from './discovery.js';
 // The living part of the home feed: things that change through the day, the week and the year, built from
 // your own listening (on repeat, likes, recent) plus Deezer's catalogue. Everything is cached on the device
 // for its period, so the home screen stays fast and only rebuilds when a period turns over.
@@ -63,8 +64,9 @@ function save(storage, key, period, value) {
  * Builds the living feed. api: {artistRadio(id), artist(id), searchPlaylists(q)}.
  * Returns {daylist, onRepeat, discover, releaseRadar, seasonal: [{title, playlists}]}; missing parts are null.
  */
-export async function buildFeed({api, onRepeat = [], recent = [], likes = [], now = new Date(), storage = globalThis.localStorage}) {
-  const tops = topArtists({onRepeat, recent, likes});
+export async function buildFeed({api, onRepeat = [], recent = [], likes = [], now = new Date(), storage = globalThis.localStorage, taste = null}) {
+  // taste: from discovery.js (every signal, ids found by name). Without it, only songs with catalog ids count.
+  const tops = taste?.length ? taste.slice(0, 10).map((a) => ({id: a.id, name: a.name, n: a.weight})) : topArtists({onRepeat, recent, likes});
   const known = new Set([...onRepeat, ...recent, ...likes].map((t) => String(t.artistId || '')));
   const moment = daylistMoment(now);
   const seed = Math.floor(now.getTime() / DAY);
@@ -79,25 +81,45 @@ export async function buildFeed({api, onRepeat = [], recent = [], likes = [], no
   })();
 
   const monday = weekOf(now, 1);
-  const discover = cached(storage, 'spotplus.feed.discover', monday) || await (async () => {
+  const discover = cached(storage, 'spotplus.feed.discover2', monday) || await (async () => {
+    if (taste?.length && api.artistRelated && api.artistTop) {
+      const knownArtists = new Set([...taste.map((a) => a.key)]);
+      const knownTracks = new Set([...onRepeat, ...recent, ...likes].map((t) => String(t.id)));
+      const tracks = await discoverWeekly({seeds: taste, related: (id) => api.artistRelated(id), top: (id) => api.artistTop(id, 8), knownArtists, knownTracks, skips: api.skips || {}, seed: Math.floor(now.getTime() / (7 * DAY))});
+      if (tracks.length >= 10) {
+        const value = {id: 'discover-weekly', title: 'Discover Weekly', subtitle: 'New artists your favourites point to, every Monday', color: '#1e3a8a', tracks};
+        save(storage, 'spotplus.feed.discover2', monday, value);
+        return value;
+      }
+    }
     // Songs by artists similar to yours that you don't listen to yet. New every Monday.
     const radio = (await Promise.all(tops.slice(0, 5).map((a) => api.artistRadio(a.id).catch(() => [])))).flat();
     const fresh = radio.filter((t) => !known.has(String(t.artistId || '')));
     const perArtist = new Map();
     const tracks = seededShuffle(uniqTracks(fresh), seed).filter((t) => { const n = perArtist.get(t.artistId) || 0; perArtist.set(t.artistId, n + 1); return n < 2; }).slice(0, 30);
     const value = tracks.length >= 10 ? {id: 'discover-weekly', title: 'Discover Weekly', subtitle: 'New music for you, every Monday', color: '#1e3a8a', tracks} : null;
-    if (value) save(storage, 'spotplus.feed.discover', monday, value);
+    if (value) save(storage, 'spotplus.feed.discover2', monday, value);
     return value;
   })();
 
   const friday = weekOf(now, 5);
-  const releaseRadar = cached(storage, 'spotplus.feed.releases', friday) || await (async () => {
+  const releaseRadar = cached(storage, 'spotplus.feed.releases2', friday) || await (async () => {
+    if (taste?.length && api.artistReleases) {
+      // The last month; when that's thin (quiet artists), the last three months.
+      const releases = (id) => api.artistReleases(id, taste.find((a) => a.id === id)?.name);
+      const all = await releaseRadarFrom({seeds: taste, releases, since: new Date(now.getTime() - 90 * DAY).toISOString().slice(0, 10), limit: 40});
+      const month = new Date(now.getTime() - 30 * DAY).toISOString().slice(0, 10);
+      const recent = all.filter((a) => a.released >= month);
+      const albums = (recent.length >= 6 ? recent : all).slice(0, 20);
+      save(storage, 'spotplus.feed.releases2', friday, albums);
+      return albums;
+    }
     // New albums and singles from your artists in the last 30 days. New every Friday.
     const pages = await Promise.all(tops.slice(0, 8).map((a) => api.artist(a.id).catch(() => null)));
     const since = new Date(now.getTime() - 30 * DAY).toISOString().slice(0, 10);
     const albums = pages.flatMap((p) => (p?.albums || []).filter((al) => al.released && al.released >= since))
       .sort((a, b) => b.released.localeCompare(a.released)).slice(0, 12);
-    save(storage, 'spotplus.feed.releases', friday, albums);
+    save(storage, 'spotplus.feed.releases2', friday, albums);
     return albums;
   })();
 

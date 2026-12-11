@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.2.0 — Discover Weekly that knows you
+_2026-12-11_
+
+- Discover Weekly now learns from everything: your Spotify likes and top artists, what you play and for how long, your likes and On Repeat, and the artists you skip. Before, songs from your Spotify import were invisible to it.
+- It picks artists that several of your favourites have in common, then each one’s best songs you haven’t heard. You see why each song is there, and no artist plays twice in a row.
+- Release Radar checks your top 25 artists instead of 8. When the last month was quiet, it shows the last three months.
+- Daily Mixes now include your Spotify likes too.
+
 ## 3.1.0 — Playback that keeps going, and proof of it
 _2026-12-11_
 

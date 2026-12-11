@@ -2086,8 +2086,8 @@ export async function trackArtwork(artist, title) {
 }
 
 /** Newest releases for one artist (cheap: one request). */
-export async function artistReleases(id) {
-  return data(await jsonp(`/artist/${id}/albums`, { limit: 12 })).map(normAlbum);
+export async function artistReleases(id, name = '') {
+  return data(await jsonp(`/artist/${id}/albums`, { limit: 25 })).map(normAlbum).map((a) => ({...a, artist: a.artist || name, artistId: a.artistId || id}));
 }
 /** Deezer artist ID for a name (for building mixes from listening history). */
 export async function findArtist(name) {
@@ -2096,6 +2096,8 @@ export async function findArtist(name) {
 }
 
 /* ----- Playlist generator helpers ----- */
+/** Discovery: an artist's related artists. */
+export async function artistRelated(id, limit = 20) { return data(await jsonp(`/artist/${id}/related`, {limit})).map(normArtist); }
 export async function artistTop(id, limit = 40) { return data(await jsonp(`/artist/${id}/top`, {limit})).map(t => normTrack(t)); }
 let genreList = null;
 export async function genres() { genreList ||= data(await jsonp('/genre')).filter(g => g.id > 0).map(g => ({id: g.id, name: g.name, picture: g.picture_medium || ''})); return genreList; }

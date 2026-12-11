@@ -89,6 +89,10 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.2.0 (2026-12-11): discovery
+- `js/discovery.js`: `tasteArtists` (history ms with 45-day decay, On Repeat, recent, likes, Spotify import likes, Spotify stats top artists short/medium/long, minus skips), `withIds` (Deezer ids by exact name, cached in `spotplus.artistIds`; misses retried after 7 days; 14 lookups per build), `discoverWeekly` (related artists of top 10, consensus boost per extra favourite, 1–2 top songs each, unknown songs only, no artist twice in a row), `releaseRadar` (top 25, 30 days or 90 when thin).
+- `feed.js` uses them when `taste` is passed (cache keys `spotplus.feed.discover2` / `releases2`). Before this, Spotify-imported songs (no artistId) were invisible to the feed. Live check with the owner's kind of library: 30 midwest-emo picks (Joyce Manor, The Hotelier, Tiny Moving Parts…) in ~4 s.
+
 ## 3.1.0 (2026-12-11): reliability + playback check
 - YouTube's bot check targets Cloudflare's addresses (same songs always play from a home connection), and each request leaves from a different one: ~70% get through per try (live sample across 6 regions × 6 songs × 2). Relay `WAVES` gained a third wave (visionos ×2, +1.2 s), skipped when YouTube says the video itself is unavailable. `innertubeStream` also retries bot-check refusals in rounds (default 3, 9 s budget) for callers that use `retryLogin`. Needs a worker deploy.
 - Backups checked 2026-12-11: Monochrome audio now needs a session (401 SESSION_REQUIRED) → app opens the audio before using it and rests Monochrome 12 h (`spotplus.monoOffUntil`); JioSaavn's public proxy is over its Cloudflare quota (1027) and JioSaavn's own API lacks most Western songs from the US; SoundCloud needs registered credentials. No keyless non-YouTube full-song source is left.

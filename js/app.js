@@ -25,6 +25,7 @@ import { renderAudioStudio, renderEQCurveSVG } from './audio-studio-ui.js';
 import * as automix from './automix.js';
 import * as live from './live-stats.js';
 import * as mixes from './mixes.js';
+import * as discovery from './discovery.js';
 import * as libsync from './library-sync.js';
 import * as account from './account.js';
 import * as pcheck from './session-check.js';
@@ -284,14 +285,20 @@ function mixCards(){ensureMixes();return mixList.map(mixCard);}
 let feed=null,feedBuild=null,feedAt=0;
 function ensureFeed(){
   if(feedBuild||(feed&&Date.now()-feedAt<15*60e3))return feedBuild;
-  feedBuild=buildFeed({api,onRepeat:store.getOnRepeat(),recent:store.getRecent(),likes:store.getLikes()}).then(f=>{const first=!feed;feed=f;feedAt=Date.now();if(first&&['','#/','#/home'].includes(location.hash))route({keepScroll:true});}).catch(()=>{}).finally(()=>{feedBuild=null;});
+  feedBuild=(async()=>{
+    // Every taste signal, including the Spotify import (whose songs have no catalog artist id): artists found by name.
+    const sp=store.getSpotifyAccount?.(),stats=store.getSpotifyStats?.()?.stats||null,skips=mixes.loadSkips();
+    const taste=await discovery.withIds(discovery.tasteArtists({history:await readHistory().catch(()=>[]),likes:store.getLikes(),recent:store.getRecent(),onRepeat:store.getOnRepeat(),
+      spotifyLikes:sp?.likes||[],spotifyStats:stats,skips}),api.findArtist).catch(()=>null);
+    return buildFeed({api:{...api,skips},onRepeat:store.getOnRepeat(),recent:store.getRecent(),likes:[...store.getLikes(),...(sp?.likes||[]).slice(0,300)],taste});
+  })().then(f=>{const first=!feed;feed=f;feedAt=Date.now();if(first&&['','#/','#/home'].includes(location.hash))route({keepScroll:true});}).catch(()=>{}).finally(()=>{feedBuild=null;});
   return feedBuild;
 }
 const feedMixes=()=>feed?[feed.daylist,feed.onRepeat,feed.discover].filter(Boolean):[];
 function ensureMixes(){
   if(mixList.length||mixBuild)return mixBuild;
   mixBuild=(async()=>{
-    const built=await mixes.buildMixes({history:await readHistory().catch(()=>[]),likes:store.getLikes(),recent:store.getRecent(),findArtist:api.findArtist,artistRadio:api.artistRadio}).catch(()=>[]);
+    const built=await mixes.buildMixes({history:await readHistory().catch(()=>[]),likes:[...store.getLikes(),...(store.getSpotifyAccount?.()?.likes||[]).slice(0,300)],recent:store.getRecent(),findArtist:api.findArtist,artistRadio:api.artistRadio}).catch(()=>[]);
     if(built.length){mixList=built;mixes.saveMixes(built);if(['','#/','#/home'].includes(location.hash))route({keepScroll:true});}
   })().finally(()=>{mixBuild=null;});
   return mixBuild;

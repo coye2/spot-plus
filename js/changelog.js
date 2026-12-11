@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.2.0', date: '2026-12-11', title: 'Discover Weekly that knows you', items: [
+    'Discover Weekly now learns from everything: your Spotify likes and top artists, what you play and for how long, your likes and On Repeat, and the artists you skip. Before, songs from your Spotify import were invisible to it.',
+    'It picks artists that several of your favourites have in common, then each one’s best songs you haven’t heard. You see why each song is there, and no artist plays twice in a row.',
+    'Release Radar checks your top 25 artists instead of 8. When the last month was quiet, it shows the last three months.',
+    'Daily Mixes now include your Spotify likes too.',
+  ]},
   {version: '3.1.0', date: '2026-12-11', title: 'Playback that keeps going, and proof of it', items: [
     'Fewer skipped songs: when YouTube turns a song away, the Spot+ server now asks again a moment later before giving up (after the next server update).',
     'Monochrome now asks for a sign-in to play audio, so Spot+ checks that its audio opens before using it and leaves it out otherwise. Songs no longer stall on it before playing.',
