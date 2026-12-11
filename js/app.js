@@ -347,7 +347,7 @@ async function runAccountSync({first=false,quiet=true}={}){
   }catch(e){
     applyingAccount=false;for(const d of dirty)accDirty.add(d);
     if(e.status===401){account.saveAccountState(null);toast('You were signed out of your Spot+ account. Sign in again to keep syncing.');}
-    else if(!quiet)toast(e.message);
+    else{account.noteSyncError(e.message);if(!quiet)toast(e.message);}
     return false;
   }finally{accBusy=false;}
 }
@@ -389,7 +389,7 @@ async function viewAccount(){
     return `<div class="acct"><div class="acct-badge" aria-hidden="true">${esc(st.username.slice(0,1).toUpperCase())}</div><h1>@${esc(st.username)}</h1>
       <p class="muted">Your liked songs and playlists, your Spotify import, downloads, settings and themes, listening history and your Moments name follow this account to every device you sign in on.</p>
       <div class="acct-facts"><div><b>${esc(synced)}</b><small>Last synced</small></div><div><b>${i?i.devices:'…'}</b><small>Signed-in devices</small></div><div><b>${i?i.backupLeft:'…'}</b><small>Backup codes left</small></div></div>
-      ${acctErr()}
+      ${acctErr()}${st.lastError?`<p class="acct-error" role="alert">Last sync didn’t finish: ${esc(st.lastError)}</p>`:''}
       <button class="btn primary wide" data-act="acct-sync"${acct.busy?' disabled':''}>Sync now</button>
       <section class="set-group acct-more"><h2>Security</h2>
         ${codeInput('acctCode','Code from your authenticator (for the buttons below)')}

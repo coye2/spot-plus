@@ -282,3 +282,38 @@ test('downloads: each device keeps its own list; other devices are offered the m
   await syncAccount({store: a, call, now: t.now, storage: lsA});
   assert.deepEqual(missingDownloads(a, lsA).kept, ['pl:road-trip']);
 });
+
+test('a phone signed in before 3.0.1 still uploads its Spotify import (sections new in an update are sent once)', async () => {
+  const {syncAccount, saveAccountState} = await import('../js/account.js');
+  const t = setup();
+  const call = async (action, body) => { const r = await t.call(action, body); if (r.status !== 200) throw Object.assign(new Error(r.error), {status: r.status}); return r; };
+  const mem = (id) => { const m = new Map([['spotplus.deviceId', id]]); return {getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k)}; };
+  const phone = (spotify) => {
+    const d = {likes: [], playlists: [], albums: [], artists: [], folders: [], pins: [], links: [], settings: {}, themes: [], recent: [], plays: {}, searches: [], downloads: [], spotify};
+    return {d, librarySnapshot: () => ({likes: d.likes, playlists: d.playlists, albums: d.albums, artists: d.artists, folders: d.folders}), replaceLibrary: (l) => Object.assign(d, l),
+      getPins: () => d.pins, getSpotifyLinks: () => d.links, getSettings: () => d.settings, setSettings: (p) => { d.settings = {...d.settings, ...p}; }, getThemes: () => d.themes,
+      getRecent: () => d.recent, getPlays: () => d.plays, getSearches: () => d.searches, writeSynced: (k, v) => { d[k] = v; }, readSynced: (k, def) => d[k] ?? def,
+      getDownloads: () => d.downloads, getSpotifyAccount: () => d.spotify, setSpotifyAccount: (x) => { d.spotify = x; }, clearSpotifyAccount: () => { d.spotify = null; }};
+  };
+  const s = await t.call('start', {username: 'oldphone'});
+  const c = await t.call('create', {username: 'oldphone', code: await t.code(s.secret)});
+  const import_ = {app: 'spotplus-account', version: 2, complete: true, capturedAt: 5, account: {id: 'coye'}, likes: [{id: 's1'}], playlists: [{id: 'p1', title: 'Midwest emo / Folk Punk', status: 'ready', tracks: [{id: 's2'}]}], albums: [], artists: []};
+  const ios = phone(import_), lsI = mem('1111111111111111');
+  // Signed in on 3.0.0: only the four old sections were ever synced.
+  saveAccountState({username: 'oldphone', token: c.token, at: {library: 1, settings: 1, history: 1, moments: 1}}, lsI);
+  await syncAccount({store: ios, call, now: t.now, storage: lsI});
+  t.tick(30_000);
+  const l = await t.call('login', {username: 'oldphone', code: await t.code(s.secret)});
+  const android = phone(null), lsA = mem('2222222222222222');
+  saveAccountState({username: 'oldphone', token: l.token, at: {}}, lsA);
+  t.tick(1000);
+  await syncAccount({store: android, first: true, call, now: t.now, storage: lsA});
+  assert.equal(android.d.spotify?.playlists?.[0]?.title, 'Midwest emo / Folk Punk');
+  assert.equal(android.d.spotify.likes.length, 1);
+  // And it isn't re-sent every round afterwards.
+  const pushes = [];
+  const spy = async (action, body) => { if (action === 'push') pushes.push(Object.keys(body.sections)); return call(action, body); };
+  t.tick(1000);
+  await syncAccount({store: ios, call: spy, now: t.now, storage: lsI});
+  assert.deepEqual(pushes, []);
+});

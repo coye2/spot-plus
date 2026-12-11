@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.0.2', date: '2026-12-11', title: 'Spotify playlists reach your other devices', items: [
+    'Fixed: if you signed in on 3.0.0, your Spotify import (Spotify liked songs and “Spotify copy” playlists) was never sent to your account, so your other devices didn’t get it. It’s sent on the next sync now.',
+    'The account page now says when a sync didn’t finish, and why.',
+  ]},
   {version: '3.0.1', date: '2026-12-11', title: 'Your Spotify library and downloads sync too', items: [
     'Your Spot+ account now also keeps what you brought over from Spotify: its liked songs, playlists and stats, songs you added to Spotify playlists in Spot+, and your custom playlist covers. Sign in on another device and it’s all there.',
     'Big libraries are fine: it’s compressed before upload (up to 20,000 songs), and each sync only downloads what changed on your other devices.',

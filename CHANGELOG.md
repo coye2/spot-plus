@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.0.2 — Spotify playlists reach your other devices
+_2026-12-11_
+
+- Fixed: if you signed in on 3.0.0, your Spotify import (Spotify liked songs and “Spotify copy” playlists) was never sent to your account, so your other devices didn’t get it. It’s sent on the next sync now.
+- The account page now says when a sync didn’t finish, and why.
+
 ## 3.0.1 — Your Spotify library and downloads sync too
 _2026-12-11_
 

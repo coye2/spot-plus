@@ -177,6 +177,9 @@ export function sectionFor(key) {
  * `dirty` is a Set of section names changed on this device since the last round; `first` uploads/merges every
  * section (right after signing in). Returns the sections changed on this device by the download.
  */
+export function noteSyncError(message, storage = ls) {
+  const s = accountState(storage); if (s) saveAccountState({...s, lastError: String(message || '').slice(0, 200), lastErrorAt: Date.now()}, storage);
+}
 export async function syncAccount({store, dirty = new Set(), first = false, call = request, now = Date.now(), storage = ls}) {
   const state = accountState(storage);
   if (!state?.token) return [];
@@ -184,6 +187,8 @@ export async function syncAccount({store, dirty = new Set(), first = false, call
   const remote = await call('pull', {token: state.token, have: first ? {} : at});
   const changedHere = [];
   const upload = new Set(first ? SECTIONS : dirty);
+  // A section this device has never synced (e.g. new in this version) is sent once, merged with the account's copy.
+  for (const name of SECTIONS) if (!(name in at)) upload.add(name);
   // Moments name/key changes don't go through the store: notice them by comparing with what was last uploaded.
   const momentsNow = JSON.stringify(localSection('moments', store, storage));
   if (momentsNow !== 'null' && momentsNow !== state.momentsSig) upload.add('moments');
@@ -205,13 +210,14 @@ export async function syncAccount({store, dirty = new Set(), first = false, call
   const sections = {};
   for (const name of upload) {
     const v = localSection(name, store, storage);
+    if (!v && !(name in at)) at[name] = 0; // nothing here to send; remember the section is known
     if (v) sections[name] = {at: now, v: name === 'spotify' ? await pack(v) : v};
   }
   if (Object.keys(sections).length) {
     await call('push', {token: state.token, sections});
     for (const name of Object.keys(sections)) at[name] = now;
   }
-  saveAccountState({...state, at, syncedAt: now, momentsSig: JSON.stringify(localSection('moments', store, storage)), keptSig: JSON.stringify(readJSON(storage, KEEP, []))}, storage);
+  saveAccountState({...state, at, syncedAt: now, lastError: '', momentsSig: JSON.stringify(localSection('moments', store, storage)), keptSig: JSON.stringify(readJSON(storage, KEEP, []))}, storage);
   return changedHere;
 }
 

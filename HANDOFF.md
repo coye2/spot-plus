@@ -89,6 +89,9 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.0.2 (2026-12-11): sections new in an update
+- Bug (owner report, iOS → Android): devices signed in on 3.0.0 only uploaded dirty sections, so the new `spotify`/`downloads` sections were never sent. `syncAccount` now uploads (merging) any section missing from `state.at`; empty ones are recorded as `at[name]=0`. Sync errors are saved (`lastError`) and shown on the account page.
+
 ## 3.0.1 (2026-12-11): Spotify import in the account
 - New section `spotify` = {account: Spotify import snapshot, adds: spotifyAdds, covers: plCovers}, sent as `{gz: base64}` (CompressionStream gzip; a 4 MB test import compressed >4×). Merge: newer `capturedAt` wins for the same Spotify account, adds/covers are combined.
 - Server stores each section as an index entry in `d:<user>` plus chunks `c:<user>:<section>:<i>` (1 MB each; 8 MB per section, 16 MB per account). `pull` takes `have` (section → at) and returns only newer sections. Old inline `v` entries still read.
