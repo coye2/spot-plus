@@ -89,6 +89,9 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.0.6 (2026-12-11): one-time repair of copied device settings
+- Signed-in devices reset `DEVICE_SETTINGS` to `store.settingDefault(k)` once (`spotplus.deviceSettingsRepaired`) with a toast: 3.0.0–3.0.2 had copied them from other devices. Note: patching settings with `undefined` leaves undefined in the store's hot cache until reload, so use real defaults.
+
 ## 3.0.4 (2026-12-11): relay circuit breaker skipped every song
 - Owner's Android report: each song went RESOLVING→FAILED ~10 ms after load (“Couldn’t find the full version”, 4 in a row). Cause: `noteRelaySong` circuit breaker (2 relay failures → `relayOff` 3→15 min) removed the relay from the race and from the final “patient try”; with SoundCloud off (`sc:false`) and Monochrome failing, nothing was left. Fix: the final try ignores `relayOff` (`relayStream(..., {force: true})`, clears the breaker on success); max pause 6 min. Verified: breaker tripped in the Android test, song plays in ~2 s.
 - Seen in the same test: Monochrome answered with audio Chromium couldn't decode (UNSUPPORTED_CODEC) before the relay took over: worth a look.

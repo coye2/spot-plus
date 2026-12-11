@@ -370,6 +370,18 @@ function offerAccountDownloads(){
 setInterval(()=>{if(!document.hidden)runAccountSync();},45000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(runAccountSync,800);else if(accDirty.size)runAccountSync();});
 setTimeout(runAccountSync,2500);
+// One-time repair (3.0.6): before 3.0.3, signing in copied another device's audio source, quality and server setup
+// onto this one (an iPhone's settings broke playback on an Android phone). Put this device's own back to defaults.
+try{
+  if(account.signedIn()&&!localStorage.getItem('spotplus.deviceSettingsRepaired')){
+    localStorage.setItem('spotplus.deviceSettingsRepaired','1');
+    const cur=store.getSettings(),patch={};
+    for(const k of account.DEVICE_SETTINGS)patch[k]=store.settingDefault(k);
+    store.setSettings(patch);
+    const after=store.getSettings(),changed=account.DEVICE_SETTINGS.filter(k=>JSON.stringify(cur[k])!==JSON.stringify(after[k]));
+    if(changed.length)setTimeout(()=>toast('Spot+ reset this device’s audio settings (source, quality, servers) to Automatic. Your account had copied them from another device.'),3000);
+  }
+}catch{ /* storage blocked */ }
 
 let acct={mode:'signin',step:'name',username:'',secret:'',uri:'',backup:[],error:'',busy:false,info:null};
 function acctQR(text){if(!qrcode){loadQR().then(()=>{if(location.hash==='#/account')route({keepScroll:true});});return '';}try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:5,margin:2,scalable:true});}catch{return '';}}

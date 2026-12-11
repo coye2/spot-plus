@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.0.6 — Repairs audio settings copied by account sync
+_2026-12-11_
+
+- Fixed: before 3.0.3, signing in to your account copied another device’s audio source, quality and server setup onto this one, which could stop songs from playing (an iPhone’s settings on an Android phone). Once, on every signed-in device, Spot+ now puts those back to Automatic and tells you. Your themes and everything else stay as they are.
+
 ## 3.0.5 — Easier-to-read lyrics
 _2026-12-11_
 

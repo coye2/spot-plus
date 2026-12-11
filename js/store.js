@@ -389,3 +389,5 @@ export function replaceLibrary(lib) {
 const ACCOUNT_KEYS = new Set(['recent', 'plays', 'searches', 'themes', 'pins', 'spotifyLinks', 'spotifyAdds', 'plCovers']);
 export const readSynced = (key, def) => (ACCOUNT_KEYS.has(key) ? read(key, def) : def);
 export function writeSynced(key, value) { if (ACCOUNT_KEYS.has(key)) write(key, value); }
+/** The built-in value of one setting (account sync repairs device-only settings with it). */
+export const settingDefault = (key) => DEFAULTS[key];

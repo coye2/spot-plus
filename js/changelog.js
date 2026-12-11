@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.0.6', date: '2026-12-11', title: 'Repairs audio settings copied by account sync', items: [
+    'Fixed: before 3.0.3, signing in to your account copied another device’s audio source, quality and server setup onto this one, which could stop songs from playing (an iPhone’s settings on an Android phone). Once, on every signed-in device, Spot+ now puts those back to Automatic and tells you. Your themes and everything else stay as they are.',
+  ]},
   {version: '3.0.5', date: '2026-12-11', title: 'Easier-to-read lyrics', items: [
     'The lyrics card under the cover now shows upcoming lines in soft white instead of dark gray, with the line being sung in bright white. Before, every line looked black when nothing was playing.',
   ]},
