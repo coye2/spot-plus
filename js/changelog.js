@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.6.0', date: '2026-12-11', title: 'Faster starts on iPhone', items: [
+    'iPhone: if the Spot+ server you’re on hasn’t sent any music within about 1.6 seconds, Spot+ now asks the next-best server at the same time and plays whichever answers first. Before, a stuck server could make a song wait up to 12 seconds before Spot+ tried another.',
+  ]},
   {version: '3.5.0', date: '2026-12-11', title: 'Friends on Moments', items: [
     'Follow people on Moments: tap ⋯ on a Moment and choose Follow. The new Following tab shows only Moments from people you follow, and who you follow syncs with your Spot+ account.',
     'See what friends are playing: under Following, “Listening now” shows the song each person you follow is playing; tap it to play it too.',

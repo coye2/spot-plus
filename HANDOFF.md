@@ -89,6 +89,11 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.6.0 (2026-12-11): iOS start racing (tested in WebKit)
+- Playwright WebKit (`node /tmp/lk/node_modules/playwright-core/cli.js install webkit`, PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb) runs the live site with an iPhone UA: it has MediaSource (not ManagedMediaSource) and plays AAC, so the stream-first path runs. Note: the page's upgrade-insecure-requests sends localhost subresources over https, so test routes must match both schemes; use waitUntil 'domcontentloaded'.
+- Found: a region that answers the warm probe but then stalls the download held the first song for up to 12 s (stall budget for cold relay starts) before a retry. `SeamlessStream.race()`: if no audio within 1.6 s, the next-best region (`api.relayHedgeUrls`, up to 3, best odds first, never one that refused the song) is asked too; first audio wins, the rest are aborted; a fast failure moves on at once. Normal WebKit starts 0.8–1.4 s; with stalling regions ~4 s (was 12 s+).
+- Not testable here: ManagedMediaSource and lock-screen behavior on a real iPhone. A/B: Settings → Playback → Gapless playback off returns iOS to the plain `<audio src>` path.
+
 ## 3.5.0 (2026-12-11): friends on Moments
 - Follow (`spotplus.momentsFollowing`, ⋯ menu), Following tab (`fetchFeed({authors})`, live feed filtered to followed authors), "Listening now" strip (`friendsListening`: NIP-38 kind 30315, d=music, `expiration` = song end, `spotplus-song` tag), opt-in sharing (`spotplus.momentsShareListening`, default off; published from app.js on song change). Follows sync in the account `moments` section (merged as a union).
 

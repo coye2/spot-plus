@@ -670,6 +670,13 @@ const refusedFor = (trackId, region) => (relayRefused.get(trackId)?.get(region) 
 /** True when every region refused this song just now (each tried with all its uploads) and none is still asking. */
 export const relayRefusedEverywhere = (trackId) => !!trackId && !relayWarming.has(trackId) && relayRegionsUp().every((b) => refusedFor(trackId, b));
 /** Regions to ask for this song, best first: awake, and not refused for it lately. */
+/** Racing (3.6): the same song on the next-best regions, to ask if the first hasn't sent audio within ~2 s. */
+export function relayHedgeUrls(url, trackId = '', n = 3) {
+  if (workerLimited()) return [];
+  let u; try { u = new URL(url); } catch { return []; }
+  if (!/\/yta$/.test(u.pathname)) return [];
+  return regionsFor(trackId).filter((b) => !url.startsWith(b)).slice(0, n).map((b) => b + u.pathname + u.search);
+}
 function regionsFor(trackId) {
   return relayRegionsUp().filter((b) => !regionResting(b) && !refusedFor(trackId, b)).sort((a, b) => regionOdds(b) - regionOdds(a));
 }

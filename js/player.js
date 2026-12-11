@@ -391,7 +391,7 @@ function assignSrc(url) {
   } else if (streamFirstEligible(src, url)) {
     try {
       audio.src = seamless.beginStreaming(audio, url, api.streamKey(current()),
-        {title: current()?.title, source: src, duration: Number(src.duration) || Number(current()?.duration) || 0});
+        {title: current()?.title, source: src, duration: Number(src.duration) || Number(current()?.duration) || 0, hedge: api.relayHedgeUrls(url, current()?.id)});
       logPlayback(`gapless stream on, streaming "${current()?.title || '?'}" as it downloads`);
     } catch (e) {
       logPlayback(`gapless stream unavailable (${e?.message || e})`);

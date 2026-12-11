@@ -262,18 +262,16 @@ export class SeamlessStream {
 
   async appendStream(gen, url, key, meta) {
     if (gen !== this.generation || !this.sb) return;
-    const ctrl = new AbortController();
-    this.download = ctrl;
     const t0 = Date.now();
-    const res = await fetch(url, {signal: ctrl.signal, cache: 'no-store'});
-    if (gen !== this.generation) { ctrl.abort(); return; }
-    if (!res.ok || !res.body) throw new Error(`stream download failed (${res.status})`);
+    const won = await this.race(gen, [url, ...(meta.hedge || [])]);
+    if (!won) return;
+    const {reader, first, from} = won;
+    if (from !== url) this.hooks.log?.(`gapless: ${new URL(from).host.split('.')[0]} answered first`);
     const start = this.bufferedEnd();
     const seg = {key, start, end: start, meta, complete: false};
     this.segments.push(seg);
-    const reader = res.body.getReader();
-    let parts = [], size = 0, first = true;
-    const all = []; // the whole song, kept to refill the stream if iOS drops buffered audio
+    let parts = [first], size = first.byteLength, isFirst = true;
+    const all = [first]; // the whole song, kept to refill the stream if iOS drops buffered audio
     const stop = () => { reader.cancel().catch(() => {}); };
     const flush = async () => {
       if (!size) return;
@@ -290,11 +288,11 @@ export class SeamlessStream {
       if (done) break;
       parts.push(value); all.push(value); size += value.byteLength;
       // A small first piece so sound starts at once, then bigger ones (fewer buffer updates).
-      if (size >= (first ? 40960 : 262144)) {
+      if (size >= (isFirst ? 40960 : 262144)) {
         await flush();
         if (gen !== this.generation) return stop();
-        if (first) this.hooks.log?.(`gapless: first audio in ${Date.now() - t0} ms`);
-        first = false;
+        if (isFirst) this.hooks.log?.(`gapless: first audio in ${Date.now() - t0} ms`);
+        isFirst = false;
       }
     }
     await flush();
@@ -305,6 +303,46 @@ export class SeamlessStream {
     this.download = null;
     this.ended = false;
     this.hooks.log?.(`gapless: streamed "${meta.title || key}" (${Math.round(seg.end - seg.start)} s in ${Date.now() - t0} ms)`);
+  }
+
+  /**
+   * Ask the first URL; if it hasn't sent any audio within HEDGE_MS, also ask the next one (and so on). The first to
+   * deliver audio wins and the others are cancelled. A relay that hangs used to cost up to 12 s (WebKit, 2026-12-11).
+   */
+  race(gen, urls) {
+    const HEDGE_MS = 1600; // normal first audio arrives within ~1.3 s (WebKit and Chrome tests)
+    return new Promise((resolve, reject) => {
+      const live = new Map(); let done = false, launched = 0, failed = 0, timer = 0;
+      const finish = (value, err) => {
+        if (done) return; done = true; clearTimeout(timer);
+        for (const [u, c] of live) if (!value || u !== value.from) { try { c.abort(); } catch { /* gone */ } }
+        if (value) { this.download = live.get(value.from); resolve(value); } else reject(err);
+      };
+      const launch = () => {
+        if (done || launched >= urls.length) return;
+        const u = urls[launched++], ctrl = new AbortController();
+        live.set(u, ctrl);
+        this.download = ctrl;
+        (async () => {
+          const res = await fetch(u, {signal: ctrl.signal, cache: 'no-store'});
+          if (!res.ok || !res.body) throw new Error(`stream download failed (${res.status})`);
+          const reader = res.body.getReader();
+          let chunk;
+          do { chunk = await reader.read(); } while (!chunk.done && !chunk.value?.byteLength);
+          if (chunk.done) throw new Error('stream sent no audio');
+          if (gen !== this.generation) { ctrl.abort(); return finish(null, new Error('replaced')); }
+          if (done) { reader.cancel().catch(() => {}); return; }
+          finish({reader, first: chunk.value, from: u});
+        })().catch((e) => {
+          live.delete(u);
+          if (done) return;
+          if (++failed >= urls.length) finish(null, e);
+          else { clearTimeout(timer); launch(); arm(); } // a fast failure moves straight on to the next region
+        });
+      };
+      const arm = () => { clearTimeout(timer); if (launched < urls.length) timer = setTimeout(() => { launch(); arm(); }, HEDGE_MS); };
+      launch(); arm();
+    });
   }
 
   async dropFutureNow(gen) {

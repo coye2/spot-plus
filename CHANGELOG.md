@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.6.0 — Faster starts on iPhone
+_2026-12-11_
+
+- iPhone: if the Spot+ server you’re on hasn’t sent any music within about 1.6 seconds, Spot+ now asks the next-best server at the same time and plays whichever answers first. Before, a stuck server could make a song wait up to 12 seconds before Spot+ tried another.
+
 ## 3.5.0 — Friends on Moments
 _2026-12-11_
 
