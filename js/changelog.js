@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.0.5', date: '2026-12-11', title: 'Easier-to-read lyrics', items: [
+    'The lyrics card under the cover now shows upcoming lines in soft white instead of dark gray, with the line being sung in bright white. Before, every line looked black when nothing was playing.',
+  ]},
   {version: '3.0.4', date: '2026-12-11', title: 'No more songs skipped one after another', items: [
     'Fixed: when YouTube refused a few songs in a row, Spot+ paused its main audio source for up to 15 minutes, and with the backup sources down too, every song was skipped instantly (“Couldn’t find the full version”). Now Spot+ always gives the main source one more try before skipping, and the pause is shorter.',
   ]},

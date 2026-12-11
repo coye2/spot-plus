@@ -26,7 +26,7 @@
 .nlc-btn svg { width: 20px; height: 20px; fill: currentColor; }
 .nlc-btn:active { transform: scale(.94); }
 .nlc-lines { cursor: pointer; }
-.nlc-lines p { margin: 0 0 10px; font: 800 clamp(20px, 5.6vw, 26px)/1.25 var(--font, Inter, system-ui, sans-serif); color: #0009; transition: color .3s; }
+.nlc-lines p { margin: 0 0 10px; font: 800 clamp(20px, 5.6vw, 26px)/1.25 var(--font, Inter, system-ui, sans-serif); color: rgba(255,255,255,.55); text-shadow: 0 1px 3px #0004; transition: color .3s; }
 .nlc-lines p.on { color: #fff; }
 .nlc-lines p.past { color: #ffffffb3; }
 

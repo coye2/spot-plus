@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.0.5 — Easier-to-read lyrics
+_2026-12-11_
+
+- The lyrics card under the cover now shows upcoming lines in soft white instead of dark gray, with the line being sung in bright white. Before, every line looked black when nothing was playing.
+
 ## 3.0.4 — No more songs skipped one after another
 _2026-12-11_
 
