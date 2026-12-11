@@ -553,7 +553,7 @@ export function noteRelaySong(ok) {
   if (ok) { relayStrikes = 0; relayPause = 3 * 60e3; return; }
   if (++relayStrikes < 2) return;
   relayOff = Date.now() + relayPause;
-  relayPause = Math.min(relayPause * 2, 15 * 60e3);
+  relayPause = Math.min(relayPause * 2, 6 * 60e3);
   relayStrikes = 0;
 }
 // Spot+ servers in three regions. YouTube refuses servers in bursts per address, so when one is refused the next
@@ -778,8 +778,8 @@ export async function warmRelaySource(track, source, {regions = 1, signal} = {})
   }
   return source;
 }
-export async function relayStream(track, signal, matches, { prewarm = false } = {}) {
-  if (relayOff > Date.now()) throw new Error('Relay is off');
+export async function relayStream(track, signal, matches, { prewarm = false, force = false } = {}) {
+  if (relayOff > Date.now() && !force) throw new Error('Relay is off');
   if (signal?.aborted) throw signal.reason || new Error('Aborted');
   let all = uniq((matches || []).map((m) => m?.id).filter((id) => /^[\w-]{11}$/.test(id || '')));
   const known = track?.id ? relayCands.get(track.id) : null;
@@ -1647,15 +1647,17 @@ async function resolveUncached(t, { skip = [], signal, cors = false, allowEmbed 
       if (embed) return embed;
     }
     // No 30-second clips in Automatic: give the relay one last, patient try (YouTube's bot check on the server
-    // comes and goes), then report the song as unavailable so the player can move on.
-    if (isAuto && !fullOnly && kinds(set.source).includes('ytrelay') && relayOff <= Date.now() && !skip.includes(RELAY_BASE)) {
+    // comes and goes), then report the song as unavailable so the player can move on. This try ignores the relay's
+    // rest (the circuit breaker): with the other sources down too, resting the relay meant every song was skipped
+    // in milliseconds for up to 15 minutes (live, 2026-12-11, Android).
+    if (isAuto && !fullOnly && kinds(set.source).includes('ytrelay') && !skip.includes(RELAY_BASE)) {
       const matches = sharedMatches?.length ? sharedMatches : await (shared ? shared.catch(() => []) : []);
       // Wider net, as when uploads are unavailable here: lyric videos and other uploads of the same song.
       const wider = await moreEmbedCandidates(t, matches.map((m) => m?.id), signal).catch(() => []);
       for (const [wait, list] of [[0, wider.map((id) => ({id}))], [1500, matches]]) {
         if (wait) await new Promise((ok) => setTimeout(ok, wait));
         if (signal?.aborted || !list.length) continue;
-        try { return await relayStream(t, signal, list); } catch { /* next round */ }
+        try { const s = await relayStream(t, signal, list, {force: true}); if (relayOff > Date.now()) relayOff = 0; return s; } catch { /* next round */ }
       }
     }
     throw new Error('No audio server answered. Try Deezer, JioSaavn, HiFi, Audius, your own server in Settings, or a local audio file.');

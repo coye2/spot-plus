@@ -89,6 +89,10 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.0.4 (2026-12-11): relay circuit breaker skipped every song
+- Owner's Android report: each song went RESOLVING→FAILED ~10 ms after load (“Couldn’t find the full version”, 4 in a row). Cause: `noteRelaySong` circuit breaker (2 relay failures → `relayOff` 3→15 min) removed the relay from the race and from the final “patient try”; with SoundCloud off (`sc:false`) and Monochrome failing, nothing was left. Fix: the final try ignores `relayOff` (`relayStream(..., {force: true})`, clears the breaker on success); max pause 6 min. Verified: breaker tripped in the Android test, song plays in ~2 s.
+- Seen in the same test: Monochrome answered with audio Chromium couldn't decode (UNSUPPORTED_CODEC) before the relay took over: worth a look.
+
 ## 3.0.3 (2026-12-11): device-only settings
 - Owner report: Android showed unavailable audio / no songs after signing in. Live Android check (search + play) worked, so the cause was the synced settings: `source`, `quality`, custom servers, Spotify client/relay, `sidebarWidth`, `preloadNext`, `gapless` and uploaded-photo `scene` are now in `DEVICE_SETTINGS` and never sent or applied (`shareableSettings`). Devices already overwritten keep the copied value until changed in Settings.
 - Also seen tonight: YouTube's bot check refuses some uploads from every relay region (e.g. c5gGIn3VvaY) while others play; the relay's `alt=` fallback covers it.

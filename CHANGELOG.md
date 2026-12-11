@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.0.4 — No more songs skipped one after another
+_2026-12-11_
+
+- Fixed: when YouTube refused a few songs in a row, Spot+ paused its main audio source for up to 15 minutes, and with the backup sources down too, every song was skipped instantly (“Couldn’t find the full version”). Now Spot+ always gives the main source one more try before skipping, and the pause is shorter.
+
 ## 3.0.3 — Each device keeps its own audio setup
 _2026-12-11_
 
