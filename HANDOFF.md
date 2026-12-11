@@ -89,6 +89,10 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.3.0 (2026-12-11): niche-artist matching + buffer ahead
+- Owner: “only live performances get pulled for Belmont”. Real results showed: a fan concert video titled with “Buffalo, NY - 06/09/2023” (no “live”) won; a “Sub. Español” fan copy tied the label’s own upload. `audio-selection.js`: `SHOW_RE` (dates, “City, ST”, full set, tour/festival year, in concert, pro-shot, front row) joins live detection; `FAN_COPY_RE` −30; label channels (Records/Recordings/Music Group/Entertainment) with the artist in the title +18. `MATCH_VERSION` 5 re-checks saved picks. Tests in `match-accuracy.test.mjs`. Note: YouTube has no studio art track for some songs (Bowser’s Castle): only the music video and fan uploads exist.
+- Buffer ahead (`player.js` `downloadAhead`): after the next song is in memory, songs +2 (and +3 on Wi-Fi/ethernet) download too, with retries at 20 s / 60 s / 2 min; `track-prefetch` keeps 3 ahead + 1 played and `cancelExcept` takes a list. Live: song +2 in memory, next song started from memory in 33 ms.
+
 ## 3.2.0 (2026-12-11): discovery
 - `js/discovery.js`: `tasteArtists` (history ms with 45-day decay, On Repeat, recent, likes, Spotify import likes, Spotify stats top artists short/medium/long, minus skips), `withIds` (Deezer ids by exact name, cached in `spotplus.artistIds`; misses retried after 7 days; 14 lookups per build), `discoverWeekly` (related artists of top 10, consensus boost per extra favourite, 1–2 top songs each, unknown songs only, no artist twice in a row), `releaseRadar` (top 25, 30 days or 90 when thin).
 - `feed.js` uses them when `taste` is passed (cache keys `spotplus.feed.discover2` / `releases2`). Before this, Spotify-imported songs (no artistId) were invisible to the feed. Live check with the owner's kind of library: 30 midwest-emo picks (Joyce Manor, The Hotelier, Tiny Moving Parts…) in ~4 s.

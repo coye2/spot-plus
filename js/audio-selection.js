@@ -90,6 +90,11 @@ const LIVE_TITLE_RE = /\b(?:live|concert|tour|festival|unplugged|tiny desk|color
 const LIVE_CHANNEL_RE = /\b(?:npr music|colors|a colors show|bbc radio 1|kexp|audiotree|mahogany|vevo live|vevo dscvr|vevo ctrl|the tonight show|jimmy kimmel|the late show|late night with|saturday night live|good morning america|siriusxm|capital fm|genius open mic)\b/;
 
 // Non-song / edit / junk title patterns (always rejected unless explicitly in track title).
+const US_STATE = '(?:A[LKZR]|C[AOT]|D[EC]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKNR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY]|ON|QC|BC|UK)';
+const SHOW_RE = new RegExp(String.raw`\b\d{1,2}[/.-]\d{1,2}[/.-](?:\d{2}|\d{4})\b|,\s?${US_STATE}\b|\bfull\s+(?:set|show|concert)\b|\b(?:tour|festival|fest)\s+(?:19|20)\d{2}\b|\b(?:19|20)\d{2}\s+(?:tour|festival)\b|\bin\s+concert\b|\bpro[\s-]?shot\b|\bfront\s+row\b|\bbarricade\b`, 'i');
+// Re-uploads with subtitles or translations: someone else's copy of the song, usually re-encoded.
+export const FAN_COPY_RE = /\b(?:sub(?:\.|s)?\s*(?:espa[nñ]ol|ingl[eé]s|english|pt|br)|subtitulad[ao]|traducid[ao]|traduç[aã]o|legendad[ao]|letra|lyrics?\s+(?:español|em\s+portugu[eê]s)|nightcore|sped\s+up|slowed)\b/i;
+const LABEL_CHANNEL_RE = /\b(?:records|recordings|music group|entertainment|label)\b/i;
 const UNWANTED_TITLE_RE = /\b(?:empty arena|in an empty|other room|another room|crowd sounds|mashup|mash up|medley|megamix|bootleg|blend|versus|vs|reaction|tutorial|lesson|chords|tabs|synthesia|midi|bass boosted|bass boost|earrape|ear rape|muffled|underwater|from another room|in a bathroom|rain sounds|car bass|tiktok version|tiktok audio|fan made|fanmade|unofficial|amv|gmv|mmv|snippet|teaser|trailer|review|interview|behind the scenes|making of|breakdown|explained|1 hour|10 hours|full album|looped|loop)\b/;
 
 // Benign studio release tags stripped when checking single-word title ambiguity.
@@ -139,6 +144,9 @@ export function isLiveOrEdit(item, track) {
     if (LIVE_CHANNEL_RE.test(itemChannel)) return true;
     if (/\b(?:live\s+at|live\s+from|live\s+in|live\s+on|live\s+4k|live\s+hd)\b/i.test(rawTitle)) return true;
     if (/@\s*[A-Za-z]{3,}/.test(rawTitle) && !/@/.test(String(track?.title || ''))) return true;
+    // Fan concert videos that never say "live" (Belmont "Hollowed Out - Buffalo, NY - 06/09/2023", 2026-12-11): a show
+    // date, a "City, ST" place, a full set, a tour or festival stamp.
+    if (SHOW_RE.test(rawTitle) && !SHOW_RE.test(String(track?.title || ''))) return true;
   }
 
   // 2. Conflicting editions / edits (check full title including parentheticals).
@@ -263,6 +271,9 @@ export function rankAudioMatches(items, track) {
     const isOfficialAudio = /\b(?:official\s+audio|audio)\b/i.test(rawTitle) && !/\b(?:music\s+video|official\s+video)\b/i.test(rawTitle);
     const isMusicVideo = /\b(?:official\s+(?:music\s+)?video|music\s+video|from\s+.*\bfilm\b)\b/i.test(rawTitle);
     const isFanLyrics = !exactArtist && /\b(?:lyrics?|lyric\s+video|subtitulada|traducida)\b/i.test(rawTitle);
+    const isFanCopy = !exactArtist && FAN_COPY_RE.test(rawTitle) && !FAN_COPY_RE.test(String(track?.title || ''));
+    // A record label's channel with the band in the title is an official upload (Pure Noise Records, Mutant League).
+    const isLabel = !exactArtist && artistInTitle && LABEL_CHANNEL_RE.test(rawChannel);
 
     const why = valid
       ? [
@@ -294,6 +305,8 @@ export function rankAudioMatches(items, track) {
         + (delta <= 2 ? 22 : delta <= 4 ? 16 : delta <= 10 ? 8 : 0)
         - (isMusicVideo ? 24 : 0)
         - (isFanLyrics ? 14 : 0)
+        - (isFanCopy ? 30 : 0)
+        + (isLabel ? 18 : 0)
         // Seconds off the real length usually mean a video intro/outro or a different edit: each one past 3 counts triple.
         - delta - Math.max(0, delta - 3) * 2;
       if (score < 1) score = 1;

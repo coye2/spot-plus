@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.3.0 — The right recording for smaller artists, and songs ready in advance
+_2026-12-11_
+
+- Smaller artists get their real studio recording. Spot+ now spots fan concert videos even when they don’t say “live” (a show date, a “City, ST” place, a full set or tour), ranks subtitled or translated re-uploads below the real thing, and trusts a record label’s channel (like Pure Noise Records) as an official source. Songs you played before are matched again with these rules.
+- Songs ready in advance: while one song plays, Spot+ now keeps the next two ready (three on Wi-Fi). If YouTube turns one away, Spot+ quietly tries again long before you get there, so you don’t hear a skip.
+
 ## 3.2.0 — Discover Weekly that knows you
 _2026-12-11_
 

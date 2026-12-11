@@ -35,3 +35,42 @@ test('requested versions and remasters are kept; other versions are not', () => 
   assert.equal(altMixOrVersion('Take Me to Church (Choir Version)', 'Take Me to Church'), true);
   assert.equal(altMixOrVersion('Song - Mono Mix', 'Song'), true);
 });
+
+// Niche artists (Belmont, 2026-12-11): real search results for three songs that picked the wrong upload.
+test('Belmont: a fan concert video without the word "live" is not the song', async () => {
+  const {rankAudioMatches} = await import('../js/audio-selection.js');
+  const items = [
+    {id: 'aaaaaaaaaaa', title: 'Belmont - Hollowed Out - Buffalo, NY - 06/09/2023', channel: 'Buffalo Shows', duration: 179},
+    {id: 'bbbbbbbbbbb', title: 'Belmont - Hollowed Out (Official Music Video)', channel: 'Mutant League Records', duration: 186},
+    {id: 'ccccccccccc', title: 'Belmont "Hollowed Out" (Acoustic)', channel: 'Pure Noise Records', duration: 199},
+    {id: 'ddddddddddd', title: 'Belmont - Write Me Off (Live in Orlando, FL 6-2-23)', channel: 'IFM RAW', duration: 204},
+  ];
+  const r = rankAudioMatches(items, {title: 'Hollowed Out', artist: 'Belmont', duration: 180});
+  assert.ok(!r.some((x) => x.id === 'aaaaaaaaaaa'), 'concert video left out');
+  assert.equal(r[0].id, 'bbbbbbbbbbb');
+});
+test('Belmont: the label’s official upload beats a subtitled fan copy', async () => {
+  const {rankAudioMatches} = await import('../js/audio-selection.js');
+  const items = [
+    {id: 'aaaaaaaaaaa', title: 'Belmont - All Bite (Sub. Español)', channel: 'A Kid Lost In His Twenties', duration: 187},
+    {id: 'bbbbbbbbbbb', title: 'Belmont "All Bite"', channel: 'Pure Noise Records', duration: 188},
+    {id: 'ccccccccccc', title: 'Belmont - All Bite (Live @ Warehouse Live, Houston)', channel: 'Regularwill92', duration: 195},
+  ];
+  assert.equal(rankAudioMatches(items, {title: 'All Bite', artist: 'Belmont', duration: 187})[0].id, 'bbbbbbbbbbb');
+});
+test('the Topic channel’s studio track beats its own live version', async () => {
+  const {rankAudioMatches} = await import('../js/audio-selection.js');
+  const items = [
+    {id: 'aaaaaaaaaaa', title: 'Overstepping (Live)', channel: 'Belmont - Topic', duration: 241},
+    {id: 'bbbbbbbbbbb', title: 'Overstepping', channel: 'Belmont - Topic', duration: 244},
+    {id: 'ccccccccccc', title: 'Belmont - Overstepping', channel: 'BelmontVEVO', duration: 251},
+  ];
+  const r = rankAudioMatches(items, {title: 'Overstepping', artist: 'Belmont', duration: 243});
+  assert.equal(r[0].id, 'bbbbbbbbbbb');
+  assert.ok(!r.some((x) => x.id === 'aaaaaaaaaaa'));
+});
+test('a song that is itself a live recording still finds its live upload', async () => {
+  const {rankAudioMatches} = await import('../js/audio-selection.js');
+  const items = [{id: 'aaaaaaaaaaa', title: 'Hollowed Out (Live)', channel: 'Belmont - Topic', duration: 188}];
+  assert.equal(rankAudioMatches(items, {title: 'Hollowed Out (Live)', artist: 'Belmont', duration: 188, album: 'Live from Rax Trax, Chicago'})[0]?.id, 'aaaaaaaaaaa');
+});

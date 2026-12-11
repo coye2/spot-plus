@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.3.0', date: '2026-12-11', title: 'The right recording for smaller artists, and songs ready in advance', items: [
+    'Smaller artists get their real studio recording. Spot+ now spots fan concert videos even when they don’t say “live” (a show date, a “City, ST” place, a full set or tour), ranks subtitled or translated re-uploads below the real thing, and trusts a record label’s channel (like Pure Noise Records) as an official source. Songs you played before are matched again with these rules.',
+    'Songs ready in advance: while one song plays, Spot+ now keeps the next two ready (three on Wi-Fi). If YouTube turns one away, Spot+ quietly tries again long before you get there, so you don’t hear a skip.',
+  ]},
   {version: '3.2.0', date: '2026-12-11', title: 'Discover Weekly that knows you', items: [
     'Discover Weekly now learns from everything: your Spotify likes and top artists, what you play and for how long, your likes and On Repeat, and the artists you skip. Before, songs from your Spotify import were invisible to it.',
     'It picks artists that several of your favourites have in common, then each one’s best songs you haven’t heard. You see why each song is there, and no artist plays twice in a row.',

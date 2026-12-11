@@ -1850,10 +1850,10 @@ function scheduleDownload(track, source, generation, attemptNumber = 0) {
       return;
     }
     const key = api.streamKey(track);
-    trackPrefetch.cancelExcept(key);
+    trackPrefetch.cancelExcept([key, ...aheadKeys()]);
     trackPrefetch.prefetchAudio(key, source).then((ok) => {
       telemetry.recordPrefetch?.(ok);
-      if (ok) seamlessFeed();
+      if (ok) { seamlessFeed(); downloadAhead(generation, 1); }
       if (ok || generation !== warmGeneration || !isPlaying() || state.loading || navigator.onLine === false) return;
       // A HEAD success is not a complete song. Retire the failed link and warm another region.
       api.refuseRelayRegion(track.id, source.relayRegion, 30000);
@@ -1864,6 +1864,57 @@ function scheduleDownload(track, source, generation, attemptNumber = 0) {
     }).catch(() => {});
   };
   attempt();
+}
+
+/* ---------- Buffer ahead (3.3) ----------
+   Once the next song is in memory, fetch the one after it too, and on an unmetered connection the one after that.
+   YouTube refuses some requests from cloud servers at random; a song that's refused now gets retried quietly
+   (20 s, 60 s, 2 min) long before it's reached, so the listener never hears a skip. iPhone doesn't report its
+   connection, so it gets one extra song (2 ahead in all). */
+const aheadLimit = () => {
+  const c = navigator.connection;
+  if (store.getSettings().preloadNext === false || isFeatureRestricted('preload') || c?.saveData) return 1;
+  if (/(^|-)[23]g$/.test(String(c?.effectiveType || ''))) return 1;
+  return c && (c.type === 'wifi' || c.type === 'ethernet') ? 3 : 2;
+};
+function upcomingTracks(n = 3) {
+  const q = state.queue, out = [];
+  if (!q.length || state.index < 0 || state.repeat === 'one') return out;
+  for (let step = 1; step < q.length && out.length < n; step++) {
+    let i = state.index + step;
+    if (i >= q.length) { if (state.repeat !== 'all') break; i %= q.length; }
+    if (q[i] && !q[i].local && !q[i].direct) out.push(q[i]);
+  }
+  return out;
+}
+function aheadKeys() { return upcomingTracks().slice(0, aheadLimit()).map((t) => api.streamKey(t)); }
+const AHEAD_RETRY = [20000, 60000, 120000];
+let aheadTimer = 0;
+async function downloadAhead(generation, depth, attempt = 0) {
+  clearTimeout(aheadTimer);
+  if (depth >= aheadLimit() || generation !== warmGeneration || !current() || state.loading) return;
+  if (!trackPrefetch.canPrefetch(navigator.connection) || receiverFetchesSong() || navigator.onLine === false) return;
+  const track = upcomingTracks()[depth];
+  if (!track || track.local || track.direct) return;
+  const key = api.streamKey(track);
+  if (trackPrefetch.hasAudio(key)) { downloadAhead(generation, depth + 1); return; }
+  if (trackPrefetch.isDownloading(key)) return;
+  const later = () => {
+    if (attempt >= AHEAD_RETRY.length) { downloadAhead(generation, depth + 1); return; } // give this one up, try the next
+    aheadTimer = setTimeout(() => downloadAhead(generation, depth, attempt + 1), AHEAD_RETRY[attempt]);
+    aheadTimer.unref?.();
+  };
+  try {
+    let source = await api.resolve(track);
+    if (source?.kind === 'ytrelay') source = await api.warmRelaySource(track, source, {regions: 2});
+    if (generation !== warmGeneration) return;
+    if (!(source?.kind === 'ytrelay' && source.warm)) { later(); return; }
+    const ok = await trackPrefetch.prefetchAudio(key, source);
+    logPlayback(`buffer ahead: song +${depth + 1} "${track.title}" ${ok ? 'in memory' : 'not ready, retrying later'}`);
+    if (generation !== warmGeneration) return;
+    if (ok) downloadAhead(generation, depth + 1);
+    else { api.refuseRelayRegion(track.id, source.relayRegion, 30000); later(); }
+  } catch { later(); }
 }
 
 // Cold start on the relay: while the first region is still asking YouTube, other regions are asked too. When one of

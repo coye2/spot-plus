@@ -3,12 +3,12 @@
 // element there gave no head start; a file already in memory starts at once, needs no network when the song is
 // reached (screen off, weak signal), and seeks instantly.
 const MAX_BYTES = 30 * 1024 * 1024;
-const KEEP = 2;
+const KEEP = 3; // songs ahead kept in memory (the next one, plus up to two more on Wi-Fi)
 const ready = new Map(); // key -> {objectUrl, bytes, source, at}
 const pending = new Map(); // key -> AbortController
 
 function evict() {
-  // Up to two songs ahead plus the one just played (for an instant "previous"); a played song goes first.
+  // Up to three songs ahead plus the one just played (for an instant "previous"); a played song goes first.
   while (ready.size > KEEP + 1) {
     const played = [...ready].find(([, e]) => e.played);
     const [key, entry] = played || ready.entries().next().value;
@@ -78,10 +78,12 @@ export function giveBack(key, entry) {
   evict();
 }
 
-/** Stop downloads for songs that are no longer next. */
+/** Stop downloads for songs that are no longer coming up. keep: one key or a list of keys. */
 export function cancelExcept(keep) {
-  for (const [key, controller] of pending) if (key !== keep) { controller.abort(); pending.delete(key); }
+  const keepSet = new Set([].concat(keep || []));
+  for (const [key, controller] of pending) if (!keepSet.has(key)) { controller.abort(); pending.delete(key); }
 }
+export const isDownloading = (key) => pending.has(key);
 
 export function clearAll() {
   for (const controller of pending.values()) controller.abort();

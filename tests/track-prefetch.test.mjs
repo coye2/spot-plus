@@ -20,10 +20,10 @@ test('refuses error pages, oversize files and failed requests', async () => {
   assert.equal(await m.prefetchAudio('e', {url: 'x'}, {fetcher: async () => { throw new TypeError('offline'); }}), false);
   for (const k of 'bcde') assert.equal(m.hasAudio(k), false);
 });
-test('keeps at most three songs in memory', async () => {
+test('keeps at most four songs in memory (three ahead plus one)', async () => {
   m.clearAll();
-  for (const k of ['w', 'x', 'y', 'z']) await m.prefetchAudio(k, {url: k}, {fetcher: ok(100)});
-  assert.deepEqual(['w', 'x', 'y', 'z'].map(m.hasAudio), [false, true, true, true]);
+  for (const k of ['v', 'w', 'x', 'y', 'z']) await m.prefetchAudio(k, {url: k}, {fetcher: ok(100)});
+  assert.deepEqual(['v', 'w', 'x', 'y', 'z'].map(m.hasAudio), [false, true, true, true, true]);
 });
 test('skips data saver and 2G', () => {
   assert.equal(m.canPrefetch({saveData: true}), false);
@@ -33,11 +33,22 @@ test('skips data saver and 2G', () => {
 test('a played song is kept for "previous" and goes first when memory is full', async () => {
   m.clearAll();
   m.giveBack('played', {objectUrl: 'blob:test/played', source: {url: 'p'}});
-  for (const k of ['n1', 'n2']) await m.prefetchAudio(k, {url: k}, {fetcher: ok(100)});
-  assert.deepEqual(['played', 'n1', 'n2'].map(m.hasAudio), [true, true, true]);
-  await m.prefetchAudio('n3', {url: 'n3'}, {fetcher: ok(100)});
+  for (const k of ['n1', 'n2', 'n3']) await m.prefetchAudio(k, {url: k}, {fetcher: ok(100)});
+  assert.deepEqual(['played', 'n1', 'n2', 'n3'].map(m.hasAudio), [true, true, true, true]);
+  await m.prefetchAudio('n4', {url: 'n4'}, {fetcher: ok(100)});
   assert.equal(m.hasAudio('played'), false);
-  assert.equal(m.hasAudio('n1') && m.hasAudio('n2') && m.hasAudio('n3'), true);
+  assert.equal(m.hasAudio('n1') && m.hasAudio('n2') && m.hasAudio('n3') && m.hasAudio('n4'), true);
+});
+test('cancelling keeps every song still coming up', async () => {
+  m.clearAll();
+  let aborted = 0;
+  const slow = async (url, {signal}) => new Promise((_, no) => signal.addEventListener('abort', () => { aborted++; no(new Error('aborted')); }));
+  m.prefetchAudio('a', {url: 'a'}, {fetcher: slow}); m.prefetchAudio('b', {url: 'b'}, {fetcher: slow}); m.prefetchAudio('c', {url: 'c'}, {fetcher: slow});
+  m.cancelExcept(['a', 'b']);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(aborted, 1);
+  assert.equal(m.isDownloading('a') && m.isDownloading('b') && !m.isDownloading('c'), true);
+  m.clearAll();
 });
 
 test('rejects truncated bodies and partial ranges instead of caching a cut-off song', async () => {
