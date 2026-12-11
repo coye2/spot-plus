@@ -87,7 +87,7 @@ export async function buildFeed({api, onRepeat = [], recent = [], likes = [], no
       const knownTracks = new Set([...onRepeat, ...recent, ...likes].map((t) => String(t.id)));
       const tracks = await discoverWeekly({seeds: taste, related: (id) => api.artistRelated(id), top: (id) => api.artistTop(id, 8), knownArtists, knownTracks, skips: api.skips || {}, seed: Math.floor(now.getTime() / (7 * DAY))});
       if (tracks.length >= 10) {
-        const value = {id: 'discover-weekly', title: 'Discover Weekly', subtitle: 'New artists your favourites point to, every Monday', color: '#1e3a8a', tracks};
+        const value = {id: 'discover-weekly', title: 'Discover Weekly', subtitle: 'New artists your favorites point to, every Monday', color: '#1e3a8a', tracks};
         save(storage, 'spotplus.feed.discover2', monday, value);
         return value;
       }

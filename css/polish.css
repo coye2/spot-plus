@@ -573,3 +573,5 @@ html[data-maintenance="1"] .maint-screen{display:flex!important}
 .pc-score.pass b{color:var(--accent)}
 .pc-facts{grid-template-columns:repeat(3,1fr)}
 .pc-facts .pc-bad b{color:#ff8a8a}
+.acct-device{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--text) 6%,transparent)}
+.acct-device b{display:block;font-size:15px}.acct-device small{color:var(--muted);font-size:12px}

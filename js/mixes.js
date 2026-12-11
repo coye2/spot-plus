@@ -5,13 +5,29 @@ export const COLORS = ['#1db954', '#e8115b', '#2d46b9', '#ff6437', '#8c67ab', '#
 
 /* ----- Learning from skips: a song skipped in its first 30s counts against its artist. ----- */
 export function loadSkips(storage = globalThis.localStorage) { try { return JSON.parse(storage.getItem(SKIP_KEY) || '{}'); } catch { return {}; } }
+/* ----- Per song: a song skipped early twice stops coming back in radio and mixes (the artist still can). ----- */
+const SONG_SKIP_KEY = 'spotplus.songSkips';
+export function loadSongSkips(storage = globalThis.localStorage) { try { return JSON.parse(storage.getItem(SONG_SKIP_KEY) || '{}'); } catch { return {}; } }
+const songKey = (t) => `${norm(t?.title).replace(/\b(remaster(ed)?|version|edit)\b.*$/, '').trim()}|${norm(t?.artist).split(' ').slice(0, 3).join(' ')}`;
+export const songSkipped = (t, songSkips = loadSongSkips()) => (songSkips[songKey(t)] || 0) >= 2;
+function noteSong(track, delta, storage) {
+  const all = loadSongSkips(storage), key = songKey(track);
+  if (!key || key === '|') return;
+  const n = Math.max(0, Math.min(5, (all[key] || 0) + delta));
+  if (n) all[key] = n; else delete all[key];
+  const keys = Object.keys(all); if (keys.length > 1500) delete all[keys[0]]; // keep it small
+  try { storage.setItem(SONG_SKIP_KEY, JSON.stringify(all)); } catch { /* storage full */ }
+}
+
 export function recordSkip(track, listenedSeconds, storage = globalThis.localStorage) {
+  if (track && listenedSeconds <= 30) noteSong(track, 1, storage);
   if (!track?.artist || listenedSeconds > 30) return;
   const skips = loadSkips(storage), key = norm(track.artist);
   skips[key] = Math.min(20, (skips[key] || 0) + 1);
   try { storage.setItem(SKIP_KEY, JSON.stringify(skips)); } catch { /* storage full */ }
 }
 export function recordFinish(track, storage = globalThis.localStorage) {
+  if (track) noteSong(track, -1, storage); // played to the end: forgive one skip
   const skips = loadSkips(storage), key = norm(track?.artist);
   if (!skips[key]) return;
   skips[key] = Math.max(0, skips[key] - 0.5);
@@ -50,7 +66,8 @@ export async function buildMixes({history, likes, recent, skips = loadSkips(), f
     try {
       const artist = await findArtist(seed.name); if (!artist || used.has(String(artist.id))) continue;
       used.add(String(artist.id));
-      const radio = (await artistRadio(artist.id)).filter(t => (skips[norm(t.artist)] || 0) < 4);
+      const songSkips = loadSongSkips();
+      const radio = (await artistRadio(artist.id)).filter(t => (skips[norm(t.artist)] || 0) < 4 && !songSkipped(t, songSkips));
       if (radio.length < 10) continue;
       const familiar = yours.filter(t => norm(t.artist) === seed.key).slice(0, 10);
       const seen = new Set(), tracks = [];
@@ -70,7 +87,7 @@ export function saveMixes(mixes, now = Date.now(), storage = globalThis.localSto
 }
 
 /** Smart Radio: songs to keep going after the queue ends, similar to what was just playing. */
-export async function radioAfter(queue, {artistRadio, findArtist, skips = loadSkips(), limit = 20, library = [], onRepeat = []}) {
+export async function radioAfter(queue, {artistRadio, findArtist, artistRelated = null, artistTop = null, skips = loadSkips(), songSkips = loadSongSkips(), limit = 20, library = [], onRepeat = []}) {
   const recentIds = new Set(queue.slice(-200).map(t => String(t.id)));
   const lastArtists = [...new Set(queue.slice(-5).reverse().map(t => t.artistId ? `id:${t.artistId}` : t.artist).filter(Boolean))].slice(0, 2);
   const similar = [];
@@ -95,7 +112,27 @@ export async function radioAfter(queue, {artistRadio, findArtist, skips = loadSk
     const wantRadio = picks.length % 3 === 2;
     picks.push((wantRadio && radio.length) || !yours.length ? radio.shift() : yours.shift());
   }
+  // Artists that two or more of the last few artists have in common: "where this music is going". A few of their
+  // best songs go in among the similar ones (3.3, the same idea as Discover Weekly).
+  if (artistRelated && artistTop) {
+    try {
+      const ids = [];
+      for (const who of [...new Set(queue.slice(-8).reverse().map((t) => t.artistId ? `id:${t.artistId}` : t.artist).filter(Boolean))].slice(0, 3)) {
+        const id = who.startsWith('id:') ? who.slice(3) : (await findArtist(who).catch(() => null))?.id;
+        if (id && /^\d+$/.test(String(id))) ids.push(String(id));
+      }
+      const count = new Map(), names = new Map();
+      for (const list of await Promise.all(ids.map((id) => artistRelated(id).catch(() => [])))) {
+        for (const a of list.slice(0, 15)) { count.set(String(a.id), (count.get(String(a.id)) || 0) + 1); names.set(String(a.id), a.name); }
+      }
+      const agreed = [...count].filter(([id, n]) => n >= 2 && !ids.includes(id) && (skips[norm(names.get(id))] || 0) < 3).map(([id]) => id).slice(0, 4);
+      const tops = (await Promise.all(agreed.map((id) => artistTop(id, 5).catch(() => [])))).map((list) => list.slice(0, 2)).flat();
+      // Every third pick from a shared artist, in place of a similar song.
+      let at = 2;
+      for (const t of seeded(tops, Date.now() % 1e6)) { picks.splice(Math.min(at, picks.length), 0, t); at += 3; }
+    } catch { /* radio without it */ }
+  }
   const out = [], seen = new Set(recentIds);
-  for (const t of picks) { const id = String(t.id); if (seen.has(id) || (skips[norm(t.artist)] || 0) >= 4) continue; seen.add(id); out.push(t); if (out.length >= limit) break; }
+  for (const t of picks) { const id = String(t.id); if (seen.has(id) || (skips[norm(t.artist)] || 0) >= 4 || songSkipped(t, songSkips)) continue; seen.add(id); out.push(t); if (out.length >= limit) break; }
   return out;
 }

@@ -1,13 +1,18 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.4.0', date: '2026-12-11', title: 'Favorites on your phone, smarter radio, your devices', items: [
+    'Your favorites stay on this device: your 30 most-played songs download by themselves in the background (not on mobile data), so they start instantly and play offline. Turn it off in Settings → Playback.',
+    'Smart Radio, which keeps the music going after your queue ends, now mixes in artists that the songs you just played have in common. A song you skip in its first 30 seconds twice stops coming back, while the rest of that artist’s songs still can.',
+    'Your account page lists every signed-in device, so you can sign out a lost phone, and shows what’s synced (after the next server update).',
+  ]},
   {version: '3.3.0', date: '2026-12-11', title: 'The right recording for smaller artists, and songs ready in advance', items: [
     'Smaller artists get their real studio recording. Spot+ now spots fan concert videos even when they don’t say “live” (a show date, a “City, ST” place, a full set or tour), ranks subtitled or translated re-uploads below the real thing, and trusts a record label’s channel (like Pure Noise Records) as an official source. Songs you played before are matched again with these rules.',
     'Songs ready in advance: while one song plays, Spot+ now keeps the next two ready (three on Wi-Fi). If YouTube turns one away, Spot+ quietly tries again long before you get there, so you don’t hear a skip.',
   ]},
   {version: '3.2.0', date: '2026-12-11', title: 'Discover Weekly that knows you', items: [
     'Discover Weekly now learns from everything: your Spotify likes and top artists, what you play and for how long, your likes and On Repeat, and the artists you skip. Before, songs from your Spotify import were invisible to it.',
-    'It picks artists that several of your favourites have in common, then each one’s best songs you haven’t heard. You see why each song is there, and no artist plays twice in a row.',
+    'It picks artists that several of your favorites have in common, then each one’s best songs you haven’t heard. You see why each song is there, and no artist plays twice in a row.',
     'Release Radar checks your top 25 artists instead of 8. When the last month was quiet, it shows the last three months.',
     'Daily Mixes now include your Spotify likes too.',
   ]},

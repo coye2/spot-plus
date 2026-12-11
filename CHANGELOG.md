@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.4.0 — Favorites on your phone, smarter radio, your devices
+_2026-12-11_
+
+- Your favorites stay on this device: your 30 most-played songs download by themselves in the background (not on mobile data), so they start instantly and play offline. Turn it off in Settings → Playback.
+- Smart Radio, which keeps the music going after your queue ends, now mixes in artists that the songs you just played have in common. A song you skip in its first 30 seconds twice stops coming back, while the rest of that artist’s songs still can.
+- Your account page lists every signed-in device, so you can sign out a lost phone, and shows what’s synced (after the next server update).
+
 ## 3.3.0 — The right recording for smaller artists, and songs ready in advance
 _2026-12-11_
 
@@ -12,7 +19,7 @@ _2026-12-11_
 _2026-12-11_
 
 - Discover Weekly now learns from everything: your Spotify likes and top artists, what you play and for how long, your likes and On Repeat, and the artists you skip. Before, songs from your Spotify import were invisible to it.
-- It picks artists that several of your favourites have in common, then each one’s best songs you haven’t heard. You see why each song is there, and no artist plays twice in a row.
+- It picks artists that several of your favorites have in common, then each one’s best songs you haven’t heard. You see why each song is there, and no artist plays twice in a row.
 - Release Radar checks your top 25 artists instead of 8. When the last month was quiet, it shows the last three months.
 - Daily Mixes now include your Spotify likes too.
 

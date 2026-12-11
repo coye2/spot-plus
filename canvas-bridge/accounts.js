@@ -14,6 +14,8 @@
 //   /account/push   {token, sections}          → {updatedAt}           sections: {name: {at, v}}
 //   /account/codes  {token, code}              → {backup}              new backup codes (needs a current code)
 //   /account/logout {token}                    → {ok}
+//   /account/devices {token}                   → {devices: [{id, device, created, last, current}]}
+//   /account/revoke {token, id}                → {ok}                  sign out another device (id from devices)
 //   /account/delete {token, code}              → {ok}                  needs a current code
 
 const STEP = 30, DIGITS = 6, WINDOW = 1;
@@ -107,6 +109,8 @@ export class AccountStore {
         case 'push': return await this.push(body, now, text.length);
         case 'codes': return await this.codes(body, now);
         case 'logout': return await this.logout(body, now);
+        case 'devices': return await this.devices(body, now);
+        case 'revoke': return await this.revoke(body, now);
         case 'delete': return await this.remove(body, now);
         default: return oops(404, 'Unknown account action');
       }
@@ -279,6 +283,29 @@ export class AccountStore {
     w.user.backup = await Promise.all(backup.map((c) => sha('b:' + cleanBackup(c))));
     await this.storage.put('u:' + w.user.name, w.user);
     return reply({backup});
+  }
+
+  /** Every signed-in device: a short id (not the session), what kind of device, when it signed in and was last seen. */
+  async devices(body, now) {
+    const w = await this.who(body, now);
+    if (!w) return oops(401, 'Signed out');
+    const list = Object.entries(w.user.sessions || {}).filter(([, s]) => s.until > now)
+      .map(([h, s]) => ({id: h.slice(0, 12), device: s.device || 'Browser', created: s.created, last: s.last, current: h === w.h}))
+      .sort((a, b) => Number(b.current) - Number(a.current) || b.last - a.last);
+    return reply({devices: list});
+  }
+
+  async revoke(body, now) {
+    const w = await this.who(body, now);
+    if (!w) return oops(401, 'Signed out');
+    const id = String(body.id || '');
+    const h = /^[a-f0-9]{12}$/.test(id) ? Object.keys(w.user.sessions || {}).find((k) => k.startsWith(id)) : null;
+    if (!h) return oops(404, 'That device is already signed out.');
+    if (h === w.h) return oops(400, 'Use “Sign out on this device” for this one.');
+    delete w.user.sessions[h];
+    await this.storage.delete('t:' + h);
+    await this.storage.put('u:' + w.user.name, w.user);
+    return reply({ok: true});
   }
 
   async logout(body, now) {

@@ -331,3 +331,20 @@ test('device-only settings (audio source, servers, uploaded background) never tr
   assert.equal(android.themePreset, 'amber', 'looks still follow the account');
   assert.equal('source' in localSection('settings', {getSettings: () => iphone, getThemes: () => []}).settings, false);
 });
+
+test('devices: list every signed-in device and sign one out from another', async () => {
+  const t = setup();
+  const s = await t.call('start', {username: 'devs'});
+  const a = await t.call('create', {username: 'devs', code: await t.code(s.secret)});
+  t.tick(30_000);
+  const b = await t.call('login', {username: 'devs', code: await t.code(s.secret)});
+  const list = await t.call('devices', {token: a.token});
+  assert.equal(list.devices.length, 2);
+  assert.equal(list.devices[0].current, true);
+  assert.equal(list.devices[0].device, 'iPhone');
+  assert.match(list.devices[1].id, /^[a-f0-9]{12}$/);
+  assert.equal((await t.call('revoke', {token: a.token, id: list.devices[0].id})).status, 400, 'not this device');
+  assert.equal((await t.call('revoke', {token: a.token, id: list.devices[1].id})).ok, true);
+  assert.equal((await t.call('me', {token: b.token})).status, 401, 'the other device is signed out');
+  assert.equal((await t.call('devices', {token: a.token})).devices.length, 1);
+});

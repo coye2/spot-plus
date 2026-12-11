@@ -89,6 +89,11 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.4.0 (2026-12-11): favorites offline, Smart Radio, devices
+- `keepFavourites()` (app.js): On Repeat (25) + most-played (n ≥ 3) up to 30, downloaded quietly every 30 min (not on cellular / data saver), tracked in `spotplus.autoKept`; songs that stop being favorites are removed unless in a kept list. Setting `keepFavorites` (default on).
+- Smart Radio (`mixes.radioAfter`): artists related to ≥2 of the last 3 artists add 2 top songs each (every third pick); per-song skips (`spotplus.songSkips`, early skip +1, finish −1, ≥2 = left out) also apply to Daily Mixes.
+- Account `devices` / `revoke` routes (need a worker deploy) and a devices list + synced line on the account page. Lyrics card checked on screen (soft white / bright white).
+
 ## 3.3.0 (2026-12-11): niche-artist matching + buffer ahead
 - Owner: “only live performances get pulled for Belmont”. Real results showed: a fan concert video titled with “Buffalo, NY - 06/09/2023” (no “live”) won; a “Sub. Español” fan copy tied the label’s own upload. `audio-selection.js`: `SHOW_RE` (dates, “City, ST”, full set, tour/festival year, in concert, pro-shot, front row) joins live detection; `FAN_COPY_RE` −30; label channels (Records/Recordings/Music Group/Entertainment) with the artist in the title +18. `MATCH_VERSION` 5 re-checks saved picks. Tests in `match-accuracy.test.mjs`. Note: YouTube has no studio art track for some songs (Bowser’s Castle): only the music video and fan uploads exist.
 - Buffer ahead (`player.js` `downloadAhead`): after the next song is in memory, songs +2 (and +3 on Wi-Fi/ethernet) download too, with retries at 20 s / 60 s / 2 min; `track-prefetch` keeps 3 ahead + 1 played and `cancelExcept` takes a list. Live: song +2 in memory, next song started from memory in 33 ms.

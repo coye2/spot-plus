@@ -313,7 +313,7 @@ async function viewMix(id){
     +actions(k,`${dlButton(k)}<button class="icon" data-act="save-list" data-key="${k}" aria-label="Save as playlist">${I.plus}</button>`)+trackRows(m.tracks,k);
 }
 player.setQueueHooks({
-  continueQueue:queue=>store.getSettings().smartRadio===false?null:mixes.radioAfter(queue,{artistRadio:api.artistRadio,findArtist:api.findArtist,onRepeat:store.getOnRepeat(),library:[...store.getLikes(),...store.getPlaylists().flatMap(p=>p.tracks||[])]}),
+  continueQueue:queue=>store.getSettings().smartRadio===false?null:mixes.radioAfter(queue,{artistRadio:api.artistRadio,findArtist:api.findArtist,artistRelated:api.artistRelated,artistTop:api.artistTop,onRepeat:store.getOnRepeat(),library:[...store.getLikes(),...store.getPlaylists().flatMap(p=>p.tracks||[])]}),
   onSkip:(t,sec)=>{if(!spoken.isSpoken(t))mixes.recordSkip(t,sec);},
   onFinish:t=>{if(!spoken.isSpoken(t))mixes.recordFinish(t);},
   resumeAt:t=>spoken.resumeAt(t),
@@ -406,12 +406,20 @@ async function viewAccount(){
   if(st?.token){
     const i=acct.info;
     if(!i){account.accountInfo().then(x=>{acct.info=x;if(location.hash==='#/account')route({keepScroll:true});}).catch(e=>{if(e.status===401){account.saveAccountState(null);route();}});}
+    if(!acct.devices){acct.devices=[];account.listDevices().then(x=>{acct.devices=x.devices||[];if(location.hash==='#/account')route({keepScroll:true});}).catch(()=>{acct.devices=null;});}
+    const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString([], {month:'short',day:'numeric'});};
+    const syncedParts=['library','spotify','downloads','settings','history','moments'].filter(k=>(st.at||{})[k]>0);
+    const names={library:'liked songs & playlists',spotify:'Spotify library',downloads:'downloads',settings:'themes & settings',history:'listening history',moments:'Moments name'};
     const synced=st.syncedAt?new Date(st.syncedAt).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'not yet';
     return `<div class="acct"><div class="acct-badge" aria-hidden="true">${esc(st.username.slice(0,1).toUpperCase())}</div><h1>@${esc(st.username)}</h1>
       <p class="muted">Your liked songs and playlists, your Spotify import, downloads, settings and themes, listening history and your Moments name follow this account to every device you sign in on.</p>
       <div class="acct-facts"><div><b>${esc(synced)}</b><small>Last synced</small></div><div><b>${i?i.devices:'…'}</b><small>Signed-in devices</small></div><div><b>${i?i.backupLeft:'…'}</b><small>Backup codes left</small></div></div>
       ${acctErr()}${st.lastError?`<p class="acct-error" role="alert">Last sync didn’t finish: ${esc(st.lastError)}</p>`:''}
       <button class="btn primary wide" data-act="acct-sync"${acct.busy?' disabled':''}>Sync now</button>
+      ${syncedParts.length?`<p class="muted acct-small">Synced: ${syncedParts.map(k=>names[k]).join(', ')}.</p>`:''}
+      <section class="set-group acct-more"><h2>Your devices</h2>
+        ${(acct.devices||[]).map(d=>`<div class="acct-device"><div><b>${esc(d.device)}${d.current?' · this device':''}</b><small>Signed in ${esc(ago(d.created))} · last seen ${esc(ago(d.last))}</small></div>${d.current?'':`<button class="btn small" data-act="acct-revoke" data-id="${esc(d.id)}">Sign out</button>`}</div>`).join('')||'<p class="muted acct-small">Loading…</p>'}
+      </section>
       <section class="set-group acct-more"><h2>Security</h2>
         ${codeInput('acctCode','Code from your authenticator (for the buttons below)')}
         <div class="acct-btns"><button class="btn" data-act="acct-newcodes">New backup codes</button><button class="btn danger" data-act="acct-delete">Delete account</button></div>
@@ -1072,6 +1080,7 @@ async function viewSettings() {
   <section class="set-group"><h2>Playback</h2>
     ${short('preloadNext', 'Prepare the next song', 'Next song starts instantly. Off on data saver.')}
     ${short('gapless', 'Gapless playback', 'Songs flow into each other with no pause, even with the screen off. Turn off if songs stop between tracks.')}
+    ${short('keepFavorites', 'Keep favorites on this device', 'Your 30 most-played songs download by themselves (not on mobile data), so they start instantly and play offline.')}
     <label class="field"><span>Crossfade<small>${player.crossfadeSupported ? 'Blend songs into each other.' : 'Not supported in this browser.'}</small></span>${sel('automix', [['0', 'Off'], ['3', '3 s'], ['6', '6 s'], ['9', '9 s'], ['12', '12 s']])}</label>
     ${short('smartRadio', 'Smart Radio', 'Keep playing similar songs when your queue ends.')}
     ${short('showExplicit', 'Allow explicit content')}
@@ -1323,6 +1332,35 @@ async function downloadTracks(tracks,{keep='',quiet=false}={}) {
   const {failed,done}=dlJob,stopped=controller.signal.aborted;dlJob=null;refreshDl();
   if(tt){tt.set(stopped?'Download stopped':failed?`Downloaded ${done-failed}, ${failed} couldn’t download (try again later)`:`Downloaded ${plural(done,'song')}`);tt.close(3500);}
 }
+/* Your favourites, kept on the device (3.3): On Repeat plus your most-played songs, up to 30, downloaded quietly in
+   the background so they start instantly and play without YouTube or a signal. A song that stops being a favourite is
+   removed again, unless you downloaded it yourself or it's in a list you keep downloaded. */
+const FAV_MAX=30,AUTO_KEY='spotplus.autoKept';
+function favouriteTracks(){
+  const seen=new Set(),out=[];
+  const add=t=>{if(t&&!t.local&&!t.direct&&!seen.has(String(t.id))&&out.length<FAV_MAX){seen.add(String(t.id));out.push(t);}};
+  store.getOnRepeat({days:30,limit:25}).forEach(add);
+  Object.values(store.getPlays()).filter(p=>p.n>=3&&p.t).sort((a,b)=>b.n-a.n).slice(0,FAV_MAX).forEach(p=>add(p.t));
+  return out;
+}
+async function keepFavourites(){
+  try{
+    const c=navigator.connection;
+    if(store.getSettings().keepFavorites===false||dlJob||!navigator.onLine||c?.saveData||c?.type==='cellular'||isFeatureRestricted('download'))return;
+    const favs=favouriteTracks(),favIds=new Set(favs.map(t=>String(t.id)));
+    let auto=[];try{auto=JSON.parse(localStorage.getItem(AUTO_KEY)||'[]');}catch{}
+    // Tidy up: songs saved automatically that aren't favourites any more (and aren't in a list you keep).
+    const keptIds=new Set(keptLists().flatMap(k=>keptTracks(k).map(t=>String(t.id))));
+    for(const id of auto.filter(id=>!favIds.has(id)&&!keptIds.has(id)))await player.removeDownload(id).catch(()=>{});
+    auto=auto.filter(id=>favIds.has(id)||keptIds.has(id));
+    const todo=favs.filter(t=>!store.isDownloaded(t.id));
+    try{localStorage.setItem(AUTO_KEY,JSON.stringify([...new Set([...auto,...todo.map(t=>String(t.id))])]));}catch{}
+    if(todo.length)await downloadTracks(todo,{keep:'fav',quiet:true});
+  }catch{/* try again later */}
+}
+setTimeout(keepFavourites,45000);
+setInterval(()=>{if(!document.hidden)keepFavourites();},30*60e3);
+
 /* Every list in the library, kept downloaded: Liked Songs, your playlists and your Spotify copies. */
 function libraryKeepKeys(){
   const keys=['liked',...store.getPlaylists().map(p=>'pl:'+p.id)];
@@ -1908,8 +1946,9 @@ async function handleAct(act, el) {
     case 'acct-signin': {const u=acctVal('acctUser'),c=acctVal('acctCode');acct.username=u;await acctRun(async()=>{const r=await account.signIn(u,c);acct={...acct,step:'name',info:null};toast(r.usedBackup?`Signed in with a backup code. ${r.backupLeft} left; make new ones on this page.`:'Signed in. Bringing your stuff over…');await runAccountSync({first:true,quiet:false});});break;}
     case 'acct-copy-codes': navigator.clipboard?.writeText('Spot+ backup codes for @'+acct.username+'\n'+acct.backup.join('\n')).then(()=>toast('Backup codes copied'),()=>toast('Couldn’t copy. Save them as a file instead.'));break;
     case 'acct-save-codes': {const b=new Blob(['Spot+ backup codes for @'+(acct.username||account.accountState()?.username||'')+'\nEach code signs you in once.\n\n'+acct.backup.join('\n')+'\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spotplus-backup-codes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);break;}
-    case 'acct-done': acct={...acct,backup:[],step:'name',info:null};toast('You’re all set. Sign in with the same username on your other devices.');route();break;
+    case 'acct-done': acct={...acct,backup:[],step:'name',info:null,devices:null};toast('You’re all set. Sign in with the same username on your other devices.');route();break;
     case 'acct-copy-secret': navigator.clipboard?.writeText(acct.secret).then(()=>toast('Setup key copied. Paste it into your authenticator app.'),()=>toast('Couldn’t copy. Type the key in instead.'));break;
+    case 'acct-revoke': {const id=el.dataset.id;await acctRun(async()=>{await account.revokeDevice(id);acct.devices=null;toast('That device is signed out.');});break;}
     case 'acct-sync': await acctRun(async()=>{const ok=await runAccountSync({quiet:false});acct.info=null;if(ok)toast('Synced');});break;
     case 'acct-signout': await account.signOut();acct={mode:'signin',step:'name',username:'',secret:'',uri:'',backup:[],error:'',busy:false,info:null};toast('Signed out on this device. Your music here stays.');route();break;
     case 'acct-newcodes': {const c=acctVal('acctCode');await acctRun(async()=>{const r=await account.newBackupCodes(c);acct={...acct,backup:r.backup,step:'codes',username:account.accountState()?.username||''};});break;}

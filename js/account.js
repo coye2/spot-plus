@@ -248,6 +248,8 @@ export async function signOut() {
   if (s?.token) await request('logout', {token: s.token}).catch(() => {});
 }
 export const accountInfo = () => request('me', {token: accountState()?.token || ''});
+export const listDevices = () => request('devices', {token: accountState()?.token || ''});
+export const revokeDevice = (id) => request('revoke', {token: accountState()?.token || '', id});
 export const newBackupCodes = (code) => request('codes', {token: accountState()?.token || '', code});
 export async function deleteAccount(code) {
   await request('delete', {token: accountState()?.token || '', code});
