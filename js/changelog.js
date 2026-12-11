@@ -2,7 +2,7 @@
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
   {version: '3.7.0', date: '2026-12-11', title: 'The official recording, found by its code', items: [
-    'Every released recording has an official code (its ISRC). Spot+ now looks it up and finds the exact album recording that labels and artists upload to YouTube, whatever its title says. Movements’ “Nineteen”, Belmont’s “Bowser’s Castle” and “Colorblind” now play the real studio recordings, not live or fan uploads.',
+    'Every released recording has an official code (its ISRC). Spot+ now looks it up and finds the exact album recording that labels and artists upload to YouTube, whatever its title says. Movements’ “Nineteen” and “Colorblind” and Belmont’s “Bowser’s Castle” now play the real studio recordings, not live or fan uploads.',
     'When a recording has no official upload, Spot+ falls back to its careful title matching. Songs you played before and your downloads are matched again.',
   ]},
   {version: '3.6.1', date: '2026-12-11', title: 'Right recordings, downloads included', items: [
