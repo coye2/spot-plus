@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.50', date: '2026-12-11', title: 'Color picker fix for Android and iPhone', items: [
+    'Tapping the rainbow dot now opens your phone’s color picker directly. Before, the dot sat on top of the picker, so some phones needed a second tap.',
+    'Checked on Android: text color, subtitles, accent color, custom colors, light themes and reopening the app all apply right away.',
+  ]},
   {version: '2.2.49', date: '2026-12-11', title: 'Many more colors', items: [
     'Text color now has 25 colors: whites and silvers, blues, greens, golds and oranges, pinks and purples, plus any color you pick.',
     'New: Accent color swatches. One tap sets the color of buttons, highlights and progress bars, with 19 choices from Spotify green to white. Works with every theme, on iPhone and Android.',

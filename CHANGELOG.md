@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.50 — Color picker fix for Android and iPhone
+_2026-12-11_
+
+- Tapping the rainbow dot now opens your phone’s color picker directly. Before, the dot sat on top of the picker, so some phones needed a second tap.
+- Checked on Android: text color, subtitles, accent color, custom colors, light themes and reopening the app all apply right away.
+
 ## 2.2.49 — Many more colors
 _2026-12-11_
 

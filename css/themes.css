@@ -43,7 +43,9 @@ body[data-motion=reduced] .mini-workspace{transform:none;transition:none}body[da
 .text-swatch i{width:18px;height:18px;border-radius:50%;background:var(--sw,linear-gradient(135deg,var(--text) 50%,var(--muted) 50%));box-shadow:inset 0 0 0 1px rgba(127,127,127,.45);flex:none}
 .text-swatch b{font-weight:500}
 .text-swatch.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.text-swatch.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.text-swatch.custom input{position:absolute;inset:0;z-index:2;opacity:0;width:100%;height:100%;margin:0;padding:0;border:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+/* The finger must land on the (invisible) color input itself, so phones open their color picker directly. */
+.text-swatch.custom i,.text-swatch.custom b{pointer-events:none}
 
 /* Text over wallpapers and scenes: a soft shadow (dark, or light on light themes) keeps every label readable on busy
    pictures. Automatic = only while a background shows. Pictures, icons and artwork are not affected. */
