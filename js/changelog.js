@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.51', date: '2026-12-11', title: 'Updates install completely', items: [
+    'Fixed: part of the new gapless player was missing from Spot+’s offline copy. Opening Spot+ without a connection, or right after an update, could mix old and new parts, so new settings (like text color) didn’t take effect. Every part of the app is now saved together with each update.',
+    'A new automatic check makes sure no part of the app can be left out of an update again.',
+  ]},
   {version: '2.2.50', date: '2026-12-11', title: 'Color picker fix for Android and iPhone', items: [
     'Tapping the rainbow dot now opens your phone’s color picker directly. Before, the dot sat on top of the picker, so some phones needed a second tap.',
     'Checked on Android: text color, subtitles, accent color, custom colors, light themes and reopening the app all apply right away.',

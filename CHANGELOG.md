@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.51 — Updates install completely
+_2026-12-11_
+
+- Fixed: part of the new gapless player was missing from Spot+’s offline copy. Opening Spot+ without a connection, or right after an update, could mix old and new parts, so new settings (like text color) didn’t take effect. Every part of the app is now saved together with each update.
+- A new automatic check makes sure no part of the app can be left out of an update again.
+
 ## 2.2.50 — Color picker fix for Android and iPhone
 _2026-12-11_
 
