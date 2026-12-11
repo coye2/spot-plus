@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 2.2.53 — No more frozen songs on the lock screen
+_2026-12-11_
+
+- iPhone: when memory gets tight, iOS can quietly throw away music Spot+ already loaded, so a song froze partway (for example at 2:49 on the lock screen). Spot+ now keeps each song and puts the missing part back before playback reaches it.
+
 ## 2.2.52 — Instant playback on iPhone
 _2026-12-11_
 

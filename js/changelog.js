@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '2.2.53', date: '2026-12-11', title: 'No more frozen songs on the lock screen', items: [
+    'iPhone: when memory gets tight, iOS can quietly throw away music Spot+ already loaded, so a song froze partway (for example at 2:49 on the lock screen). Spot+ now keeps each song and puts the missing part back before playback reaches it.',
+  ]},
   {version: '2.2.52', date: '2026-12-11', title: 'Instant playback on iPhone', items: [
     'iPhone: the first song you tap now starts as soon as its first piece arrives. Spot+ downloads the song itself in one go instead of letting Safari check the server first and wait for a large reserve.',
     'iPhone: the first song now joins the gapless stream too, so the change from your first song to the second has no pause, even with the screen locked.',

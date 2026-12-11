@@ -116,6 +116,21 @@ try {
   await ev(async () => (await import('./js/player.js')).next(true));
   const sk = await waitFor((x) => x.index === q.index + 1 && x.playing && x.pos < 3, 10000, 'skip');
   console.log(`OK  Skip into a queued song: "${sk.title}" in ${Date.now() - t1} ms, same source: ${sk.src === q.src}`);
+  // iPhone can drop buffered audio under memory pressure (ManagedMediaSource). Simulate it: remove the audio just
+  // ahead of the playhead; the stream must notice and refill it, and playback must keep going past that point.
+  const healed = await ev(async () => {
+    const p = await import('./js/player.js'); const g = p.gaplessStream;
+    if (!g.active || !g.sb) return {skipped: true};
+    const seg = g.current, raw = g.rawTime(), from = raw + 1.5;
+    await g.whenIdle(() => g.sb.remove(from, seg.end));
+    const before = p.position();
+    await new Promise((r) => setTimeout(r, 7000));
+    const log = (await import('./js/playback-log.js')).playbackLog().map((l) => String(l.text || l.message || l));
+    return {before, after: p.position(), refilled: log.some((l) => /refilling/.test(l)), playing: p.isPlaying()};
+  });
+  assert.ok(!healed.skipped, 'gapless stream should be active for the refill test');
+  assert.ok(healed.refilled && healed.after > healed.before + 3 && healed.playing, 'dropped audio is refilled and playback continues: ' + JSON.stringify(healed));
+  console.log(`OK  Dropped audio refilled: played on from ${healed.before.toFixed(1)}s to ${healed.after.toFixed(1)}s`);
   console.log('    playback report:\n      ' + (await snap()).log.join('\n      '));
   assert.deepEqual(errors, [], 'page errors');
   console.log('PASS');

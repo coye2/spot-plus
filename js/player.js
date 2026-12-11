@@ -1932,6 +1932,8 @@ const seamless = new SeamlessStream({
     if (current()) load({ startAt: at, trigger: 'gapless-fallback', keepSkip: true });
   },
 });
+/** For tests and the playback report. */
+export const gaplessStream = seamless;
 let lastFeedCheck = 0;
 /** Keep the song after the current one in the stream: the right one, once it's downloaded; drop it if the queue changed. */
 function seamlessFeed() {

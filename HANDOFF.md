@@ -89,6 +89,11 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## Learned 2026-12-11 (2.2.53): iOS drops buffered audio
+- Owner screenshot: lock screen frozen at 2:49 of a 3:49 song. ManagedMediaSource may evict buffered data under memory pressure (`bufferedchange` on the SourceBuffer); playback then stalls at the hole.
+- Fix: every segment keeps its Blob (streamed songs are re-assembled from their chunks). `SeamlessStream.heal()` runs on `bufferedchange` and from `tick()` when `covered()` finds no audio from the playhead to the song's end (or 20 s ahead): it removes from the current song's start, sets `timestampOffset` back to it and re-appends the current and queued songs. Throttled to once per 2.5 s.
+- smoke-gapless removes audio ahead of the playhead and checks it is refilled and playback continues (`player.gaplessStream` is exported for this).
+
 ## Learned 2026-12-11 (2.2.52): iPhone stream-first start
 - Owner report: Android and PC start instantly, iPhone did not. Cause: a plain relay `src` on iOS makes AVPlayer send a 2-byte probe request (a full relay → YouTube round trip) and buffer a big reserve before playing.
 - Fix: on iPhone (`prefersAac()`), a cold relay song (`ytrelay`, `/yta?`, AAC, not prefetched) goes through `SeamlessStream.beginStreaming()`: one `fetch`, chunks appended to the (Managed)MediaSource as they arrive (first piece 40 KB, then 256 KB). The song is a segment with `complete:false` until the download ends; `onEnd`/`atEnd` wait for `complete`, the next song is only appended after it (`pendingKey` stops repeat queuing), and duration/seek use the known song length while downloading.

@@ -118,6 +118,8 @@ export class SeamlessStream {
       this.sb = this.ms.addSourceBuffer(AAC);
       this.sb.mode = 'sequence';
       this.sb.addEventListener('error', () => this.failIf(gen, new Error('stream buffer error')));
+      // iPhone (ManagedMediaSource) may drop buffered audio when memory is short: refill before playback gets there.
+      this.sb.addEventListener('bufferedchange', () => this.heal('iOS dropped buffered audio'));
     });
     return gen;
   }
@@ -155,6 +157,7 @@ export class SeamlessStream {
   tick() {
     if (!this.active || this.cur < 0) return;
     const raw = this.rawTime();
+    if (!this.covered(raw)) this.heal('missing audio at the playhead');
     while (this.upcoming && raw >= this.upcoming.start - 0.03 && this.upcoming.end > this.upcoming.start) {
       this.cur++;
       const skipped = this.skipping;
@@ -168,6 +171,43 @@ export class SeamlessStream {
       this.ended = true;
       this.hooks.onEnd?.(seg);
     }
+  }
+
+  /** Is there audio from `raw` to the end of the current song (or the next 20 s)? */
+  covered(raw = this.rawTime()) {
+    const seg = this.current;
+    if (!seg || !seg.complete || !this.sb || raw >= seg.end - 0.3) return true;
+    const want = Math.min(seg.end - 0.3, raw + 20);
+    const b = native.buffered.get.call(this.media);
+    for (let i = 0; i < b.length; i++) if (b.start(i) <= raw + 0.25 && b.end(i) >= want) return true;
+    return false;
+  }
+
+  /** Put back audio iOS removed: the current song (and the queued one) are appended again in place. */
+  heal(why) {
+    const seg = this.current;
+    if (!this.active || !seg?.complete || !seg.blob || this.healing || this.covered()) return;
+    if (Date.now() - (this.lastHeal || 0) < 2500) return;
+    this.healing = true; this.lastHeal = Date.now();
+    const gen = this.generation;
+    this.hooks.log?.(`gapless: ${why}, refilling "${seg.meta?.title || seg.key}"`);
+    this.queue = this.queue.then(async () => {
+      if (gen !== this.generation || !this.sb) return;
+      const keep = this.segments.slice(this.cur);
+      await this.whenIdle(() => this.sb.remove(seg.start, Infinity));
+      this.segments.length = this.cur;
+      this.sb.timestampOffset = seg.start;
+      for (const part of keep) {
+        if (!part.blob || gen !== this.generation) break;
+        const bytes = await part.blob.arrayBuffer();
+        if (gen !== this.generation || !this.sb) return;
+        const start = this.bufferedEnd();
+        await this.whenIdle(() => this.sb.appendBuffer(bytes));
+        this.segments.push({...part, start: this.segments.length === this.cur ? seg.start : start, end: this.bufferedEnd()});
+      }
+      this.ended = false;
+      if (this.media && this.covered()) native.currentTime.set.call(this.media, this.rawTime()); // nudge a stalled element on
+    }).catch((e) => this.failIf(gen, e)).finally(() => { this.healing = false; });
   }
 
   /** Near the end of the last song with nothing after it (a 'waiting' here is the end, not a stall). */
@@ -215,7 +255,7 @@ export class SeamlessStream {
     if (gen !== this.generation) return;
     const end = this.bufferedEnd();
     if (!(end > start + 1)) throw new Error('song did not append');
-    this.segments.push({key, start, end, meta, complete: true});
+    this.segments.push({key, start, end, meta, complete: true, blob});
     this.ended = false;
     this.hooks.log?.(`gapless: queued "${meta.title || key}" (${Math.round(end - start)} s)`);
   }
@@ -233,6 +273,7 @@ export class SeamlessStream {
     this.segments.push(seg);
     const reader = res.body.getReader();
     let parts = [], size = 0, first = true;
+    const all = []; // the whole song, kept to refill the stream if iOS drops buffered audio
     const stop = () => { reader.cancel().catch(() => {}); };
     const flush = async () => {
       if (!size) return;
@@ -247,7 +288,7 @@ export class SeamlessStream {
       const {done, value} = await reader.read();
       if (gen !== this.generation) return stop();
       if (done) break;
-      parts.push(value); size += value.byteLength;
+      parts.push(value); all.push(value); size += value.byteLength;
       // A small first piece so sound starts at once, then bigger ones (fewer buffer updates).
       if (size >= (first ? 40960 : 262144)) {
         await flush();
@@ -260,6 +301,7 @@ export class SeamlessStream {
     if (gen !== this.generation) return;
     if (!(seg.end > seg.start + 1)) throw new Error('song did not append');
     seg.complete = true;
+    seg.blob = new Blob(all, {type: 'audio/mp4'});
     this.download = null;
     this.ended = false;
     this.hooks.log?.(`gapless: streamed "${meta.title || key}" (${Math.round(seg.end - seg.start)} s in ${Date.now() - t0} ms)`);
