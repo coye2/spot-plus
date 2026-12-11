@@ -89,6 +89,14 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.0.0 (2026-12-11): accounts, live Moments, GIF backgrounds
+- **Accounts** (`canvas-bridge/accounts.js`, Durable Object `AccountStore`, binding `ACCOUNTS`, migration tag v2): username + TOTP (RFC 6238, SHA-1, 30 s, ±1 step, a code works once), 10 backup codes, per-device sessions (400 days). Only SHA-256 hashes of tokens and backup codes are stored. 6 wrong codes in 15 min lock sign-in. 6 sign-ups per network per day. Routes POST `/account/{start,create,login,me,pull,push,codes,logout,delete}`, JSON sent as text/plain (no CORS preflight). Until the worker is deployed the app shows “Accounts aren’t switched on on this server yet.”
+- **Sync** (`js/account.js`): sections library/settings/history/moments, each with its own timestamp; newer wins; library and history merge instead (`mergeLibraries`). Store changes mark sections dirty (3 s debounce); rounds every 45 s while open and on return to the app. The Moments posting key + name are a section, so posts are the same author on every device. The older key-based “Sync another device” still works alongside.
+- **Live Moments** (`moments-social.subscribe/liveFeed`): relays stay open while the feed is shown; new posts go in at the top (or behind a “new” pill when scrolled), deletions remove cards.
+- **GIF backgrounds**: uploaded GIFs are shown as-is (`rec.animated`, never repainted to JPEG). Worker `/images?gif=1` = Openverse `extension=gif`; `/images?link=` accepts Giphy/Tenor pages and media links and `.gif` files.
+- Tests: `tests/accounts.test.mjs` (RFC vectors, full flow, two-device sync), GIF cases in `tests/images.test.mjs`. Browser check (iPhone size, account server run locally behind the page): sign up, wrong code, backup codes, auto-sync, sign-in on a wiped device with a backup code, GIF upload stays a GIF.
+- **Owner: deploy the worker** (`canvas-bridge`, `wrangler deploy`) to switch on accounts, GIF search and GIF links.
+
 ## Learned 2026-12-11 (2.2.53): iOS drops buffered audio
 - Owner screenshot: lock screen frozen at 2:49 of a 3:49 song. ManagedMediaSource may evict buffered data under memory pressure (`bufferedchange` on the SourceBuffer); playback then stalls at the hole.
 - Fix: every segment keeps its Blob (streamed songs are re-assembled from their chunks). `SeamlessStream.heal()` runs on `bufferedchange` and from `tick()` when `covered()` finds no audio from the playhead to the song's end (or 20 s ahead): it removes from the current song's start, sets `timestampOffset` back to it and re-appends the current and queued songs. Throttled to once per 2.5 s.

@@ -1,6 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.0.0', date: '2026-12-11', title: 'Spot+ 3.0: accounts, live Moments and GIF backgrounds', items: [
+    'New: Spot+ accounts (Settings → Spot+ account). Pick a username and sign in with a code from any authenticator app: Google Authenticator, Authy, 1Password or Apple Passwords. No email, no password, no phone number.',
+    'Everything follows your account: library and playlists, settings, themes and text colors, listening history, and your Moments name. Sign in on another phone or computer and it’s all there. If both devices added songs, nothing is lost.',
+    'Lost your phone? You get 10 one-time backup codes when you sign up. Make new ones any time on your account page.',
+    'Moments are live: new posts show up while you watch, and removed posts disappear. Your Moments identity is the same on every device you sign in on.',
+    'New: GIF backgrounds. Upload a GIF and it stays animated. Paste a Giphy or Tenor link, or tap GIFs in background search.',
+  ]},
   {version: '2.2.53', date: '2026-12-11', title: 'No more frozen songs on the lock screen', items: [
     'iPhone: when memory gets tight, iOS can quietly throw away music Spot+ already loaded, so a song froze partway (for example at 2:49 on the lock screen). Spot+ now keeps each song and puts the missing part back before playback reaches it.',
   ]},

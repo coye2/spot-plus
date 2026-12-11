@@ -153,6 +153,8 @@ async function loadUploads() {
   const rows = await idb('readonly', store => store.getAll());
   uploads = new Map((keys || []).map((key, i) => [String(key), rows[i]]));
 }
+export const isGif = (blob) => /gif/i.test(blob?.type || '');
+export const isGifItem = (item) => /\.gif(\?|$)/i.test(item?.full || item?.url || '') || item?.gif === true;
 export function listUploads() {
   return [...uploads.values()];
 }
@@ -160,7 +162,8 @@ export async function saveUpload(file) {
   if (!file || !/^image\//.test(file.type || '')) throw new Error('Choose an image file.');
   if (file.size > MAX_BYTES) throw new Error('Use an image under 25 MB.');
   const bitmap = await createImageBitmap(file);
-  const rec = {id: 'u' + Date.now().toString(36), name: String(file.name || 'Upload').replace(/\.[^.]+$/, '').slice(0, 60) || 'Upload', blob: file, w: bitmap.width, h: bitmap.height};
+  // GIFs stay animated: they're shown as they are, not redrawn into a still picture.
+  const rec = {id: 'u' + Date.now().toString(36), name: String(file.name || 'Upload').replace(/\.[^.]+$/, '').slice(0, 60) || 'Upload', blob: file, w: bitmap.width, h: bitmap.height, animated: isGif(file)};
   bitmap.close?.();
   await idb('readwrite', store => store.put(rec, rec.id));
   uploads.set(rec.id, rec);
@@ -274,6 +277,7 @@ export function apply(settings = {}) {
   const rec = uploads.get(scene.id);
   if (!rec) return;
   syncStudio(scene);
+  if (rec.animated || isGif(rec.blob)) { show(stageURL(scene), scene, ''); return; }
   paintUpload(rec, scene, readViewport()).then(url => {
     if (job === applyToken) show(url, scene, '');
   }).catch(() => { if (job === applyToken) clearScene(); });
@@ -299,6 +303,7 @@ export function install(getSettings) {
 }
 
 let activeSearchQuery = '';
+let gifMode = false; // background search shows animated GIFs (Openverse, no API key)
 let activeCategorySlug = '';
 let savedGridScroll = 0;
 // The grid paints in batches as you scroll, so thousands of wallpapers never load at once.
@@ -330,7 +335,7 @@ function rows(items, scene, kind, esc) {
   return items.map(item => {
     const on = scene?.kind === (kind === 'live' ? 'catalog' : kind) && scene.id === item.id;
     const preview = kind === 'catalog' || kind === 'live' ? wallpaperURLs(item).preview : '';
-    const res = item.w && item.h ? `${item.w}×${item.h}` : item.host === 'mfiles' ? 'Phone' : '—';
+    const res = (kind === 'upload' ? item.animated : isGifItem(item)) ? 'GIF' : item.w && item.h ? `${item.w}×${item.h}` : item.host === 'mfiles' ? 'Phone' : '—';
     const remove = kind === 'upload' ? `<button type="button" class="bg-remove" data-act="bg-delete" data-id="${esc(item.id)}">Remove</button>` : '';
     return `<tr class="bg-card${on ? ' is-on' : ''}" data-act="bg-pick" data-kind="${kind === 'live' ? 'catalog' : kind}" data-id="${esc(item.id)}" tabindex="0" aria-pressed="${on}">
       <td class="bg-col-preview">${preview ? `<img class="bg-thumb" alt="${esc(item.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(preview)}" width="350" height="197">` : '<span class="bg-thumb bg-thumb-file"></span>'}</td>
@@ -416,9 +421,10 @@ export function page({category = '', settings = {}, uploads: saved = [], viewpor
       <p class="bg-note">${picked ? esc(picked.name) : 'No background'} · ${tier === '4k' ? '4K file, cropped to this device' : '1920 file, cropped to this phone'} · Alpha Coders, Wallhaven, Openverse, your links and uploads</p>
     </div>
     <div class="bg-search-bar">
-      <label class="bg-search"><input id="bgSearch" type="search" value="${esc(activeSearchQuery)}" placeholder="Search wallpapers" aria-label="Search wallpapers" enterkeyhint="search" autocomplete="off"></label>
+      <label class="bg-search"><input id="bgSearch" type="search" value="${esc(activeSearchQuery)}" placeholder="${gifMode ? 'Search GIFs' : 'Search wallpapers'}" aria-label="Search backgrounds" enterkeyhint="search" autocomplete="off"></label>
       <button type="button" class="btn small bg-search-clear" id="bgSearchClear" data-act="bg-reset-search"${activeSearchQuery ? '' : ' hidden'}>Clear</button>
-      <button type="button" class="btn small" data-act="bg-link">From Pinterest or Google</button>
+      <button type="button" class="btn small bg-gif-toggle${gifMode ? ' on' : ''}" data-act="bg-gifs" aria-pressed="${gifMode}">GIFs</button>
+      <button type="button" class="btn small" data-act="bg-link">From Pinterest, Google or Giphy</button>
     </div>
     <div class="bg-status-row"><span id="bgStatus">${esc(phone ? 'Finding phone wallpapers…' : statusText(count, active, activeSearchQuery.trim()))}</span></div>
     <div class="chips bg-filters">${chips}</div>
@@ -565,8 +571,10 @@ export function mount(root, hooks) {
     try {
       const phone = device() === 'phone';
       // Alpha Coders plus Wallhaven and Openverse, side by side (one answering is enough).
-      const ask = (base) => fetch(`${base}?q=${encodeURIComponent(L.q)}&page=${page}${phone ? '&device=phone' : ''}`, {credentials: 'omit'}).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-      const [ac, more] = await Promise.all([ask(WALLPAPER_ENDPOINT), L.key === PHONE_ALL ? null : ask(IMAGES_ENDPOINT)]);
+      const gifs = L.key.startsWith('gif:');
+      const ask = (base) => fetch(`${base}?q=${encodeURIComponent(L.q)}&page=${page}${phone ? '&device=phone' : ''}${gifs ? '&gif=1' : ''}`, {credentials: 'omit'}).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      // GIF mode asks only for animated GIFs; otherwise Alpha Coders plus Wallhaven and Openverse.
+      const [ac, more] = await Promise.all([gifs ? null : ask(WALLPAPER_ENDPOINT), L.key === PHONE_ALL ? null : ask(IMAGES_ENDPOINT)]);
       if (!ac && !more) throw new Error('unavailable');
       if (token !== L.token) return;
       const data = {items: [...(ac?.items || []), ...(more?.items || [])], more: !!(ac?.more || more?.more)};
@@ -575,7 +583,7 @@ export function mount(root, hooks) {
       L.page = page; L.more = !!data.more && page < 200;
       if (fresh.length) {
         liveBody.hidden = false;
-        if (liveHead) liveHead.textContent = !phone ? `More “${L.q}” from Alpha Coders, Wallhaven and Openverse` : L.key === PHONE_ALL ? 'Phone wallpapers from Alpha Coders' : `“${L.q}” phone wallpapers from Alpha Coders`;
+        if (liveHead) liveHead.textContent = gifs ? `“${L.q}” GIFs from Openverse` : !phone ? `More “${L.q}” from Alpha Coders, Wallhaven and Openverse` : L.key === PHONE_ALL ? 'Phone wallpapers from Alpha Coders' : `“${L.q}” phone wallpapers from Alpha Coders`;
         // Phone "All" runs through every category; label each one like the catalog's groups.
         if (L.key === PHONE_ALL && page === 1) liveBody.insertAdjacentHTML('beforeend', `<tr class="bg-group"><th colspan="5">${htmlEscape(L.q)}</th></tr>`);
         liveBody.insertAdjacentHTML('beforeend', rows(fresh, sceneNow(), 'live', htmlEscape));
@@ -605,7 +613,7 @@ export function mount(root, hooks) {
 
   const resetLive = (key) => {
     clearTimeout(L.timer);
-    const queue = key === PHONE_ALL ? categories().map(item => item.name) : key ? [key] : [];
+    const queue = key === PHONE_ALL ? categories().map(item => item.name) : key ? [key.replace(/^gif:/, '')] : [];
     Object.assign(L, {key, q: queue.shift() || '', queue, page: 0, more: !!key, busy: false, token: L.token + 1, count: 0, failed: false, empty: 0, seen: new Set()});
     if (liveBody) { liveBody.hidden = true; liveBody.querySelectorAll('.bg-card, .bg-group:not(:first-child)').forEach(node => node.remove()); }
   };
@@ -617,14 +625,14 @@ export function mount(root, hooks) {
     const trimmed = query.trim();
     if (clearBtn) clearBtn.hidden = !trimmed;
     const {active, groups, count} = wallpaperGroups({category: studio.dataset.category || '', query, device: device()});
-    flat = groups.flatMap(([, items]) => items);
-    local = count;
+    flat = gifMode ? [] : groups.flatMap(([, items]) => items); // GIF mode lists only animated results
+    local = gifMode ? 0 : count;
     if (!keepRendered) {
       root.querySelectorAll('.bg-catalog-body').forEach(node => node.remove());
       shown = 0;
       paintLocal();
     }
-    const nextLive = liveQueryFor(active, query) || (device() === 'phone' ? PHONE_ALL : '');
+    const nextLive = gifMode ? 'gif:' + (liveQueryFor(active, query) || 'aesthetic') : liveQueryFor(active, query) || (device() === 'phone' ? PHONE_ALL : '');
     if (nextLive !== L.key || !keepRendered) resetLive(nextLive);
     if (list && resetScroll) {
       list.scrollTop = 0;
@@ -643,6 +651,18 @@ export function mount(root, hooks) {
     search.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => applyFilter({ resetScroll: true }), 120); });
   }
 
+  const gifBtn = root.querySelector('[data-act="bg-gifs"]');
+  if (gifBtn && !gifBtn.dataset.bound) {
+    gifBtn.dataset.bound = '1';
+    gifBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      gifMode = !gifMode;
+      gifBtn.classList.toggle('on', gifMode);
+      gifBtn.setAttribute('aria-pressed', String(gifMode));
+      if (search) search.placeholder = gifMode ? 'Search GIFs' : 'Search wallpapers';
+      applyFilter({resetScroll: true});
+    });
+  }
   root.querySelectorAll('[data-act="bg-reset-search"]').forEach((btn) => {
     if (btn.dataset.bound) return;
     btn.dataset.bound = '1';

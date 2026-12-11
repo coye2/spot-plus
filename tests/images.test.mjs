@@ -36,3 +36,24 @@ test('a search asks both sources and mixes their results', async () => {
   assert.deepEqual(d.items.map((x) => x.src), ['wallhaven', 'openverse']);
   assert.equal(d.more, true);
 });
+
+test('GIF links: Giphy and Tenor pages, their media links and .gif files', () => {
+  assert.deepEqual(linkTarget('https://giphy.com/gifs/cat-dancing-abc123XYZ'), {kind: 'page', url: 'https://giphy.com/gifs/cat-dancing-abc123XYZ', from: 'Giphy'});
+  assert.deepEqual(linkTarget('https://tenor.com/view/vibes-loop-gif-12345'), {kind: 'page', url: 'https://tenor.com/view/vibes-loop-gif-12345', from: 'Tenor'});
+  assert.equal(linkTarget('https://media3.giphy.com/media/abc/giphy.gif').from, 'Giphy');
+  assert.equal(linkTarget('https://media.tenor.com/x/y.gif').from, 'Tenor');
+  assert.deepEqual(linkTarget('https://example.com/loop.gif'), {kind: 'image', url: 'https://example.com/loop.gif', from: 'Link'});
+  assert.equal(linkTarget('https://giphy.com/explore/cats'), null);
+});
+
+test('GIF search asks Openverse for GIFs only', async () => {
+  let asked = '';
+  const fetcher = async (u) => { asked = String(u); return new Response(JSON.stringify({page_count: 3, results: [
+    {id: 'aa11', url: 'https://live.staticflickr.com/a.gif', thumbnail: 'https://api.openverse.org/t/aa11/', title: 'Loop', width: 480, height: 270},
+    {id: 'bb22', url: 'https://example.com/b.jpg', thumbnail: '', title: 'Not a gif'}]}), {status: 200}); };
+  const res = await images(new Request('https://w/images?q=rain&gif=1'), {fetcher});
+  const data = await res.json();
+  assert.match(asked, /extension=gif/);
+  assert.deepEqual(data.items.map((x) => x.id), ['ov-aa11']);
+  assert.equal(data.more, true);
+});

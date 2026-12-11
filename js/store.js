@@ -384,3 +384,8 @@ export function replaceLibrary(lib) {
   if (Array.isArray(lib.artists)) write('artists', lib.artists.filter(a => a && a.id != null));
   if (Array.isArray(lib.folders)) write('folders', normalizeFolders(lib.folders));
 }
+
+/** Spot+ account sync: replace one of these synced lists with the account's copy. */
+const ACCOUNT_KEYS = new Set(['recent', 'plays', 'searches', 'themes', 'pins', 'spotifyLinks']);
+export const readSynced = (key, def) => (ACCOUNT_KEYS.has(key) ? read(key, def) : def);
+export function writeSynced(key, value) { if (ACCOUNT_KEYS.has(key)) write(key, value); }

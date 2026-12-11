@@ -26,6 +26,7 @@ import * as automix from './automix.js';
 import * as live from './live-stats.js';
 import * as mixes from './mixes.js';
 import * as libsync from './library-sync.js';
+import * as account from './account.js';
 import * as gen from './generator.js';
 import * as spoken from './spoken.js';
 import {unseen as unseenReleases,markSeen as markReleasesSeen,APP_VERSION,CHANGELOG as CHANGELOG_ALL} from './changelog.js';
@@ -329,6 +330,82 @@ async function runLibrarySync(){
   catch{applyingRemote=false;libDirty=libDirty||dirty;}
 }
 setInterval(()=>{if(!document.hidden)runLibrarySync();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(runLibrarySync,1500);});setTimeout(runLibrarySync,5000);
+/* ---------------- Spot+ account sync (3.0) ---------------- */
+const accDirty=new Set();let accTimer=0,applyingAccount=false,accBusy=false,accFirst=false;
+store.onChange(key=>{if(applyingAccount||!account.signedIn())return;const sec=account.sectionFor(key);if(!sec)return;accDirty.add(sec);clearTimeout(accTimer);accTimer=setTimeout(()=>runAccountSync(),3000);});
+async function runAccountSync({first=false,quiet=true}={}){
+  if(!account.signedIn()||!navigator.onLine)return false;
+  if(accBusy){accFirst=accFirst||first;return false;}
+  accBusy=true;const dirty=new Set(accDirty);accDirty.clear();first=first||accFirst;accFirst=false;
+  try{
+    applyingAccount=true;
+    const changed=await account.syncAccount({store,dirty,first});
+    applyingAccount=false;
+    if(changed.length){if(changed.includes('settings'))applyPreferences();renderSidebar?.();if(!/^#\/(account|moments\/new)/.test(location.hash))route({keepScroll:true});}
+    return true;
+  }catch(e){
+    applyingAccount=false;for(const d of dirty)accDirty.add(d);
+    if(e.status===401){account.saveAccountState(null);toast('You were signed out of your Spot+ account. Sign in again to keep syncing.');}
+    else if(!quiet)toast(e.message);
+    return false;
+  }finally{accBusy=false;}
+}
+setInterval(()=>{if(!document.hidden)runAccountSync();},45000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(runAccountSync,800);else if(accDirty.size)runAccountSync();});
+setTimeout(runAccountSync,2500);
+
+let acct={mode:'signin',step:'name',username:'',secret:'',uri:'',backup:[],error:'',busy:false,info:null};
+function acctQR(text){if(!qrcode){loadQR().then(()=>{if(location.hash==='#/account')route({keepScroll:true});});return '';}try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:5,margin:2,scalable:true});}catch{return '';}}
+const acctErr=()=>acct.error?`<p class="acct-error" role="alert">${esc(acct.error)}</p>`:'';
+const codeInput=(id,label='6-digit code')=>`<label class="acct-field"><span>${label}</span><input id="${id}" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="123456" enterkeyhint="go"></label>`;
+async function viewAccount(){
+  const st=account.accountState();
+  if(acct.step==='codes')return `<div class="acct"><h1>Save your backup codes</h1>
+    <p class="muted">If you lose the phone with your authenticator app, each of these codes signs you in once. This is the only time they're shown. Keep them somewhere safe, like your password manager or Notes.</p>
+    <ol class="acct-codes">${acct.backup.map(c=>`<li><code>${esc(c)}</code></li>`).join('')}</ol>
+    <div class="acct-btns"><button class="btn" data-act="acct-copy-codes">Copy codes</button><button class="btn" data-act="acct-save-codes">Save as a file</button></div>
+    <button class="btn primary wide" data-act="acct-done">I saved them</button></div>`;
+  if(st?.token){
+    const i=acct.info;
+    if(!i){account.accountInfo().then(x=>{acct.info=x;if(location.hash==='#/account')route({keepScroll:true});}).catch(e=>{if(e.status===401){account.saveAccountState(null);route();}});}
+    const synced=st.syncedAt?new Date(st.syncedAt).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'not yet';
+    return `<div class="acct"><div class="acct-badge" aria-hidden="true">${esc(st.username.slice(0,1).toUpperCase())}</div><h1>@${esc(st.username)}</h1>
+      <p class="muted">Your library and playlists, settings and themes, listening history and your Moments name follow this account to every device you sign in on.</p>
+      <div class="acct-facts"><div><b>${esc(synced)}</b><small>Last synced</small></div><div><b>${i?i.devices:'…'}</b><small>Signed-in devices</small></div><div><b>${i?i.backupLeft:'…'}</b><small>Backup codes left</small></div></div>
+      ${acctErr()}
+      <button class="btn primary wide" data-act="acct-sync"${acct.busy?' disabled':''}>Sync now</button>
+      <section class="set-group acct-more"><h2>Security</h2>
+        ${codeInput('acctCode','Code from your authenticator (for the buttons below)')}
+        <div class="acct-btns"><button class="btn" data-act="acct-newcodes">New backup codes</button><button class="btn danger" data-act="acct-delete">Delete account</button></div>
+      </section>
+      <button class="btn wide" data-act="acct-signout">Sign out on this device</button></div>`;
+  }
+  const signup=acct.mode==='signup';
+  if(signup&&acct.step==='scan')return `<div class="acct"><h1>Add Spot+ to your authenticator</h1>
+    <p class="muted">Scan this with Google Authenticator, Authy, 1Password, Apple Passwords or any authenticator app. On this phone, tap <b>Open in authenticator</b> instead.</p>
+    <div class="pair-qr acct-qr">${acctQR(acct.uri)}</div>
+    <div class="acct-btns"><a class="btn" href="${esc(acct.uri)}">Open in authenticator</a><button class="btn" data-act="acct-copy-secret">Copy setup key</button></div>
+    <p class="acct-key"><small>Setup key</small><code>${esc(acct.secret.replace(/(.{4})/g,'$1 ').trim())}</code></p>
+    ${codeInput('acctCode','Then type the 6-digit code it shows')}${acctErr()}
+    <button class="btn primary wide" data-act="acct-create"${acct.busy?' disabled':''}>Create account</button>
+    <button class="btn wide ghost" data-act="acct-mode" data-mode="signup">Use a different username</button></div>`;
+  return `<div class="acct"><div class="acct-badge" aria-hidden="true">+</div><h1>${signup?'Create your Spot+ account':'Sign in to Spot+'}</h1>
+    <p class="muted">${signup?'Pick a username. You sign in with a code from an authenticator app. No email, no password, no phone number.':'Your username and the 6-digit code from your authenticator app, or one of your backup codes.'}</p>
+    <div class="acct-tabs" role="tablist"><button role="tab" aria-selected="${!signup}" class="${signup?'':'on'}" data-act="acct-mode" data-mode="signin">Sign in</button><button role="tab" aria-selected="${signup}" class="${signup?'on':''}" data-act="acct-mode" data-mode="signup">Create account</button></div>
+    <label class="acct-field"><span>Username</span><input id="acctUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" value="${esc(acct.username)}" placeholder="yourname" enterkeyhint="${signup?'next':'next'}"></label>
+    ${signup?'':`<label class="acct-field"><span>Code</span><input id="acctCode" autocomplete="one-time-code" autocapitalize="none" maxlength="12" placeholder="123456 or a backup code" enterkeyhint="go"></label>`}
+    ${acctErr()}
+    <button class="btn primary wide" data-act="${signup?'acct-start':'acct-signin'}"${acct.busy?' disabled':''}>${signup?'Continue':'Sign in'}</button>
+    <p class="muted acct-small">Already using “Sync another device”? It keeps working; an account adds settings, history and Moments, and works with just your username.</p></div>`;
+}
+async function acctRun(fn){
+  acct.error='';acct.busy=true;route({keepScroll:true});
+  try{await fn();}catch(e){acct.error=e.message||String(e);}
+  acct.busy=false;route({keepScroll:true});
+}
+const acctVal=id=>($('#'+id)?.value||'').trim();
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||location.hash!=='#/account')return;const t=e.target;if(!(t instanceof HTMLInputElement)||!/^acct/.test(t.id))return;e.preventDefault();$('.acct .btn.primary')?.click();});
+
 function devicesSheet(){
   const link=libsync.pairLink(appBase(),syncKey()),on=!!libsync.syncState();
   if(!on){try{localStorage.setItem('spotplus.librarySync',JSON.stringify({syncedAt:0}));}catch{}libDirty=true;runLibrarySync();}
@@ -952,6 +1029,10 @@ async function viewSettings() {
     <label class="field"><span>Text size</span>${sel('textSize', [['normal', 'Default'], ['large', 'Larger']])}</label>
   </section>
 
+  <section class="set-group"><h2>Spot+ account</h2>
+    ${account.signedIn() ? row('@' + esc(account.accountState().username), {href: '#/account', detail: 'Signed in · your library, settings and history sync'}) : row('Sign in or create an account', {href: '#/account', detail: 'Everything on every device. Just an authenticator app, no email or password.'})}
+  </section>
+
   <section class="set-group"><h2>Your music</h2>
     ${row(spotifyAccount || cachedLinks() ? 'Spotify account' : 'Connect Spotify', {href: '#/spotify-account', detail: spotifyAccount || cachedLinks() ? 'Your playlists, likes and stats' : 'Bring your playlists and likes'})}
     ${row('Downloaded music', {href: '#/downloads', detail: `${plural(dlCount, 'song')}${storage}`})}
@@ -1047,6 +1128,7 @@ const routes = [
   [/^#\/moments$/, viewMoments],
   [/^#\/moments\/new$/, viewMomentNew],
   [/^#\/settings$/, viewSettings],
+  [/^#\/account$/, viewAccount],
   [/^#\/profile$/, viewProfile],
   [/^#\/recent$/, viewRecent],
   [/^#\/rewind$/, rewindView],
@@ -1757,6 +1839,18 @@ async function handleAct(act, el) {
     case 'link-devices': devicesSheet(); break;
     case 'copy-pair': navigator.clipboard?.writeText(libsync.pairLink(appBase(),syncKey())).then(()=>toast('Link copied. Open it on your other device.'),()=>toast('Couldn’t copy. Scan the code instead.')); break;
     case 'stop-sync': libsync.stopSync(); closeSheet(); toast('This device stopped syncing.'); break;
+    case 'acct-mode': acct={...acct,mode:el.dataset.mode,step:'name',error:'',username:acctVal('acctUser')||acct.username};route({keepScroll:true});break;
+    case 'acct-start': {const u=acctVal('acctUser');acct.username=u;await acctRun(async()=>{const r=await account.startSignup(u);acct={...acct,username:r.username,secret:r.secret,uri:r.uri,step:'scan'};});break;}
+    case 'acct-create': {const c=acctVal('acctCode');await acctRun(async()=>{const r=await account.finishSignup(acct.username,c);acct={...acct,backup:r.backup,step:'codes',secret:'',uri:''};runAccountSync({first:true});});break;}
+    case 'acct-signin': {const u=acctVal('acctUser'),c=acctVal('acctCode');acct.username=u;await acctRun(async()=>{const r=await account.signIn(u,c);acct={...acct,step:'name',info:null};toast(r.usedBackup?`Signed in with a backup code. ${r.backupLeft} left; make new ones on this page.`:'Signed in. Bringing your stuff over…');await runAccountSync({first:true,quiet:false});});break;}
+    case 'acct-copy-codes': navigator.clipboard?.writeText('Spot+ backup codes for @'+acct.username+'\n'+acct.backup.join('\n')).then(()=>toast('Backup codes copied'),()=>toast('Couldn’t copy. Save them as a file instead.'));break;
+    case 'acct-save-codes': {const b=new Blob(['Spot+ backup codes for @'+(acct.username||account.accountState()?.username||'')+'\nEach code signs you in once.\n\n'+acct.backup.join('\n')+'\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spotplus-backup-codes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);break;}
+    case 'acct-done': acct={...acct,backup:[],step:'name',info:null};toast('You’re all set. Sign in with the same username on your other devices.');route();break;
+    case 'acct-copy-secret': navigator.clipboard?.writeText(acct.secret).then(()=>toast('Setup key copied. Paste it into your authenticator app.'),()=>toast('Couldn’t copy. Type the key in instead.'));break;
+    case 'acct-sync': await acctRun(async()=>{const ok=await runAccountSync({quiet:false});acct.info=null;if(ok)toast('Synced');});break;
+    case 'acct-signout': await account.signOut();acct={mode:'signin',step:'name',username:'',secret:'',uri:'',backup:[],error:'',busy:false,info:null};toast('Signed out on this device. Your music here stays.');route();break;
+    case 'acct-newcodes': {const c=acctVal('acctCode');await acctRun(async()=>{const r=await account.newBackupCodes(c);acct={...acct,backup:r.backup,step:'codes',username:account.accountState()?.username||''};});break;}
+    case 'acct-delete': {const c=acctVal('acctCode');if(!/^\d{6}$/.test(c)){acct.error='Type the current 6-digit code from your authenticator first.';route({keepScroll:true});break;}if(!confirm('Delete your Spot+ account? Your synced copy is erased. The music on this device stays.'))break;await acctRun(async()=>{await account.deleteAccount(c);acct={...acct,info:null};toast('Your account is deleted.');});break;}
     case 'pair-confirm': {try{localStorage.setItem('spotplus.syncKey',el.dataset.key);localStorage.setItem('spotplus.librarySync',JSON.stringify({syncedAt:0}));}catch{}libDirty=true;toast('Linking…');await runLibrarySync();pullSpotifyStats({force:true});toast('This device is linked. Your library stays in sync.');go('#/library');break;}
     case 'share-pl': shareSheet(el.dataset.id); break;
     case 'copy-collab': navigator.clipboard?.writeText(el.dataset.link).then(()=>toast('Invite link copied'),()=>toast('Couldn’t copy. Scan the code instead.')); break;

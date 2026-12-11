@@ -5,7 +5,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "upload_source_maps": true,
-  "durable_objects": {"bindings": [{"name": "INSTALLS", "class_name": "InstallCounter"}]},
-  "migrations": [{"tag": "v1", "new_sqlite_classes": ["InstallCounter"]}],
+  "durable_objects": {"bindings": [{"name": "INSTALLS", "class_name": "InstallCounter"}, {"name": "ACCOUNTS", "class_name": "AccountStore"}]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["InstallCounter"]}, {"tag": "v2", "new_sqlite_classes": ["AccountStore"]}],
   "observability": {"enabled": true, "head_sampling_rate": 0.01}
 }

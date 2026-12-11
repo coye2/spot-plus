@@ -61,6 +61,43 @@ export async function query(filters, { timeout = 5000, relays = RELAYS, enough =
   return [...seen.values()];
 }
 
+/* Live: keep the relays open and hand over each new, verified event as it is posted. Returns stop(). A dropped
+   relay reconnects after a short wait while the feed is open. */
+export function subscribe(filters, onEvent, { relays = RELAYS } = {}) {
+  let stopped = false; const sockets = new Set(), seen = new Set();
+  const connect = async (url, wait = 0) => {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    if (stopped) return;
+    const ws = await open(url); if (!ws) { if (!stopped) connect(url, Math.min(30000, (wait || 2000) * 2)); return; }
+    if (stopped) { try { ws.close(); } catch {} return; }
+    sockets.add(ws);
+    const sub = 'l' + Math.random().toString(36).slice(2, 8);
+    ws.onmessage = (m) => {
+      let msg; try { msg = JSON.parse(m.data); } catch { return; }
+      const ev = msg[2];
+      if (msg[0] === 'EVENT' && msg[1] === sub && ev?.id && !seen.has(ev.id) && verify(ev)) { seen.add(ev.id); try { onEvent(ev); } catch {} }
+    };
+    ws.onclose = () => { sockets.delete(ws); if (!stopped) connect(url, 3000); };
+    try { ws.send(JSON.stringify(['REQ', sub, ...filters])); } catch {}
+  };
+  relays.forEach((url) => connect(url));
+  return () => { stopped = true; for (const ws of sockets) { try { ws.close(); } catch {} } sockets.clear(); };
+}
+
+/** New Moments (and removals of shown ones) as they happen. onPost(post), onGone(id). */
+export function liveFeed({ since, onPost, onGone, shownIds = () => [] }) {
+  const bl = blocked(), hd = hidden();
+  return subscribe([{ kinds: [22], '#t': [TAG], since: Math.floor((since || Date.now()) / 1000) }, { kinds: [5], since: Math.floor(Date.now() / 1000) }], (ev) => {
+    if (ev.kind === 5) {
+      const shown = new Set(shownIds());
+      for (const t of ev.tags) if (t[0] === 'e' && shown.has(t[1])) onGone?.(t[1], ev.pubkey);
+      return;
+    }
+    if (bl.has(ev.pubkey) || hd.has(ev.id)) return;
+    const post = readPost(ev); if (post) onPost?.(post);
+  });
+}
+
 export async function publish(event, { relays = RELAYS } = {}) {
   const results = await Promise.all(relays.map(async (url) => {
     const ws = await open(url); if (!ws) return false;

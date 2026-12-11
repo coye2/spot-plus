@@ -36,7 +36,11 @@ export function linkTarget(raw) {
   if (/(^|\.)google\.[a-z.]+$/.test(u.hostname)) { const img = httpsUrl(u.searchParams.get('imgurl') || ''); return img ? {kind: 'image', url: img, from: 'Google Images'} : null; }
   if (/(^|\.)pinterest\.[a-z.]+$/.test(u.hostname) && /^\/pin\/[\w-]+\/?$/.test(u.pathname)) return {kind: 'page', url: u.origin + u.pathname, from: 'Pinterest'};
   if (u.hostname === 'pin.it' && /^\/[\w-]{3,20}\/?$/.test(u.pathname)) return {kind: 'page', url: u.href, from: 'Pinterest'};
-  if (/\.(jpe?g|png|webp|avif)$/i.test(u.pathname) || u.hostname === 'i.pinimg.com') return {kind: 'image', url: u.href, from: u.hostname === 'i.pinimg.com' ? 'Pinterest' : 'Link'};
+  // GIFs: Giphy and Tenor pages carry the animated GIF in og:image; their media links are used as they are.
+  if (/(^|\.)giphy\.com$/.test(u.hostname) && /^\/(gifs|stickers)\/[\w-]+\/?$/.test(u.pathname)) return {kind: 'page', url: u.origin + u.pathname, from: 'Giphy'};
+  if (/(^|\.)tenor\.com$/.test(u.hostname) && /^\/(\w{2}\/)?view\/[\w-]+\/?$/.test(u.pathname)) return {kind: 'page', url: u.origin + u.pathname, from: 'Tenor'};
+  if (/^media\d*\.giphy\.com$|^i\.giphy\.com$|^media\d*\.tenor\.com$/.test(u.hostname)) return {kind: 'image', url: u.href, from: /giphy/.test(u.hostname) ? 'Giphy' : 'Tenor'};
+  if (/\.(jpe?g|png|webp|avif|gif)$/i.test(u.pathname) || u.hostname === 'i.pinimg.com') return {kind: 'image', url: u.href, from: u.hostname === 'i.pinimg.com' ? 'Pinterest' : 'Link'};
   return null;
 }
 export function ogImage(html) {
@@ -51,6 +55,7 @@ export async function images(request, {fetcher = fetch, cache, waitUntil = () =>
   const link = (url.searchParams.get('link') || '').trim();
   const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().toLowerCase();
   const phone = url.searchParams.get('device') === 'phone';
+  const gif = url.searchParams.get('gif') === '1';
   const page = Math.max(1, Math.min(50, Number(url.searchParams.get('page')) || 1));
   const get = async (target, accept = 'application/json') => {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
@@ -59,7 +64,7 @@ export async function images(request, {fetcher = fetch, cache, waitUntil = () =>
   if (link) {
     if (link.length > 600) return reply({error: 'That link is too long'}, 400);
     const target = linkTarget(link);
-    if (!target) return reply({error: 'Paste a Pinterest pin, a Google Images result, or an image link'}, 400);
+    if (!target) return reply({error: 'Paste a Pinterest pin, a Google Images result, a Giphy or Tenor GIF, or an image link'}, 400);
     try {
       let img = target.url, title = '';
       if (target.kind === 'page') {
@@ -80,6 +85,17 @@ export async function images(request, {fetcher = fetch, cache, waitUntil = () =>
     } catch { return reply({error: 'That link couldn’t be reached. Try again.'}, 502); }
   }
   if (q.length < 2 || q.length > 80) return reply({error: 'Type at least two letters'}, 400);
+  if (gif) {
+    // Animated GIFs from Openverse (free, no key). Any shape: a GIF is cropped to the screen like a wallpaper.
+    const gkey = new Request(url.origin + '/images?v=1&gif=1&q=' + encodeURIComponent(q) + '&page=' + page);
+    const ghit = await cache?.match(gkey); if (ghit) return ghit;
+    const ov = await get(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page=${page}&page_size=20&mature=false&extension=gif`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!ov) return reply({error: 'GIF search unavailable'}, 502);
+    const items = openverseItems(ov).filter((x) => /\.gif(\?|$)/i.test(x.full)); // list shows still thumbnails; the GIF plays once picked
+    const gres = reply({items, more: (ov?.page_count || 0) > page}, 200, 21600);
+    if (cache) waitUntil(cache.put(gkey, gres.clone()).catch(() => {}));
+    return gres;
+  }
   const key = new Request(url.origin + '/images?v=1&q=' + encodeURIComponent(q) + '&page=' + page + (phone ? '&device=phone' : ''));
   const hit = await cache?.match(key); if (hit) return hit;
   const ratios = phone ? '9x16,9x18,9x19.5,9x20,10x16' : '16x9,16x10,21x9';

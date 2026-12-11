@@ -58,6 +58,7 @@ async function poolRemove(id) { await tx('readwrite', (s) => req(s.delete(id)), 
 
 /* ---------------- Feed ---------------- */
 let feedTab = 'public', publicPosts = [], publicCursor = null;
+let stopLive = null;
 export async function viewMoments(tab) {
   await ready;
   if (tab === 'yours' || tab === 'public') feedTab = tab;
@@ -161,6 +162,31 @@ async function mountPublic(feed, io, onSound) {
     });
   };
   feed.querySelectorAll('.mo-card').forEach(wire);
+  // Live: new Moments appear as they're posted (straight in at the top, or behind a "new" pill when you've scrolled).
+  stopLive?.();
+  const fresh = [];
+  const pill = document.createElement('button');
+  pill.className = 'mo-new-pill'; pill.hidden = true; pill.type = 'button';
+  feed.before(pill);
+  const scroller = () => document.scrollingElement || document.documentElement;
+  const showFresh = () => {
+    while (fresh.length) { const p = fresh.pop(); publicPosts.unshift(p); feed.insertAdjacentHTML('afterbegin', publicCard(p)); wire(feed.firstElementChild); feed.firstElementChild.classList.add('mo-fresh'); }
+    pill.hidden = true;
+  };
+  pill.addEventListener('click', () => { showFresh(); feed.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  stopLive = social.liveFeed({
+    since: publicPosts[0]?.created ? publicPosts[0].created + 1000 : Date.now() - 60000,
+    shownIds: () => [...byId.keys()],
+    onPost: (p) => {
+      if (byId.has(p.id) || !document.body.contains(feed)) return;
+      byId.set(p.id, p); fresh.push(p);
+      if (scroller().scrollTop < 120) showFresh();
+      else { pill.hidden = false; pill.textContent = `↑ ${fresh.length} new Moment${fresh.length === 1 ? '' : 's'}`; }
+    },
+    onGone: (id, pubkey) => { const p = byId.get(id); if (!p || p.pubkey !== pubkey) return; feed.querySelector(`[data-pid="${CSS.escape(id)}"]`)?.remove(); },
+  });
+  const leave = () => { if (location.hash.startsWith('#/moments') && document.body.contains(feed)) return; stopLive?.(); stopLive = null; window.removeEventListener('hashchange', leave); };
+  window.addEventListener('hashchange', leave);
   social.fetchLikes(publicPosts.map((p) => p.id)).then((likes) => {
     for (const [id, l] of likes) { const b = feed.querySelector(`[data-pid="${CSS.escape(id)}"] .mo-like`); if (b) { b.querySelector('small').textContent = String(l.n); b.classList.toggle('on', l.mine); } }
   }).catch(() => {});
