@@ -1952,6 +1952,7 @@ api.onEmbedFound?.((id) => {
 // source for iOS to refuse while the screen is locked. Anything unusual (AirPlay/Cast, effects, AutoMix, repeat-one,
 // a stream error) uses the classic one-song-per-source path. Two stream errors in a day turn it off on that phone.
 const GAPLESS_OFF_KEY = 'spotplus.gapless.offUntil';
+try { if (!localStorage.getItem('spotplus.gapless.reset381')) { localStorage.removeItem(GAPLESS_OFF_KEY); localStorage.setItem('spotplus.gapless.reset381', '1'); } } catch { /* storage blocked */ }
 const gaplessOffHere = () => { try { return Number(localStorage.getItem(GAPLESS_OFF_KEY) || 0) > Date.now(); } catch { return false; } };
 let gaplessErrors = [];
 function seamlessEligible() {
@@ -1974,10 +1975,14 @@ const seamless = new SeamlessStream({
     logPlayback(`ended "${current()?.title || '?'}" (gapless stream${globalThis.document?.hidden ? ', screen off' : ''})`);
     songFinished();
   },
-  onError: () => {
-    if (seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
-    gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
-    if (gaplessErrors.length >= 2) {
+  onError: (err) => {
+    // A download that failed (YouTube blocking a server, a dropped connection) says nothing about the audio
+    // engine: retry the song the normal way, but keep streaming and gapless on. They used to switch off for the
+    // session, and after two such failures for a whole day, which left iPhones on the slow start (2026-12-12).
+    const network = !!err?.network;
+    if (!network && seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
+    if (!network) gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
+    if (!network && gaplessErrors.length >= 2) {
       try { localStorage.setItem(GAPLESS_OFF_KEY, String(Date.now() + 864e5)); } catch { /* storage blocked */ }
       logPlayback('gapless stream turned off for a day on this phone after two errors');
     }

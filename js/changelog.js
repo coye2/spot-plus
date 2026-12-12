@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.8.1', date: '2026-12-12', title: 'Instant play stays on', items: [
+    'Fixed: when one of our servers failed to send a song (YouTube blocks some of them now and then), Spot+ switched off fast streaming for the rest of the session, and after two failures switched off instant play on the phone for a whole day. That mostly hit iPhones. Now a failed download just retries that song, and fast play stays on. Phones that had it switched off get it back with this update.',
+  ]},
   {version: '3.8.0', date: '2026-12-12', title: 'Lyrics, more like Spotify', items: [
     'Search: lyrics no longer flood the top. When you type a song’s name or artist, you just get the song. When you type a line from a song, its lyric shows right under the Top result, and other songs with that line appear further down: at most three, no repeats of songs already listed, one short line each.',
     'Player: the Lyrics preview card scrolls smoothly as the song plays, with the line being sung in bright white, the sung lines softer and the next ones dimmer.',

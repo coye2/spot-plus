@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.8.1 — Instant play stays on
+_2026-12-12_
+
+- Fixed: when one of our servers failed to send a song (YouTube blocks some of them now and then), Spot+ switched off fast streaming for the rest of the session, and after two failures switched off instant play on the phone for a whole day. That mostly hit iPhones. Now a failed download just retries that song, and fast play stays on. Phones that had it switched off get it back with this update.
+
 ## 3.8.0 — Lyrics, more like Spotify
 _2026-12-12_
 

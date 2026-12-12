@@ -89,6 +89,9 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.8.1 (2026-12-12): network failures no longer disable streaming/gapless
+- `SeamlessStream.race` marks download failures `err.network = true`; the player's `onError` only sets `streamFirstBroken` and counts toward the 24 h `spotplus.gapless.offUntil` for real engine errors. One-time clear of that flag (`spotplus.gapless.reset381`). WebKit test (`/tmp/wk-times.mjs`): start 1.5 s, pause/resume fine, gapless into the queued next song, skip 0.5 s; times match (244 vs 243 s metadata).
+
 ## 3.8.0 (2026-12-12): lyrics like Spotify
 - Search: the lyrics slot moved below the Top result/songs; `queryIsATitle()` skips the lyrics search when ≥75% of the query words are a listed song's title/artist/album or an artist name; `renderLyricMatches` drops songs already on screen (Top result `b`, `.trow .ttitle` text) and their live/remix/cover versions (`base()` title), puts the best-overlapping (≥50%) lyric line under the Top result (`.lyric-under`), and lists at most 3; `highlightLyric` starts long lines near the first matching word.
 - Player card: all lines rendered once (`.nlc-track`), active line kept second from the top by translateY, fixed 236 px height with a bottom fade mask, header "Lyrics preview". Full lyrics (`.np[data-mode="lyrics"]`): song color background, 24–32 px bold lines, white / 72% / 45%.

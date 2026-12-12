@@ -334,6 +334,7 @@ export class SeamlessStream {
           if (done) { reader.cancel().catch(() => {}); return; }
           finish({reader, first: chunk.value, from: u});
         })().catch((e) => {
+          if (e && typeof e === 'object') e.network = true; // a server or connection failure, not the audio engine
           live.delete(u);
           if (done) return;
           if (++failed >= urls.length) finish(null, e);
