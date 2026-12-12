@@ -82,3 +82,15 @@ test('a region that becomes ready joins the running race at once', async () => {
     assert.equal(st.joinRace, null);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('a new stream that is full for a moment waits and retries instead of failing', async () => {
+  const {st} = stream(300, 0);
+  let blocked = 2;
+  const append = st.sb.appendBuffer.bind(st.sb);
+  st.sb.appendBuffer = (bytes) => {
+    if (blocked-- > 0) { const e = new Error('The quota has been exceeded.'); e.name = 'QuotaExceededError'; throw e; }
+    append(bytes);
+  };
+  await st.appendWithRoom(new Uint8Array(100));
+  assert.equal(st.bufferedEnd(), 100);
+});

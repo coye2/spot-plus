@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.9.1', date: '2026-12-12', title: 'Fewer slow starts on iPhone', items: [
+    'Fixed: right after switching songs, an iPhone sometimes hadn’t freed the last song’s audio memory yet, and the new song fell back to the slow start (2–4 seconds), along with the songs after it for a minute. Spot+ now waits a moment for the memory and tries again, and if it still has to fall back, fast starts return after 20 seconds instead of a minute.',
+  ]},
   {version: '3.9.0', date: '2026-12-12', title: 'A player like Spotify’s', items: [
     'Swipe the cover left for the next song and right for the previous one. The cover flies off and the next one slides in. On iPhone the swipe never worked before; now it works anywhere on the cover, even while a video loop plays.',
     'A big cover that fills the width of the screen, with a shorter lyric line under it, like Spotify.',

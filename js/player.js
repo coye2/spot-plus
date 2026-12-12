@@ -2002,7 +2002,7 @@ const seamless = new SeamlessStream({
     // A full audio buffer (iPhone memory limit) is not a broken engine either.
     const quota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''));
     const network = !!err?.network || quota;
-    if (quota) streamQuotaUntil = Date.now() + 60000; // the retry starts normally instead of hitting the full buffer again
+    if (quota) streamQuotaUntil = Date.now() + 20000; // the retry starts normally instead of hitting the full buffer again
     if (!network && seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
     if (!network) gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
     if (!network && gaplessErrors.length >= 2) {

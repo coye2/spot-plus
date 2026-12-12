@@ -89,6 +89,9 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.9.1 (2026-12-12): quota on a fresh stream
+- Owner's 3.9.0 report: the doubled-length fix works ("reached the song's real end (241 s; Safari guessed 482 s)"), and gapless transitions work with the screen off. A fresh stream hit QuotaExceeded on its first song (the old one's memory not yet freed): `appendWithRoom` now retries up to 3× with 350 ms waits when nothing heard can be removed. `streamQuotaUntil` is now 20 s instead of 60 s.
+
 ## 3.9.0 (2026-12-12): Spotify-style cover player, swipe to skip
 - Swipe: `player-gestures.js` takes the drag anywhere in `.np-body`/lyric line (art found by querySelector; the canvas hides `.np-art` with pointer-events none). The cover follows the finger and is thrown out and slid in on skip. iOS never fired the swipe before because `.np-body` had `touch-action: pan-x` (Safari took horizontal pans and sent pointercancel); now body is `pan-y` and `.np-art` is `none`. Harness `/tmp/cover.mjs`: mouse drag on the art skips.
 - Layout (`css/now-dj.css`, max-width 767px): art `min(100vw - 48px, 46dvh, 520px)`, lyric line 17–20 px. Video loops: `.np.has-canvas:not(.living)::before` gradient at z 1, canvas z 0, content z 2. Living cover shows the art over a blurred drift.

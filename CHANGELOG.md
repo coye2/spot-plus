@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.9.1 — Fewer slow starts on iPhone
+_2026-12-12_
+
+- Fixed: right after switching songs, an iPhone sometimes hadn’t freed the last song’s audio memory yet, and the new song fell back to the slow start (2–4 seconds), along with the songs after it for a minute. Spot+ now waits a moment for the memory and tries again, and if it still has to fall back, fast starts return after 20 seconds instead of a minute.
+
 ## 3.9.0 — A player like Spotify’s
 _2026-12-12_
 

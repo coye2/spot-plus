@@ -393,7 +393,15 @@ export class SeamlessStream {
       const raw = this.media ? this.rawTime() : 0;
       const keepFrom = raw - 15;
       if (keepFrom > 1) await this.whenIdle(() => this.sb.remove(0, keepFrom));
-      await this.whenIdle(() => this.sb.appendBuffer(bytes));
+      // Nothing heard to clear: iPhones free the last stream's memory a moment after it closes, so a brand-new
+      // stream can be "full" for a second (2026-12-12 report). Wait and retry instead of falling back (2.6 s+).
+      for (let tries = keepFrom > 1 ? 1 : 3; ; tries--) {
+        try { await this.whenIdle(() => this.sb.appendBuffer(bytes)); return; } catch (again) {
+          if (!isQuota(again) || tries <= 1 || !this.sb) throw again;
+          await new Promise((r) => setTimeout(r, 350));
+          if (!this.sb) throw again;
+        }
+      }
     }
   }
 
