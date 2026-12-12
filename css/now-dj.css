@@ -25,9 +25,12 @@
   background: #0000002e; color: #fff; }
 .nlc-btn svg { width: 20px; height: 20px; fill: currentColor; }
 .nlc-btn:active { transform: scale(.94); }
-.nlc-lines { cursor: pointer; }
-.nlc-lines p { margin: 0 0 10px; font: 800 clamp(20px, 5.6vw, 26px)/1.25 var(--font, Inter, system-ui, sans-serif); color: rgba(255,255,255,.55); text-shadow: 0 1px 3px #0004; transition: color .3s; }
+.nlc-lines { cursor: pointer; position: relative; height: 236px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 0, #000 74%, transparent 100%); mask-image: linear-gradient(#000 0, #000 74%, transparent 100%); }
+.nlc-track { transition: transform .55s cubic-bezier(.2,.7,.2,1); will-change: transform; }
+.nlc-lines p { margin: 0 0 12px; font: 800 clamp(20px, 5.6vw, 26px)/1.25 var(--font, Inter, system-ui, sans-serif); color: rgba(255,255,255,.5); text-shadow: 0 1px 3px #0004; transition: color .35s; }
 .nlc-lines p.on { color: #fff; }
+@media (prefers-reduced-motion: reduce) { .nlc-track { transition: none; } }
 .nlc-lines p.past { color: #ffffffb3; }
 
 /* ---- DJ prompt: one rounded pill, dotted AI mark, Beta tag, mic. ---- */
@@ -93,3 +96,11 @@
 .djs-chip { flex: none; padding: 8px 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, #fff 12%, transparent);
   color: var(--text, #fff); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .djs-typing i { animation: none; } }
+
+/* Full lyrics, Spotify-style (3.8): the song's color behind big bold lines; the line being sung in bright white. */
+.np[data-mode="lyrics"] { background: color-mix(in srgb, var(--song-color, #3a3a3a) 86%, #000 14%) !important; }
+.np[data-mode="lyrics"] .ly { font-size: clamp(24px, 6.6vw, 32px); font-weight: 800; line-height: 1.25; padding: 9px 4px; color: rgba(255,255,255,.45); text-shadow: none; transform: none; }
+.np[data-mode="lyrics"] .ly.past, .np[data-mode="lyrics"] .ly.near { color: rgba(255,255,255,.72); }
+.np[data-mode="lyrics"] .ly.on { color: #fff; transform: none; }
+.np[data-mode="lyrics"] .ly:hover { color: rgba(255,255,255,.8); }
+.np[data-mode="lyrics"] .ly-plain { font-size: 22px; font-weight: 700; color: #fff; }

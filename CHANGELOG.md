@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.8.0 — Lyrics, more like Spotify
+_2026-12-12_
+
+- Search: lyrics no longer flood the top. When you type a song’s name or artist, you just get the song. When you type a line from a song, its lyric shows right under the Top result, and other songs with that line appear further down: at most three, no repeats of songs already listed, one short line each.
+- Player: the Lyrics preview card scrolls smoothly as the song plays, with the line being sung in bright white, the sung lines softer and the next ones dimmer.
+- Full lyrics: the song’s color behind big, bold lines, like Spotify.
+
 ## 3.7.0 — The official recording, found by its code
 _2026-12-11_
 

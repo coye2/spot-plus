@@ -744,7 +744,7 @@ function renderSearchResults(box, raw, q) {
   box.innerHTML = `
       <div class="chips search-filters">${['All','Songs','Artists','Albums','Playlists'].map((name,i)=>`<button class="chip${i?'':' on'}" data-act="search-filter" data-filter="${name.toLowerCase()}" aria-pressed="${!i}">${name}</button>`).join('')}</div>
       ${q.toLowerCase()==='dj'?'<p><a class="btn primary" href="#/dj">Open Spot+ DJ</a></p>':''}
-      <div id="lyricSlot"></div>${head}${order.join('')}`;
+      ${head}<div id="lyricSlot"></div>${order.join('')}`;
   hydrateStatistics(box);spArtists.fillPhotos(box);
   // An artist as the Top result: their own popular songs go beside it, like Spotify (search results may have none).
   if (d.top?.kind === 'artist' && !firstSongs.some((t) => String(t.artistId) === String(d.top.item.id))) {
@@ -773,14 +773,35 @@ function viewSearch(q = '') {
 }
 function highlightLyric(line,q){
   const want=new Set(q.toLowerCase().split(/\s+/).map(w=>w.replace(/[^\p{L}\p{N}']/gu,'')).filter(Boolean));
+  // Start near the first matching word, so the part you typed is what shows on one line.
+  const words=String(line||'').split(/\s+/),first=words.findIndex(w=>want.has(w.toLowerCase().replace(/[^\p{L}\p{N}']/gu,'')));
+  if(first>3)line='… '+words.slice(first-2).join(' ');
   return line.split(/(\s+)/).map(part=>{const w=part.toLowerCase().replace(/[^\p{L}\p{N}']/gu,'');return want.has(w)?`<mark>${esc(part)}</mark>`:esc(part);}).join('');
+}
+/* Lyrics in search, Spotify-style (3.8): only when the words aren't simply a song's title and artist, below the Top
+   result and songs (never on top), at most three songs, none already listed above, one short matching line each. */
+const lyricWords=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').split(/[^\p{L}\p{N}']+/u).filter(w=>w.length>1);
+function queryIsATitle(q,results){
+  const want=lyricWords(q);if(!want.length)return true;
+  const top=[...(results?.tracks||[]).slice(0,5).map(t=>`${t.title} ${t.artist} ${t.album||''}`),...(results?.artists||[]).slice(0,2).map(a=>a.name)];
+  return top.some(text=>{const have=new Set(lyricWords(text));return want.filter(w=>have.has(w)).length/want.length>=0.75;});
 }
 function renderLyricMatches(found,q){
   const box=$('#lyricMatches');if(!box)return;
+  // A song already in the results (or a live/remix/cover version of it) isn't listed again; if it's the Top result,
+  // its matching line goes under it instead, the way Spotify shows why a song came up.
+  const base=t=>String(t.title||'').toLowerCase().replace(/\s*[([].*$/,'').replace(/\s+-\s+.*$/,'').trim();
+  const listedTitles=new Set([...[...document.querySelectorAll('#results .top-result b')].map(n=>n.textContent),...[...document.querySelectorAll('#results .trow .ttitle')].map(n=>n.lastChild?.textContent||'')].map(title=>base({title})));
+  const want=lyricWords(q),overlap=t=>{const have=new Set(lyricWords(t.lyricSnippet));return want.filter(w=>have.has(w)).length/Math.max(1,want.length);};
   found=visibleTracks(found,store.getSettings());
+  const top=$('#results .search-top .top-result, #results .search-top .top-card, #results .search-top section:first-child > *:last-child');
+  const hitTop=found.filter(t=>listedTitles.has(base(t))&&t.lyricSnippet&&overlap(t)>=0.5).sort((a,b)=>overlap(b)-overlap(a))[0];
+  if(top&&hitTop&&!top.querySelector('.lyric-under'))top.insertAdjacentHTML('beforeend',`<q class="lyric-under">${highlightLyric(hitTop.lyricSnippet,q)}</q>`);
+  const seenBase=new Set(listedTitles);
+  found=found.filter(t=>{const b=base(t);if(seenBase.has(b))return false;seenBase.add(b);return true;}).slice(0,3);
   if(!found.length){box.remove();return;}
   const k=reg(found);
-  box.innerHTML=`<h2>Lyrics</h2>${found.map((t,i)=>`<button class="lyric-match" data-act="track-play" data-key="${k}" data-i="${i}" aria-label="Play ${esc(t.title)} by ${esc(t.artist)}">${img(t.cover,'tcover')}<div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small><q>${highlightLyric(t.lyricSnippet,q)}</q></div></button>`).join('')}`;
+  box.innerHTML=`<h2>From the lyrics</h2>${found.map((t,i)=>`<button class="lyric-match" data-act="track-play" data-key="${k}" data-i="${i}" aria-label="Play ${esc(t.title)} by ${esc(t.artist)}">${img(t.cover,'tcover')}<div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small><q>${highlightLyric(t.lyricSnippet,q)}</q></div></button>`).join('')}`;
 }
 async function runSearch(q) {
   // A pasted Spotify link opens its page in Spot+ instead of searching for the link's text.
@@ -806,7 +827,7 @@ async function runSearch(q) {
     if (searchCache.size > 40) searchCache.delete(searchCache.keys().next().value);
     store.addSearch(q);
     renderSearchResults(box, d, q);
-    if(lyricJob){$('#lyricSlot').outerHTML='<section class="lyrics-matches" data-search-section="songs" id="lyricMatches"><h2>Lyrics</h2><div class="lyric-loading"><span></span><span></span><span></span></div></section>';lyricJob.then(found=>{if(my===searchTok)renderLyricMatches(found,q);});}
+    if(lyricJob&&!queryIsATitle(q,d)){$('#lyricSlot').outerHTML='<section class="lyrics-matches" data-search-section="songs" id="lyricMatches"><h2>From the lyrics</h2><div class="lyric-loading"><span></span></div></section>';lyricJob.then(found=>{if(my===searchTok)renderLyricMatches(found,q);});}
   } catch (e) { if (my === searchTok) box.innerHTML = errorHtml(e); }
 }
 
@@ -2720,11 +2741,26 @@ function updateLyricPreview(i = lyr.active) {
       line.hidden = !text;
       if (text) requestAnimationFrame(() => line.classList.add('in'));
     }
-    const from = Math.max(0, (i < 0 ? 0 : i) - 1), rows = lyr.lines.slice(from, from + 7);
-    linesBox.innerHTML = rows.map((l, k) => { const n = from + k; return `<p class="${n === i ? 'on' : n < i ? 'past' : ''}">${esc(l.text || '♪')}</p>`; }).join('');
+    // Spotify-style: every line laid out once; the list glides so the line being sung sits near the top.
+    const sig = `${t.id}:${lyr.lines.length}`;
+    if (linesBox.dataset.sig !== sig) {
+      linesBox.dataset.sig = sig;
+      linesBox.innerHTML = `<div class="nlc-track">${lyr.lines.map((l, n) => `<p data-n="${n}">${esc(l.text || '♪')}</p>`).join('')}</div>`;
+    }
+    const track = linesBox.firstElementChild;
+    track.querySelector('p.on')?.classList.remove('on');
+    track.querySelectorAll('p').forEach((p) => p.classList.toggle('past', Number(p.dataset.n) < i));
+    const on = i >= 0 ? track.querySelector(`p[data-n="${i}"]`) : null;
+    on?.classList.add('on');
+    const prev = on?.previousElementSibling;
+    track.style.transform = `translateY(${-Math.max(0, (prev || on)?.offsetTop || 0)}px)`;
   } else {
     line.hidden = true;
-    linesBox.innerHTML = lyrPlain.split('\n').filter(Boolean).slice(0, 7).map((l) => `<p>${esc(l)}</p>`).join('');
+    const sig = `${t.id}:plain`;
+    if (linesBox.dataset.sig !== sig) {
+      linesBox.dataset.sig = sig;
+      linesBox.innerHTML = `<div class="nlc-track">${lyrPlain.split('\n').filter(Boolean).slice(0, 12).map((l) => `<p>${esc(l)}</p>`).join('')}</div>`;
+    }
   }
   card.hidden = false;
 }

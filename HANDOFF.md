@@ -89,6 +89,10 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.8.0 (2026-12-12): lyrics like Spotify
+- Search: the lyrics slot moved below the Top result/songs; `queryIsATitle()` skips the lyrics search when ≥75% of the query words are a listed song's title/artist/album or an artist name; `renderLyricMatches` drops songs already on screen (Top result `b`, `.trow .ttitle` text) and their live/remix/cover versions (`base()` title), puts the best-overlapping (≥50%) lyric line under the Top result (`.lyric-under`), and lists at most 3; `highlightLyric` starts long lines near the first matching word.
+- Player card: all lines rendered once (`.nlc-track`), active line kept second from the top by translateY, fixed 236 px height with a bottom fade mask, header "Lyrics preview". Full lyrics (`.np[data-mode="lyrics"]`): song color background, 24–32 px bold lines, white / 72% / 45%.
+
 ## 3.7.0 (2026-12-11): ISRC matching
 - YouTube search for an ISRC in quotes (`"US5261521802"`, through the normal /match bridge) returns the official upload (Topic art track or the artist's official channel) when one exists: 7/16 hit in a mixed sample, all correct (Belmont “Bowser's Castle” Topic 178 s, which title search never surfaced; Movements “Nineteen”, whose correct label upload is titled “(Live Video)”). `api.trackIsrc` gets the ISRC from Deezer (`/track/{id}`; for Spotify imports a plain search + exact title/artist/length match; Deezer's `artist:"" track:""` syntax returns nothing for many songs), cached in `spotplus.isrc` (misses retried after 14 days). `bridgeMatches` runs it beside the normal search (≤1.5 s extra); hits within 8 s of the length get `isrc: true` → score 1000 in `rankAudioMatches`. `MATCH_VERSION` 7 → saved picks and downloads re-checked.
 

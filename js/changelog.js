@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.8.0', date: '2026-12-12', title: 'Lyrics, more like Spotify', items: [
+    'Search: lyrics no longer flood the top. When you type a song’s name or artist, you just get the song. When you type a line from a song, its lyric shows right under the Top result, and other songs with that line appear further down: at most three, no repeats of songs already listed, one short line each.',
+    'Player: the Lyrics preview card scrolls smoothly as the song plays, with the line being sung in bright white, the sung lines softer and the next ones dimmer.',
+    'Full lyrics: the song’s color behind big, bold lines, like Spotify.',
+  ]},
   {version: '3.7.0', date: '2026-12-11', title: 'The official recording, found by its code', items: [
     'Every released recording has an official code (its ISRC). Spot+ now looks it up and finds the exact album recording that labels and artists upload to YouTube, whatever its title says. Movements’ “Nineteen” and “Colorblind” and Belmont’s “Bowser’s Castle” now play the real studio recordings, not live or fan uploads.',
     'When a recording has no official upload, Spot+ falls back to its careful title matching. Songs you played before and your downloads are matched again.',
