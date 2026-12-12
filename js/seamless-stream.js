@@ -38,6 +38,8 @@ const native = proto ? {
   buffered: Object.getOwnPropertyDescriptor(proto, 'buffered'),
 } : null;
 
+const isQuota = (e) => e?.name === 'QuotaExceededError' || /quota/i.test(String(e?.message || ''));
+
 export class SeamlessStream {
   /**
    * @param {object} hooks
@@ -202,7 +204,10 @@ export class SeamlessStream {
         const bytes = await part.blob.arrayBuffer();
         if (gen !== this.generation || !this.sb) return;
         const start = this.bufferedEnd();
-        await this.whenIdle(() => this.sb.appendBuffer(bytes));
+        try { await this.appendWithRoom(bytes); } catch (e) {
+          if (isQuota(e) && part !== keep[0]) { this.hooks.log?.('gapless: no room to refill the next song, it will start normally'); break; }
+          throw e;
+        }
         this.segments.push({...part, start: this.segments.length === this.cur ? seg.start : start, end: this.bufferedEnd()});
       }
       this.ended = false;
@@ -243,14 +248,17 @@ export class SeamlessStream {
     const bytes = await blob.arrayBuffer();
     if (gen !== this.generation || !this.sb) return;
     const start = this.bufferedEnd();
+    const upcoming = this.cur >= 0 && this.segments.length > this.cur;
     try {
-      await this.whenIdle(() => this.sb.appendBuffer(bytes));
+      await this.appendWithRoom(bytes);
     } catch (e) {
-      if (e?.name !== 'QuotaExceededError') throw e;
-      // Memory is full: drop everything before the current song and try once more.
-      this.evictOld(true);
-      await this.whenIdle(() => {});
-      await this.whenIdle(() => this.sb.appendBuffer(bytes));
+      // No room for the next song even after clearing played audio (iPhones keep little, less with the screen off):
+      // leave it out. It then starts the normal way, from memory, instead of the whole stream giving up (2026-12-12).
+      if (!isQuota(e) || !upcoming) throw e;
+      if (gen !== this.generation || !this.sb) return;
+      try { this.sb.timestampOffset = this.bufferedEnd(); } catch { /* updating */ }
+      this.hooks.log?.(`gapless: no room to queue "${meta.title || key}", it will start normally`);
+      return;
     }
     if (gen !== this.generation) return;
     const end = this.bufferedEnd();
@@ -279,7 +287,7 @@ export class SeamlessStream {
       let at = 0;
       for (const p of parts) { buf.set(p, at); at += p.byteLength; }
       parts = []; size = 0;
-      await this.whenIdle(() => this.sb.appendBuffer(buf));
+      await this.appendWithRoom(buf);
       if (gen === this.generation) seg.end = Math.max(seg.end, this.bufferedEnd());
     };
     for (;;) {
@@ -354,6 +362,19 @@ export class SeamlessStream {
     this.segments.length = this.cur + 1;
     this.sb.timestampOffset = cur.end; // the next append starts right where the current song ends
     this.ended = false;
+  }
+
+  /** Append; if memory is full, remove the audio already played (right now, not after this task) and try once more. */
+  async appendWithRoom(bytes) {
+    try {
+      await this.whenIdle(() => this.sb.appendBuffer(bytes));
+    } catch (e) {
+      if (!isQuota(e) || !this.sb) throw e;
+      const raw = this.media ? this.rawTime() : 0;
+      const keepFrom = Math.min(this.current?.start ?? raw, raw - 2);
+      if (keepFrom > 1) await this.whenIdle(() => this.sb.remove(0, keepFrom));
+      await this.whenIdle(() => this.sb.appendBuffer(bytes));
+    }
   }
 
   /** Keep the previous song (for a quick restart) and drop anything older; `hard` drops the previous one too. */

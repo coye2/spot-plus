@@ -11,9 +11,12 @@ test('relay songs show YouTube’s real length, not Safari’s guess from the fi
   player.el.duration = 512; // what Safari reported for a 3-minute song
   player.state.source = {kind: 'ytrelay', duration: 183, url: player.el.src};
   assert.equal(player.duration(), 183);
-  // Other sources keep trusting the audio element.
+  // Other sources trust the audio element unless its guess is far over the song's listed length (downloaded
+  // songs on iPhone reported about double, 2026-12-12).
   player.state.source = {kind: 'monochrome', url: player.el.src};
-  assert.equal(player.duration(), 512);
+  assert.equal(player.duration(), 181);
+  player.el.duration = 190;
+  assert.equal(player.duration(), 190);
   player.state.source = null;
   player.el.src = '';
 });

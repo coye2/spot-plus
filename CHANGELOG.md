@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.8.2 — Right song lengths, no more stuck songs
+_2026-12-12_
+
+- Fixed: on iPhone, songs downloaded ahead of time or saved offline showed about double their length (a 4:25 song as 8:50) and played silence after the music until that wrong time ran out, so the next song seemed never to come. Songs now show their real length and move on as soon as they end.
+- Fixed: when the iPhone’s audio memory filled up, Spot+ switched off instant play for the day. It now clears songs you already heard to make room. If there’s still no room, the next song simply starts the normal way, and instant play stays on. Phones that had it switched off get it back.
+
 ## 3.8.1 — Instant play stays on
 _2026-12-12_
 

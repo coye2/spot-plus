@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.8.2', date: '2026-12-12', title: 'Right song lengths, no more stuck songs', items: [
+    'Fixed: on iPhone, songs downloaded ahead of time or saved offline showed about double their length (a 4:25 song as 8:50) and played silence after the music until that wrong time ran out, so the next song seemed never to come. Songs now show their real length and move on as soon as they end.',
+    'Fixed: when the iPhone’s audio memory filled up, Spot+ switched off instant play for the day. It now clears songs you already heard to make room. If there’s still no room, the next song simply starts the normal way, and instant play stays on. Phones that had it switched off get it back.',
+  ]},
   {version: '3.8.1', date: '2026-12-12', title: 'Instant play stays on', items: [
     'Fixed: when one of our servers failed to send a song (YouTube blocks some of them now and then), Spot+ switched off fast streaming for the rest of the session, and after two failures switched off instant play on the phone for a whole day. That mostly hit iPhones. Now a failed download just retries that song, and fast play stays on. Phones that had it switched off get it back with this update.',
   ]},

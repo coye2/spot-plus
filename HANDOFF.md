@@ -89,6 +89,10 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.8.2 (2026-12-12): doubled lengths, full iPhone buffer
+- Owner's iPhone report: prefetched/offline songs ran exactly 2× (Twin Size Mattress 265 s → 530 s; relay file verified single, 4.29 MB). Safari's guess is wrong and plays silence to it. `trueLength()` in player.js = relay length, else listed length when the element's guess > 1.4× listed; `timeupdate` calls `songFinished()` once at real + 0.75 s when the guess is > real + 3 s (not while the gapless stream is active).
+- `QuotaExceededError` during gapless: `appendWithRoom()` removes played audio right away (the old `evictOld` queued the removal after the retry, so the retry always failed), retries once; a queued next song that still doesn't fit is left out (normal start). Quota errors don't count toward the day-off; flag cleared again (`spotplus.gapless.reset382`). Tests: `tests/seamless-quota.test.mjs`.
+
 ## 3.8.1 (2026-12-12): network failures no longer disable streaming/gapless
 - `SeamlessStream.race` marks download failures `err.network = true`; the player's `onError` only sets `streamFirstBroken` and counts toward the 24 h `spotplus.gapless.offUntil` for real engine errors. One-time clear of that flag (`spotplus.gapless.reset381`). WebKit test (`/tmp/wk-times.mjs`): start 1.5 s, pause/resume fine, gapless into the queued next song, skip 0.5 s; times match (244 vs 243 s metadata).
 

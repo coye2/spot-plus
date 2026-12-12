@@ -253,7 +253,17 @@ export const isPlaying = () => (isSpotifyOfficial() ? !spotifyPlayback.paused : 
 // file size: 6-9 minutes for a 3-minute song. For relay songs YouTube already told us the real length, so the
 // progress bar, the lock screen, SponsorBlock and crossfade use that. The song still ends when its audio does.
 const knownLength = () => (state.source?.kind === 'ytrelay' && Number(state.source.duration) > 0 ? Number(state.source.duration) : 0);
-const mediaLength = () => knownLength() || (isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0);
+// Downloaded and offline songs have no relay length, and Safari's guess for them is often about double (an iPhone
+// report on 2026-12-12: a 265 s song ran 530 s, the second half silence). When the guess is far over the song's
+// listed length, the listed length is the real one.
+const trueLength = () => {
+  const known = knownLength();
+  if (known) return known;
+  const listed = Number(current()?.duration) || 0, guess = audio.duration;
+  return listed > 30 && Number.isFinite(guess) && guess > listed * 1.4 ? listed : 0;
+};
+let endedAtLength = -1;
+const mediaLength = () => trueLength() || (isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0);
 export const duration = () => (isSpotifyOfficial() ? (spotifyPlayback.duration > 0 ? spotifyPlayback.duration : current()?.duration || 0) : yt.active ? (isFinite(yt.duration) && yt.duration > 0 ? yt.duration : current()?.duration || 0) : (isRealSrc() && mediaLength() ? mediaLength() : current()?.duration || 0));
 export const position = () => (isSpotifyOfficial() ? spotifyPlayback.currentTime : yt.active ? yt.currentTime : (audio.currentTime || 0));
 export const isPaused = () => (isSpotifyOfficial() ? spotifyPlayback.paused : yt.active ? yt.paused : audio.paused);
@@ -1952,7 +1962,7 @@ api.onEmbedFound?.((id) => {
 // source for iOS to refuse while the screen is locked. Anything unusual (AirPlay/Cast, effects, AutoMix, repeat-one,
 // a stream error) uses the classic one-song-per-source path. Two stream errors in a day turn it off on that phone.
 const GAPLESS_OFF_KEY = 'spotplus.gapless.offUntil';
-try { if (!localStorage.getItem('spotplus.gapless.reset381')) { localStorage.removeItem(GAPLESS_OFF_KEY); localStorage.setItem('spotplus.gapless.reset381', '1'); } } catch { /* storage blocked */ }
+try { if (!localStorage.getItem('spotplus.gapless.reset382')) { localStorage.removeItem(GAPLESS_OFF_KEY); localStorage.setItem('spotplus.gapless.reset382', '1'); } } catch { /* storage blocked */ }
 const gaplessOffHere = () => { try { return Number(localStorage.getItem(GAPLESS_OFF_KEY) || 0) > Date.now(); } catch { return false; } };
 let gaplessErrors = [];
 function seamlessEligible() {
@@ -1979,7 +1989,8 @@ const seamless = new SeamlessStream({
     // A download that failed (YouTube blocking a server, a dropped connection) says nothing about the audio
     // engine: retry the song the normal way, but keep streaming and gapless on. They used to switch off for the
     // session, and after two such failures for a whole day, which left iPhones on the slow start (2026-12-12).
-    const network = !!err?.network;
+    // A full audio buffer (iPhone memory limit) is not a broken engine either.
+    const network = !!err?.network || err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''));
     if (!network && seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
     if (!network) gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
     if (!network && gaplessErrors.length >= 2) {
@@ -2263,6 +2274,14 @@ function bindAudio(media) {
   });
   listen('timeupdate', () => {
     if (seamless.active) { seamlessFeed(); seamless.tick(); }
+    // The audio is over but Safari would keep playing silence up to its wrong length guess: end the song now.
+    const real = seamless.active || !isRealSrc() ? 0 : trueLength();
+    if (real && endedAtLength !== mediaTicket && !audio.paused && audio.duration > real + 3 && audio.currentTime >= real + 0.75) {
+      endedAtLength = mediaTicket;
+      logPlayback(`reached the song's real end (${Math.round(real)} s; Safari guessed ${Math.round(audio.duration)} s)`);
+      songFinished();
+      return;
+    }
     skipNonMusic();
     if (isRealSrc() && (audio.currentTime || 0) > 0.35 && !audio.paused) clearStall();
     if (isRealSrc() && audio.currentTime > 0) restorePos = 0;
