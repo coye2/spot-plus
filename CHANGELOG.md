@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.9.0 — A player like Spotify’s
+_2026-12-12_
+
+- Swipe the cover left for the next song and right for the previous one. The cover flies off and the next one slides in. On iPhone the swipe never worked before; now it works anywhere on the cover, even while a video loop plays.
+- A big cover that fills the width of the screen, with a shorter lyric line under it, like Spotify.
+- Video loops: the bottom of the screen is shaded so the song title and controls stay easy to read.
+- Songs without a video loop show their cover over a soft, slowly moving background, instead of the background alone behind the text.
+- Fixed: when the iPhone had no room to line up the next song, Spot+ tried again every half second. It now frees the part of the song you’ve already heard and, if there’s still no room, waits 30 seconds before trying again.
+
 ## 3.8.3 — Faster starts when skipping
 _2026-12-12_
 

@@ -131,6 +131,7 @@ export class SeamlessStream {
   /** Put the next song right behind the current one. Only one song is kept ahead. */
   append(blob, key, meta = {}) {
     if (!this.active || this.hasNext(key) || this.pendingKey === key) return this.queue;
+    if (this.noRoom?.key === key && Date.now() < this.noRoom.until) return this.queue; // tried just now, still full
     const gen = this.generation;
     this.pendingKey = key; // the current song may still be downloading: queue this once, not on every check
     const settle = () => { if (this.pendingKey === key) this.pendingKey = ''; };
@@ -263,7 +264,8 @@ export class SeamlessStream {
       if (!isQuota(e) || !upcoming) throw e;
       if (gen !== this.generation || !this.sb) return;
       try { this.sb.timestampOffset = this.bufferedEnd(); } catch { /* updating */ }
-      this.hooks.log?.(`gapless: no room to queue "${meta.title || key}", it will start normally`);
+      this.noRoom = {key, until: Date.now() + 30000};
+      this.hooks.log?.(`gapless: no room to queue "${meta.title || key}" yet, trying again in 30 s`);
       return;
     }
     if (gen !== this.generation) return;
@@ -386,8 +388,10 @@ export class SeamlessStream {
       await this.whenIdle(() => this.sb.appendBuffer(bytes));
     } catch (e) {
       if (!isQuota(e) || !this.sb) throw e;
+      // Keep only the last 15 s already heard (for a quick look back); the rest of what was played goes, even of the
+      // current song: iPhones often hold just one song (2026-12-12 report). The song's copy in memory refills it.
       const raw = this.media ? this.rawTime() : 0;
-      const keepFrom = Math.min(this.current?.start ?? raw, raw - 2);
+      const keepFrom = raw - 15;
       if (keepFrom > 1) await this.whenIdle(() => this.sb.remove(0, keepFrom));
       await this.whenIdle(() => this.sb.appendBuffer(bytes));
     }

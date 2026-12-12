@@ -89,6 +89,11 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.9.0 (2026-12-12): Spotify-style cover player, swipe to skip
+- Swipe: `player-gestures.js` takes the drag anywhere in `.np-body`/lyric line (art found by querySelector; the canvas hides `.np-art` with pointer-events none). The cover follows the finger and is thrown out and slid in on skip. iOS never fired the swipe before because `.np-body` had `touch-action: pan-x` (Safari took horizontal pans and sent pointercancel); now body is `pan-y` and `.np-art` is `none`. Harness `/tmp/cover.mjs`: mouse drag on the art skips.
+- Layout (`css/now-dj.css`, max-width 767px): art `min(100vw - 48px, 46dvh, 520px)`, lyric line 17–20 px. Video loops: `.np.has-canvas:not(.living)::before` gradient at z 1, canvas z 0, content z 2. Living cover shows the art over a blurred drift.
+- Queue quota loop (owner's report: 30+ "no room" lines per song): `append()` skips a key for 30 s after a no-room (`this.noRoom`). `appendWithRoom` now removes everything heard more than 15 s ago, the current song's start included (heal can refill from the blob).
+
 ## 3.8.3 (2026-12-12): race join, stale stream errors, memory on detach
 - Owner's report: songs logged "gapless stream on, streaming" twice, 1.5–2.5 s apart (3–4.5 s starts). `api.onRelayReady` called `playAssigned` on the faster region, restarting the stream. Now, while streaming, it calls `seamless.joinRace(url)`, which launches that URL in the running race at once.
 - `onError` ignores errors from a stream whose song (`seamless.current?.key || seamless.firstKey`) is no longer `current()` (a stale quota error skipped "Charmer"). A quota error makes the next minute use the normal start (`streamQuotaUntil`). `detach()` aborts and removes the SourceBuffer to free iPhone memory.

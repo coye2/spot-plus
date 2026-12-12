@@ -32,8 +32,9 @@ export function bindPlayerDismiss(element, close, { onNext, onPrev } = {}) {
   element.addEventListener('pointerdown', (event) => {
     if (element.hidden || !matchMedia('(max-width:767px), (max-width:950px) and (max-height:500px) and (orientation:landscape)').matches || event.button > 0 || event.target.closest('button,input,a,select')) return;
     const inTop = !!event.target.closest('.np-top');
-    const artEl = element.dataset.mode === 'art' ? event.target.closest('.np-art') : null;
-    const inBody = element.dataset.mode === 'art' && !!event.target.closest('.np-body');
+    const inBody = element.dataset.mode === 'art' && !!event.target.closest('.np-body,.np-lyric-line');
+    // Anywhere on the cover area skips, like Spotify (the moving cover hides the picture and takes no taps).
+    const artEl = inBody ? element.querySelector('.np-art') : null;
     if (!inTop && !inBody) return;
     clearTimeout(timer);
     clearTimeout(swipeTimer);
@@ -77,9 +78,8 @@ export function bindPlayerDismiss(element, close, { onNext, onPrev } = {}) {
       const clampedY = Math.max(0, drag.dy);
       element.style.transform = `translate3d(0,${clampedY}px,0)`;
     } else if (drag.axis === 'x' && drag.art) {
-      const clampedX = Math.max(-96, Math.min(96, drag.dx * 0.55));
       drag.art.style.transition = 'none';
-      drag.art.style.transform = `translate3d(${clampedX}px,0,0)`;
+      drag.art.style.transform = `translate3d(${drag.dx}px,0,0) rotate(${drag.dx / 60}deg)`;
     }
   }, { passive: false });
 
@@ -93,11 +93,28 @@ export function bindPlayerDismiss(element, close, { onNext, onPrev } = {}) {
 
     if (current.axis === 'x' && current.art) {
       const dir = !cancelled ? shouldSkipTrack(current.dx, current.dy, elapsed, current.art.clientWidth || element.clientWidth || 360) : null;
-      current.art.style.transition = reduced ? 'none' : 'transform 200ms cubic-bezier(.2,.8,.2,1)';
-      current.art.style.transform = '';
-      swipeTimer = setTimeout(() => resetArt(current.art), reduced ? 0 : 200);
-      if (dir === 'next' && onNext) onNext();
-      else if (dir === 'prev' && onPrev) onPrev();
+      const art = current.art;
+      if (!dir || reduced) {
+        art.style.transition = reduced ? 'none' : 'transform 200ms cubic-bezier(.2,.8,.2,1)';
+        art.style.transform = '';
+        swipeTimer = setTimeout(() => resetArt(art), reduced ? 0 : 200);
+        if (dir === 'next' && onNext) onNext();
+        else if (dir === 'prev' && onPrev) onPrev();
+        return;
+      }
+      // Spotify-style: the cover leaves the way it was thrown and the next one slides in from the other side.
+      const out = dir === 'next' ? -1 : 1;
+      art.style.transition = 'transform 170ms cubic-bezier(.4,0,1,1)';
+      art.style.transform = `translate3d(${out * 115}%,0,0) rotate(${out * 4}deg)`;
+      swipeTimer = setTimeout(() => {
+        if (dir === 'next' && onNext) onNext(); else if (onPrev) onPrev();
+        art.style.transition = 'none';
+        art.style.transform = `translate3d(${-out * 115}%,0,0)`;
+        void art.offsetWidth;
+        art.style.transition = 'transform 260ms cubic-bezier(.2,.8,.2,1)';
+        art.style.transform = '';
+        swipeTimer = setTimeout(() => resetArt(art), 260);
+      }, 170);
       return;
     }
 

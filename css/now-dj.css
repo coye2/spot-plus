@@ -27,7 +27,7 @@
 .nlc-btn:active { transform: scale(.94); }
 .nlc-lines { cursor: pointer; position: relative; height: 236px; overflow: hidden;
   -webkit-mask-image: linear-gradient(#000 0, #000 74%, transparent 100%); mask-image: linear-gradient(#000 0, #000 74%, transparent 100%); }
-.nlc-track { transition: transform .55s cubic-bezier(.2,.7,.2,1); will-change: transform; }
+.nlc-track { transition: transform .55s cubic-bezier(.2,.7,.2,1); will-change: transform; touch-action: none; } /* the cover: swipe sideways to skip, down to close */
 .nlc-lines p { margin: 0 0 12px; font: 800 clamp(20px, 5.6vw, 26px)/1.25 var(--font, Inter, system-ui, sans-serif); color: rgba(255,255,255,.5); text-shadow: 0 1px 3px #0004; transition: color .35s; }
 .nlc-lines p.on { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .nlc-track { transition: none; } }
@@ -104,3 +104,23 @@
 .np[data-mode="lyrics"] .ly.on { color: #fff; transform: none; }
 .np[data-mode="lyrics"] .ly:hover { color: rgba(255,255,255,.8); }
 .np[data-mode="lyrics"] .ly-plain { font-size: 22px; font-weight: 700; color: #fff; }
+
+/* ---- Cover view like Spotify (3.9): a big cover, a short lyric line under it, swipe the cover to skip. ---- */
+@media (max-width: 767px) {
+  .np[data-mode="art"] .np-body { flex: none; margin: 18px 0 22px; min-height: 0; container-type: normal; touch-action: pan-y; overflow: visible; }
+  .np[data-mode="art"] .np-art, .np[data-mode] .np-art { width: min(calc(100vw - 48px), 46dvh, 520px); height: auto; max-height: none; will-change: transform; }
+  .np[data-mode="art"] .np-art img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; box-shadow: 0 10px 32px #0005; }
+  .np .np-lyric-line { font-size: clamp(17px, 4.8vw, 20px); line-height: 1.25; margin: 0 0 14px; touch-action: pan-y; }
+  .np[data-mode="art"] #npTitle { font-size: 22px; line-height: 1.25; }
+  .np[data-mode="art"] #npArtist { font-size: 15px; }
+  .np[data-mode="art"] .np-ctrls { margin: 10px 0 12px; }
+  .np[data-mode="art"] .np-tabs button { font-size: 12px; min-height: 36px; }
+}
+/* No video loop for this song: show the cover itself (like Spotify); the slowly moving cover stays behind it, darker. */
+.np.living.has-canvas .np-art { opacity: 1; pointer-events: auto; }
+.np.living .np-canvas { filter: blur(28px) brightness(.55) saturate(1.2); transform: scale(1.15); }
+/* A real video loop fills the screen: darken the lower part so the title and controls stay readable. */
+.np.has-canvas:not(.living) .np-canvas-shade { background: linear-gradient(180deg, #0000 30%, #000a 62%, #000d 100%) !important; opacity: 1 !important; }
+.np.has-canvas:not(.living)::before { content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, #0006 0%, #0000 14%, #0000 38%, #000b 64%, #000e 100%); }
+.np.has-canvas .np-canvas { z-index: 0; }
+.np.has-canvas .np-top, .np.has-canvas .np-body, .np.has-canvas .np-foot { z-index: 2; }

@@ -43,8 +43,9 @@ test('a full buffer frees the audio already played, then appends', async () => {
   st.segments.push({start: 160, end: 280, complete: true}); st.cur = 1;
   st.rawTime = () => 200;                                // playing song 2
   await st.appendWithRoom(new Uint8Array(150));          // song 3 needs song 1 cleared first
-  assert.deepEqual(st.sb.removed, [[0, 160]]);
+  assert.deepEqual(st.sb.removed, [[0, 185]]);
   assert.equal(st.bufferedEnd(), 430);
+  assert.equal(st.sb.buffered.start(0), 185);
 });
 
 test('no room for the next song: it is left out, the stream keeps going', async () => {
@@ -54,6 +55,9 @@ test('no room for the next song: it is left out, the stream keeps going', async 
   await st.appendBlob(1, new Blob([new Uint8Array(150)]), 'next', {title: 'Save Me'});
   assert.equal(st.segments.length, 1);
   assert.ok(logs.some(l => /no room to queue "Save Me"/.test(l)));
+  const before = logs.length;
+  await st.append(new Blob([new Uint8Array(150)]), 'next', {title: 'Save Me'});
+  assert.equal(logs.length, before, 'no second try within 30 s');
 });
 
 test('a region that becomes ready joins the running race at once', async () => {

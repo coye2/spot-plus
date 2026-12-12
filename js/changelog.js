@@ -1,6 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.9.0', date: '2026-12-12', title: 'A player like Spotify’s', items: [
+    'Swipe the cover left for the next song and right for the previous one. The cover flies off and the next one slides in. On iPhone the swipe never worked before; now it works anywhere on the cover, even while a video loop plays.',
+    'A big cover that fills the width of the screen, with a shorter lyric line under it, like Spotify.',
+    'Video loops: the bottom of the screen is shaded so the song title and controls stay easy to read.',
+    'Songs without a video loop show their cover over a soft, slowly moving background, instead of the background alone behind the text.',
+    'Fixed: when the iPhone had no room to line up the next song, Spot+ tried again every half second. It now frees the part of the song you’ve already heard and, if there’s still no room, waits 30 seconds before trying again.',
+  ]},
   {version: '3.8.3', date: '2026-12-12', title: 'Faster starts when skipping', items: [
     'Faster: when a second server had the song ready first, Spot+ restarted the song’s download from scratch, which cost 1.5–2.5 seconds. It now adds that server to the download already in progress, and whichever answers first plays.',
     'Fixed: skipping quickly could skip one song too many. A late error from the song you just left landed on the new one.',
