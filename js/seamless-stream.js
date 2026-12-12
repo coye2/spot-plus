@@ -76,6 +76,7 @@ export class SeamlessStream {
   begin(media, blob, key, meta = {}) {
     const gen = this.open(media);
     this.streaming = false;
+    this.firstKey = key;
     this.queue = this.queue.then(() => this.appendBlob(gen, blob, key, meta)).catch(e => this.failIf(gen, e));
     return this.url;
   }
@@ -88,6 +89,7 @@ export class SeamlessStream {
   beginStreaming(media, url, key, meta = {}) {
     const gen = this.open(media);
     this.streaming = true;
+    this.firstKey = key;
     this.queue = this.queue.then(() => this.appendStream(gen, url, key, meta)).catch(e => this.failIf(gen, e));
     return this.url;
   }
@@ -233,6 +235,10 @@ export class SeamlessStream {
     if (this.remoteWas !== null) { try { media.disableRemotePlayback = this.remoteWas; } catch { /* ignore */ } }
     this.remoteWas = null;
     this.media = null;
+    this.joinRace = null;
+    // Give the audio memory back now: iPhones count buffers of streams not yet garbage-collected, and skipping
+    // through songs quickly filled it ("The quota has been exceeded", 2026-12-12).
+    try { if (this.sb && this.ms?.readyState === 'open') { if (this.sb.updating) this.sb.abort(); this.ms.removeSourceBuffer(this.sb); } } catch { /* already closing */ }
     this.sb = null;
     try { if (this.ms?.readyState === 'open') this.ms.endOfStream(); } catch { /* closing anyway */ }
     this.ms = null;
@@ -322,7 +328,7 @@ export class SeamlessStream {
     return new Promise((resolve, reject) => {
       const live = new Map(); let done = false, launched = 0, failed = 0, timer = 0;
       const finish = (value, err) => {
-        if (done) return; done = true; clearTimeout(timer);
+        if (done) return; done = true; clearTimeout(timer); this.joinRace = null;
         for (const [u, c] of live) if (!value || u !== value.from) { try { c.abort(); } catch { /* gone */ } }
         if (value) { this.download = live.get(value.from); resolve(value); } else reject(err);
       };
@@ -350,6 +356,16 @@ export class SeamlessStream {
         });
       };
       const arm = () => { clearTimeout(timer); if (launched < urls.length) timer = setTimeout(() => { launch(); arm(); }, HEDGE_MS); };
+      // A region that just said it has the song ready joins the race at once (instead of restarting the stream).
+      this.joinRace = (u) => {
+        if (done || !u || live.has(u)) return false;
+        const at = urls.indexOf(u, launched);
+        if (at >= 0) urls.splice(at, 1);
+        else if (urls.slice(0, launched).includes(u)) return false;
+        urls.splice(launched, 0, u);
+        launch(); arm();
+        return true;
+      };
       launch(); arm();
     });
   }

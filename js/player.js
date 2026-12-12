@@ -1934,6 +1934,12 @@ api.onRelayReady?.((trackId, region) => {
   if (!cur || String(cur.id) !== String(trackId) || src?.kind !== 'ytrelay' || src.prefetched || src.relayRegion === region) return;
   if (!pendingPlay || userPaused || restorePos > 0 || (audio.currentTime || 0) > 0 || (audio.readyState || 0) >= 2) return;
   const path = src.url.slice(src.url.indexOf('/yta'));
+  // The gapless stream races regions itself: add this one to its race. Restarting the stream here threw away the
+  // download in progress and cost 1.5-2.5 s (iPhone report, 2026-12-12).
+  if (seamless.active && seamless.streaming) {
+    if (seamless.joinRace?.(region + path)) logPlayback(`gapless: ${region.replace(/^https:\/\/|\..*$/g, '')} has the song ready, added to the race`);
+    return;
+  }
   playAssigned({...src, url: region + path, relayRegion: region, warm: true});
 });
 
@@ -1974,8 +1980,9 @@ function seamlessEligible() {
 // Streaming the song into the gapless stream ourselves starts it on the first chunk. Android and desktop already
 // start instantly, so they keep the plain path. One failed stream turns this off for the rest of the session.
 let streamFirstBroken = false;
+let streamQuotaUntil = 0;
 function streamFirstEligible(src, url) {
-  return !streamFirstBroken && prefersAac() && src?.kind === 'ytrelay' && !src.prefetched && typeof url === 'string'
+  return !streamFirstBroken && Date.now() > streamQuotaUntil && prefersAac() && src?.kind === 'ytrelay' && !src.prefetched && typeof url === 'string'
     && url.includes('/yta?') && !/[?&]fmt=opus/.test(url) && streamableMime(src.mime) && seamlessEligible();
 }
 const seamless = new SeamlessStream({
@@ -1986,11 +1993,16 @@ const seamless = new SeamlessStream({
     songFinished();
   },
   onError: (err) => {
+    // A late error from the stream of a song already skipped: just close that stream, the new song is loading.
+    const streamKey = seamless.current?.key || seamless.firstKey;
+    if (streamKey && current() && streamKey !== api.streamKey(current())) { seamless.detach(); return; }
     // A download that failed (YouTube blocking a server, a dropped connection) says nothing about the audio
     // engine: retry the song the normal way, but keep streaming and gapless on. They used to switch off for the
     // session, and after two such failures for a whole day, which left iPhones on the slow start (2026-12-12).
     // A full audio buffer (iPhone memory limit) is not a broken engine either.
-    const network = !!err?.network || err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''));
+    const quota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''));
+    const network = !!err?.network || quota;
+    if (quota) streamQuotaUntil = Date.now() + 60000; // the retry starts normally instead of hitting the full buffer again
     if (!network && seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
     if (!network) gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
     if (!network && gaplessErrors.length >= 2) {

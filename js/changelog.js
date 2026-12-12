@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.8.3', date: '2026-12-12', title: 'Faster starts when skipping', items: [
+    'Faster: when a second server had the song ready first, Spot+ restarted the song’s download from scratch, which cost 1.5–2.5 seconds. It now adds that server to the download already in progress, and whichever answers first plays.',
+    'Fixed: skipping quickly could skip one song too many. A late error from the song you just left landed on the new one.',
+    'Fixed: skipping through many songs quickly filled the iPhone’s audio memory. Each song you leave now gives its memory back right away.',
+  ]},
   {version: '3.8.2', date: '2026-12-12', title: 'Right song lengths, no more stuck songs', items: [
     'Fixed: on iPhone, songs downloaded ahead of time or saved offline showed about double their length (a 4:25 song as 8:50) and played silence after the music until that wrong time ran out, so the next song seemed never to come. Songs now show their real length and move on as soon as they end.',
     'Fixed: when the iPhone’s audio memory filled up, Spot+ switched off instant play for the day. It now clears songs you already heard to make room. If there’s still no room, the next song simply starts the normal way, and instant play stays on. Phones that had it switched off get it back.',

@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.8.3 — Faster starts when skipping
+_2026-12-12_
+
+- Faster: when a second server had the song ready first, Spot+ restarted the song’s download from scratch, which cost 1.5–2.5 seconds. It now adds that server to the download already in progress, and whichever answers first plays.
+- Fixed: skipping quickly could skip one song too many. A late error from the song you just left landed on the new one.
+- Fixed: skipping through many songs quickly filled the iPhone’s audio memory. Each song you leave now gives its memory back right away.
+
 ## 3.8.2 — Right song lengths, no more stuck songs
 _2026-12-12_
 

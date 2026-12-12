@@ -55,3 +55,26 @@ test('no room for the next song: it is left out, the stream keeps going', async 
   assert.equal(st.segments.length, 1);
   assert.ok(logs.some(l => /no room to queue "Save Me"/.test(l)));
 });
+
+test('a region that becomes ready joins the running race at once', async () => {
+  const st = new SeamlessStream({});
+  st.generation = 1;
+  const asked = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (u, {signal}) => {
+    asked.push(u);
+    if (u === 'slow') return new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
+    return Promise.resolve(new Response(new Uint8Array([1, 2, 3])));
+  };
+  try {
+    const t0 = Date.now();
+    const race = st.race(1, ['slow', 'backup']);
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal(st.joinRace('ready'), true);
+    const won = await race;
+    assert.equal(won.from, 'ready');
+    assert.ok(Date.now() - t0 < 1000, 'did not wait for the hedge timer');
+    assert.deepEqual(asked, ['slow', 'ready']);
+    assert.equal(st.joinRace, null);
+  } finally { globalThis.fetch = realFetch; }
+});

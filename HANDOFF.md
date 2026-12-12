@@ -89,6 +89,10 @@ Key facts learned the hard way:
   dark+light, check overflow / tap targets < 32 px / `.btn` style variants, screenshot contact sheets.
   Each run costs worker requests (keep runs lean; the account has a 100k/day cap).
 
+## 3.8.3 (2026-12-12): race join, stale stream errors, memory on detach
+- Owner's report: songs logged "gapless stream on, streaming" twice, 1.5–2.5 s apart (3–4.5 s starts). `api.onRelayReady` called `playAssigned` on the faster region, restarting the stream. Now, while streaming, it calls `seamless.joinRace(url)`, which launches that URL in the running race at once.
+- `onError` ignores errors from a stream whose song (`seamless.current?.key || seamless.firstKey`) is no longer `current()` (a stale quota error skipped "Charmer"). A quota error makes the next minute use the normal start (`streamQuotaUntil`). `detach()` aborts and removes the SourceBuffer to free iPhone memory.
+
 ## 3.8.2 (2026-12-12): doubled lengths, full iPhone buffer
 - Owner's iPhone report: prefetched/offline songs ran exactly 2× (Twin Size Mattress 265 s → 530 s; relay file verified single, 4.29 MB). Safari's guess is wrong and plays silence to it. `trueLength()` in player.js = relay length, else listed length when the element's guess > 1.4× listed; `timeupdate` calls `songFinished()` once at real + 0.75 s when the guess is > real + 3 s (not while the gapless stream is active).
 - `QuotaExceededError` during gapless: `appendWithRoom()` removes played audio right away (the old `evictOld` queued the removal after the retry, so the retry always failed), retries once; a queued next song that still doesn't fit is left out (normal start). Quota errors don't count toward the day-off; flag cleared again (`spotplus.gapless.reset382`). Tests: `tests/seamless-quota.test.mjs`.
