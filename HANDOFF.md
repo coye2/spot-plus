@@ -1,4 +1,8 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 4.12.0 (2026-12-13): Mobile controls across all 18 styles
+- css/ui-controls.css loads last. The cover uses the height left by the controls. The lyrics card scrolls below the footer, and all five tabs share a grid. Shared tap sizes, focus and selection states, clearer Settings text and an alert on retry screens.
+- Chromium production build with fixture data at 375×667 and 390×844, light and dark (72 cases). Checked Settings width, Now Playing tab overflow, 44px buttons and selected Cover contrast (minimum 10.91:1). Physical iPhone, WebKit and full AA audit still outstanding. npm test 523 passed, 4 existing skips. Build passed.
+- Sound reported working again. No audio or Cloudflare changes. Live /match with rankAudioMatches returned Esham's Ex-Girlfriend (176s, score 192). Jay Park's Sex Trip returned no items for five query variants. No full-stream check.
 
 ## 4.11.0 (2026-12-13): Download liked songs
 - Extends the existing keepFavourites job (app.js): wanted = favourites (if keepFavorites) + likedForDownload() (if downloadLiked; newest likes, max = likedCap MB / 5). Same AUTO_KEY bookkeeping, so only automatic downloads are ever removed. New enoughRoom(): skip when storage.estimate shows < 400 MB free.

@@ -277,7 +277,7 @@ const actions = (key, extra = '') => {
   <button class="btn mix-btn${m.enabled ? ' on' : ''}" data-act="mix-sheet" data-key="${key}" aria-pressed="${m.enabled}">${I.mix}<span>${mixLabel()}</span></button>${extra}</div>`;
 };
 const loadingHtml = '<div class="loading" role="status"><div class="spin" aria-hidden="true"></div><span class="muted">Loading music…</span></div>';
-const errorHtml = (e) => `<div class="empty"><h2>Something went wrong</h2><p class="muted">${esc(e?.message || e)}</p><button class="btn" data-act="retry">Try again</button></div>`;
+const errorHtml = (e) => `<div class="empty" role="alert"><h2>Something went wrong</h2><p class="muted">${esc(e?.message || e)}</p><button class="btn" data-act="retry">Try again</button></div>`;
 
 /* ---------------- Daily Mixes & Smart Radio ---------------- */
 let mixList = mixes.cachedMixes() || [], mixBuild = null;

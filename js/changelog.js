@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.12.0', date: '2026-12-13', title: 'More room for playback controls', items: [
+    'Now Playing fits all five tabs on smaller phones. The cover adjusts to leave room for lyrics and controls.',
+    'Larger tap targets, clearer labels and more visible selections across all 18 styles.',
+  ]},
   {version: '4.11.0', date: '2026-12-13', title: 'Download liked songs', items: [
     'New in Settings → Playback: Download liked songs. Your liked songs download by themselves, newest first, so they play offline and start instantly. Pick how much space they can use (500 MB to 5 GB, about 200 songs per GB).',
     'A new like starts downloading within a minute. Unliking a song removes only its automatic download; songs you downloaded yourself stay.',

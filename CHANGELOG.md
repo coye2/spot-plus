@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.12.0 — More room for playback controls
+_2026-12-13_
+
+- Now Playing fits all five tabs on smaller phones. The cover adjusts to leave room for lyrics and controls.
+- Larger tap targets, clearer labels and more visible selections across all 18 styles.
+
 ## 4.11.0 — Download liked songs
 _2026-12-13_
 
