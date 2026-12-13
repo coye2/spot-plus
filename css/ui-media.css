@@ -1,0 +1,47 @@
+/* Media (4.7, 2000s Windows desktop player style): glossy black and deep blue, a glowing blue-green round play
+   button set in a curved control bar, a blue "now playing" glow and blue highlighted lists. */
+body[data-ui=media] {
+  --paper:#05080f;--panel:#0e1a2c;--ink:#e9f2ff;--secondary:#8fa6c4;--rule:#1b2c45;--mark:#38b6ff;--play-ink:#fff;
+  --gloss:linear-gradient(180deg,#2a3b55 0%,#0f1a2b 50%,#050a14 51%,#0b1524 100%);--orb:radial-gradient(circle at 50% 30%,#9ff3ff 0,#27b5e8 38%,#0b5ea8 70%,#062c5c 100%);
+}
+body[data-ui=media][data-mode=light] {
+  --paper:#eaf1fb;--panel:#fff;--ink:#0b1a30;--secondary:#4c6283;--rule:#c8d6ea;--mark:#0a74d1;
+  --gloss:linear-gradient(180deg,#f9fcff 0%,#dbe8f7 50%,#c6d8ee 51%,#e0ebf8 100%);
+}
+body[data-ui=media] main {background:var(--paper)!important}
+body[data-ui=media] #np {background:radial-gradient(80% 45% at 50% 30%,#0d4a8a99,transparent 70%),linear-gradient(180deg,#0a1220,#020409)!important}
+body[data-ui=media][data-mode=light] #np {background:radial-gradient(80% 45% at 50% 30%,#9fd0ff99,transparent 70%),linear-gradient(180deg,#f4f8ff,#d6e4f6)!important}
+body[data-ui=media] :is(h1,h2,.sheet-title,.mobile-top>span) {font-family:'Segoe UI',Tahoma,var(--sp-font)!important;font-weight:600}
+body[data-ui=media] :is(.mobile-top,.nav,#bar.bar) {background:var(--gloss)!important;border-color:#000!important}
+body[data-ui=media][data-mode=light] :is(.mobile-top,.nav,#bar.bar) {border-color:#9fb5d2!important}
+body[data-ui=media] #np[data-mode=art] #npArt {border-radius:4px!important;box-shadow:0 0 0 1px #ffffff22,0 0 40px #1f8fff55!important}
+body[data-ui=media] #np :is(#npTitle) {font-family:'Segoe UI',Tahoma,var(--sp-font)!important;font-weight:600}
+body[data-ui=media] #np #npArtist {color:var(--mark)!important}
+body[data-ui=media] #np .np-seek input {accent-color:var(--mark)}
+body[data-ui=media] #np .times {color:var(--mark)!important;font-variant-numeric:tabular-nums}
+/* Curved control bar with a glowing orb */
+body[data-ui=media] #np .np-ctrls {background:var(--gloss);border-radius:40px;padding:6px 10px;border:1px solid #000;box-shadow:inset 0 1px 0 #ffffff33,0 6px 18px #0008}
+body[data-ui=media][data-mode=light] #np .np-ctrls {border-color:#9fb5d2;box-shadow:inset 0 1px 0 #fff,0 6px 14px #0002}
+body[data-ui=media] #np .np-ctrls .icon {background:transparent!important;color:var(--ink)!important}
+body[data-ui=media] #np .icon.play.huge {background:var(--orb)!important;color:#fff!important;border-radius:50%!important;border:2px solid #0a2a4f;box-shadow:inset 0 2px 3px #ffffff88,0 0 18px #33ccff99!important;transform:scale(1.08)}
+body[data-ui=media] #np .np-ctrls .icon.on {color:#7fe3ff!important}
+body[data-ui=media] #np .np-tabs button {border-radius:6px;background:var(--gloss)!important;border:1px solid #000;color:var(--ink)!important}
+body[data-ui=media][data-mode=light] #np .np-tabs button {border-color:#9fb5d2}
+body[data-ui=media] #np .np-tabs button.on {background:linear-gradient(180deg,#5cc6ff,#0a74d1)!important;color:#fff!important}
+body[data-ui=media] :is(.trow,.library-item) {border-bottom:1px solid var(--rule)}
+body[data-ui=media] .trow.playing {background:linear-gradient(180deg,#1f6fd1,#0b3f8a)!important;border-radius:3px}
+body[data-ui=media] .trow.playing :is(.ttitle,.tsub,.tdur) {color:#fff!important}
+body[data-ui=media] :is(.tcover,.library-art,.card img,.quick-item img,#barArt) {border-radius:3px!important}
+body[data-ui=media] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:8px;background:var(--panel)!important;border:1px solid var(--rule)!important}
+body[data-ui=media] .chip {border-radius:6px!important;background:var(--gloss)!important;border:1px solid #000;color:var(--ink)!important}
+body[data-ui=media][data-mode=light] .chip {border-color:#9fb5d2}
+body[data-ui=media] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:linear-gradient(180deg,#5cc6ff,#0a74d1)!important;color:#fff!important}
+body[data-ui=media] .searchbox {border-radius:4px;background:var(--panel)!important}
+body[data-ui=media] #bar.bar :is(.bar-title,.icon) {color:var(--ink)!important}
+body[data-ui=media] #bar .icon.play {background:var(--orb)!important;color:#fff!important;border-radius:50%}
+body[data-ui=media] .bar #barProg {background:var(--mark)}
+body[data-ui=media] .nav a.on {color:#7fe3ff}
+body[data-ui=media][data-mode=light] .nav a.on {color:var(--mark)}
+.ui-mini-media {background:radial-gradient(80% 50% at 50% 30%,#0d4a8a,#020409 75%);color:#7fe3ff}
+.ui-mini-media i {border-radius:3px;box-shadow:0 0 16px #1f8fff99}
+.ui-mini-media span {background:radial-gradient(circle at 50% 30%,#9ff3ff,#27b5e8 40%,#0b5ea8);box-shadow:-22px 0 0 -3px #8fa6c4,22px 0 0 -3px #8fa6c4,0 0 10px #33ccff}

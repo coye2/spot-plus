@@ -1,0 +1,55 @@
+/* Jukebox (4.7, 2000s desktop music library style): brushed-aluminum bars, a rounded grey status display with
+   the song in the middle, glossy round buttons, blue-and-white striped song lists and a bright blue selection. */
+body[data-ui=jukebox] {
+  --paper:#ffffff;--panel:#e8e8e8;--ink:#111;--secondary:#555;--rule:#c8c8c8;--mark:#3875d7;--play-ink:#fff;
+  --metal:linear-gradient(180deg,#f2f2f2 0%,#d6d6d6 48%,#c9c9c9 52%,#dcdcdc 100%);
+  --lcd:linear-gradient(180deg,#f4f6e8,#dfe3c8);--lcd-ink:#262a18;--stripe:#edf3fe;--sel:linear-gradient(180deg,#6c9ff0,#2e66cf);
+}
+body[data-ui=jukebox][data-mode=dark] {
+  --paper:#1e1e1e;--panel:#2b2b2b;--ink:#eee;--secondary:#aaa;--rule:#3a3a3a;--mark:#5b93ff;
+  --metal:linear-gradient(180deg,#575757 0%,#3d3d3d 48%,#333 52%,#444 100%);--lcd:linear-gradient(180deg,#3a3d32,#2b2e24);--lcd-ink:#e8eccf;--stripe:#262a33;
+}
+body[data-ui=jukebox] main {background:var(--paper)!important}
+body[data-ui=jukebox] #np {background:linear-gradient(180deg,var(--panel),var(--paper) 40%)!important}
+body[data-ui=jukebox] :is(h1,h2,.sheet-title,.mobile-top>span) {font-family:'Lucida Grande','Helvetica Neue',var(--sp-font)!important;font-weight:700}
+body[data-ui=jukebox] :is(.mobile-top,.view-toolbar,.nav) {background:var(--metal)!important;border-color:#999!important}
+body[data-ui=jukebox] .nav {border-top:1px solid #8c8c8c}
+body[data-ui=jukebox] .nav a.on {color:var(--mark)}
+/* The status display */
+body[data-ui=jukebox] #np .np-info {background:var(--lcd);border:1px solid #9a9d86;border-radius:10px;padding:8px 12px;text-align:center;box-shadow:inset 0 2px 4px #0002,0 1px 0 #fff8}
+body[data-ui=jukebox] #np .np-text {align-items:center;text-align:center;flex:1}
+body[data-ui=jukebox] #np :is(#npTitle,#npArtist) {color:var(--lcd-ink)!important;font-family:'Lucida Grande','Helvetica Neue',var(--sp-font)!important}
+body[data-ui=jukebox] #np #npTitle {font-size:20px;font-weight:700}
+body[data-ui=jukebox] #np #npArtist {font-size:14px}
+body[data-ui=jukebox] #np .np-info .icon {color:var(--lcd-ink)!important}
+body[data-ui=jukebox] #np .np-seek input {accent-color:#555}
+body[data-ui=jukebox] #np[data-mode=art] #npArt {border-radius:2px!important;box-shadow:0 6px 14px #0004!important;-webkit-box-reflect:below 2px linear-gradient(transparent 78%,#ffffff55)}
+/* Glossy round buttons */
+body[data-ui=jukebox] #np .np-ctrls .icon {border-radius:50%!important;background:linear-gradient(180deg,#fff,#d4d4d4)!important;color:#333!important;border:1px solid #8f8f8f;box-shadow:inset 0 1px 0 #fff,0 1px 2px #0003!important}
+body[data-ui=jukebox] #np .icon.play.huge {background:linear-gradient(180deg,#fdfdfd 0 45%,#d9d9d9 55%,#eee)!important;color:#222!important;border:1px solid #777;box-shadow:inset 0 1px 0 #fff,0 2px 5px #0004!important}
+body[data-ui=jukebox] #np .np-ctrls .icon.on {color:var(--mark)!important}
+body[data-ui=jukebox] #np .np-tabs button {border-radius:999px;background:var(--metal)!important;border:1px solid #9a9a9a;color:#222!important}
+body[data-ui=jukebox] #np .np-tabs button.on {background:var(--sel)!important;color:#fff!important;border-color:#2a5bb8}
+/* Striped lists with a blue selection */
+body[data-ui=jukebox] :is(.trow,.library-item) {border-bottom:0;border-radius:0}
+body[data-ui=jukebox] :is(.trow,.library-item):nth-child(even) {background:var(--stripe)}
+body[data-ui=jukebox] .trow.playing {background:var(--sel)!important}
+body[data-ui=jukebox] .trow.playing :is(.ttitle,.tsub,.tdur,.tnum) {color:#fff!important}
+body[data-ui=jukebox] :is(.tcover,.library-art,.card img,.quick-item img,#barArt) {border-radius:2px!important}
+body[data-ui=jukebox] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:8px;background:var(--paper)!important;border:1px solid var(--rule)!important}
+body[data-ui=jukebox] .chip {border-radius:999px!important;background:var(--metal)!important;border:1px solid #9a9a9a;color:#222!important}
+body[data-ui=jukebox] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:var(--sel)!important;color:#fff!important;border-color:#2a5bb8}
+body[data-ui=jukebox] .searchbox {border-radius:999px;background:#fff!important;border:1px solid #8f8f8f!important;box-shadow:inset 0 1px 2px #0003}
+body[data-ui=jukebox][data-mode=dark] .searchbox {background:#111!important}
+body[data-ui=jukebox] #bar.bar {border-radius:0;background:var(--metal)!important;border:0!important;border-top:1px solid #8c8c8c!important}
+body[data-ui=jukebox] #bar.bar :is(.bar-title,.icon) {color:#111!important}
+body[data-ui=jukebox] #bar.bar .bar-artist {color:#444!important}
+body[data-ui=jukebox][data-mode=dark] #bar.bar :is(.bar-title,.icon) {color:#eee!important}
+body[data-ui=jukebox] #bar .icon.play {background:linear-gradient(180deg,#fff,#d4d4d4)!important;color:#222!important;border:1px solid #888}
+.ui-mini-jukebox {background:linear-gradient(180deg,#f2f2f2,#cfcfcf);color:#3875d7}
+.ui-mini-jukebox i {border-radius:2px;-webkit-box-reflect:below 2px linear-gradient(transparent 70%,#fff8)}
+.ui-mini-jukebox b {height:10px;border-radius:5px;background:linear-gradient(180deg,#f4f6e8,#dfe3c8);border:1px solid #9a9d86}
+.ui-mini-jukebox span {background:linear-gradient(180deg,#fff,#ccc);border:1px solid #888;box-shadow:-22px 0 0 -3px #999,22px 0 0 -3px #999}
+body[data-ui=jukebox][data-mode=dark] :is(#np .np-tabs button,.chip):not(.on):not([aria-pressed=true]):not([aria-selected=true]) {color:#eee!important;border-color:#222}
+body[data-ui=jukebox][data-mode=dark] #np .np-ctrls .icon {background:linear-gradient(180deg,#6a6a6a,#3a3a3a)!important;color:#f2f2f2!important;border-color:#222}
+body[data-ui=jukebox][data-mode=dark] #np .icon.play.huge {background:linear-gradient(180deg,#7a7a7a 0 45%,#4a4a4a 55%,#5a5a5a)!important;color:#fff!important}

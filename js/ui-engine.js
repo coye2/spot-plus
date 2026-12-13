@@ -27,6 +27,8 @@ export const UI_STYLES = Object.freeze({
   pulse: { id: 'pulse', name: 'Pulse', tagline: 'Violet-black, rounded, with a little dancing equalizer on the song that’s playing.' },
   atlas: { id: 'atlas', name: 'Atlas', tagline: 'Deep navy, a bright cyan accent and the song’s color pooled under the cover.' },
   radio: { id: 'radio', name: 'Radio', tagline: 'A calm blue gradient, soft rounded controls, made for letting a station play.' },
+  jukebox: { id: 'jukebox', name: 'Jukebox', tagline: 'A 2000s desktop music library: brushed metal, a grey status display and blue striped lists.' },
+  media: { id: 'media', name: 'Media', tagline: 'A 2000s desktop media player: glossy black and blue with a glowing round play button.' },
 });
 
 export const PLAYER_BACKGROUNDS = Object.freeze([

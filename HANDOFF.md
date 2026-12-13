@@ -1,5 +1,8 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.7.0 (2026-12-13): Jukebox and Media
+- css/ui-jukebox.css (old-iTunes-like: metal bars, LCD status in .np-info, striped rows via nth-child(even), blue selection) and css/ui-media.css (old Windows Media Player-like: gloss bars, curved .np-ctrls bar, orb play button). Registered in ui-engine, ui-shared, index.html, sw.js. Original names only. Checked at 390x844.
+
 ## 4.6.0 (2026-12-13): Pulse, Atlas, Radio
 - css/ui-pulse.css (Deezer-like; CSS equalizer on `.trow.playing .tdur::after`), css/ui-atlas.css (Amazon Music-like), css/ui-radio.css (Pandora-like). Registered in ui-engine UI_STYLES, ui-shared.css selector list, index.html and sw.js. Original names only, no brand names or logos. Checked by screenshots at 390x844.
 

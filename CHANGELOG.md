@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.7.0 — Two 2000s classics
+_2026-12-13_
+
+- Jukebox: the 2000s desktop music library. Brushed-metal bars, the song on a rounded grey status display, glossy round buttons, a reflection under the cover, and blue-and-white striped lists with a blue bar on the song that’s playing.
+- Media: the 2000s Windows desktop player. Glossy black and deep blue, a blue glow behind the cover, and a curved control bar with a glowing round play button.
+- Both in Settings → Appearance → Interface Style, with dark and light versions.
+
 ## 4.6.0 — Three more looks
 _2026-12-13_
 
