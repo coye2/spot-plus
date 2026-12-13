@@ -1,5 +1,10 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.7.3 (2026-12-13): on-screen start-up error + reset
+- The user's iPhone stayed blank on 4.7.1 (4.7.2's Pages deploy took >5 min). 4.7.1 starts fine fresh and from its SW cache in Chromium, so the crash depends on that phone's data; the error was never visible.
+- js/shell.js: records start-up errors; 10 s without `spotplus-ready` shows a full-screen "Spot+ couldn't start" with the errors and a "Reset and reload" button (clears spotplus-shell caches + unregisters the SW + reloads; never localStorage/IndexedDB). Auto-repair once still runs on a matching error or at 30 s.
+- sw.js: install only refuses ok=false or empty files (Safari may report compressed Content-Length); activate navigates open windows so they reload into the new version.
+
 ## 4.7.2 (2026-12-13): self-repair on broken start-up
 - User saw a blank Home with no nav icons on iPhone. Live files were correct; in WebKit tests, launches that got a cut-off module crashed with "i.ready is not a function" (gate.js store namespace) or "Importing binding name 'normalizeFolders' is not found". Cause: a module in the cache incomplete/empty; the SW used cache.addAll with no completeness check and shell files are served cache-first, so a bad copy persists.
 - sw.js install: fetch each shell file, require ok + non-empty + Content-Length match (when not compressed), then put; any failure rejects install (old version stays).

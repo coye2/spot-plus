@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.7.3 — Never stuck on a blank screen
+_2026-12-13_
+
+- If Spot+ can’t start, it now says so on screen with what went wrong and a Reset and reload button, instead of a blank Home. Reset downloads a fresh copy of the app and keeps your library, playlists, settings and downloads.
+- When an update arrives, open copies of Spot+ reload into it right away.
+
 ## 4.7.2 — Fixes itself if an update breaks
 _2026-12-13_
 

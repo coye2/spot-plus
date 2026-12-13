@@ -1,6 +1,6 @@
 // Spot+ service worker: offline app shell, cached cover art, and HTTP Range support for cached audio.
 // v40 includes version 2 account snapshots and incomplete-collection preservation.
-const SHELL_CACHE = 'spotplus-shell-v472';
+const SHELL_CACHE = 'spotplus-shell-v473';
 const IMG_CACHE = 'spotplus-img-v1';
 const AUDIO_CACHE = 'spotplus-audio-v1';
 const KEEP = [SHELL_CACHE, IMG_CACHE, AUDIO_CACHE, 'spotplus-live-voice-v1'];
@@ -86,15 +86,14 @@ self.addEventListener('install', (e) => {
     const res = await fetch(r);
     if (!res.ok) throw new Error(`install: ${res.status} ${r.url}`);
     const body = await res.clone().arrayBuffer();
-    const want = Number(res.headers.get('content-length'));
-    const gz = /gzip|br|deflate/.test(res.headers.get('content-encoding') || '');
-    if (!body.byteLength || (want && !gz && body.byteLength !== want)) throw new Error(`install: incomplete ${r.url}`);
+    // Only refuse an empty file: Safari can report a compressed length, so comparing sizes could block every update.
+    if (!body.byteLength) throw new Error(`install: empty ${r.url}`);
     await c.put(r, res);
   }))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('spotplus-') && !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('spotplus-') && !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()).then(() => self.clients.matchAll({type: 'window'})).then((cs) => Promise.all(cs.map((c) => c.navigate(c.url).catch(() => null)))));
 });
 
 async function trim(cacheName, max) {

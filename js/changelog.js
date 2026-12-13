@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.7.3', date: '2026-12-13', title: 'Never stuck on a blank screen', items: [
+    'If Spot+ can’t start, it now says so on screen with what went wrong and a Reset and reload button, instead of a blank Home. Reset downloads a fresh copy of the app and keeps your library, playlists, settings and downloads.',
+    'When an update arrives, open copies of Spot+ reload into it right away.',
+  ]},
   {version: '4.7.2', date: '2026-12-13', title: 'Fixes itself if an update breaks', items: [
     'Fixed: if a file of an update arrived cut off (a weak connection while the update downloaded), Spot+ could open to a blank Home with no icons and stay that way. Spot+ now checks every file is whole before keeping it for offline use.',
     'If Spot+ still can’t start, it now clears its offline copy and reloads once by itself. Your library, playlists, settings and downloads are never touched.',

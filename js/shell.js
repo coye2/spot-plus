@@ -52,6 +52,26 @@ const repair = (why) => {
 const startupError = (msg) => /is not a function|is not found|does not provide an export|dynamically imported module|Importing a module script failed|Unexpected (end|token)|is not defined/i.test(msg);
 window.addEventListener('error', (e) => { if (!started && startupError(e.message || '')) repair(e.message); });
 window.addEventListener('unhandledrejection', (e) => { const m = String(e.reason?.message || e.reason || ''); if (!started && startupError(m)) repair(m); });
+const seen = [];
+const record = (m) => { if (m && seen.length < 6) seen.push(String(m).slice(0, 300)); };
+window.addEventListener('error', (e) => record(e.message || (e.target && e.target.src ? 'could not load ' + e.target.src : '')), true);
+window.addEventListener('unhandledrejection', (e) => record(e.reason?.stack || e.reason?.message || e.reason));
+// If Spot+ still hasn't started, say so on screen, show what went wrong, and offer a reset that keeps your library.
+const showStuck = () => {
+  if (started || document.getElementById('spStuck')) return;
+  const box = document.createElement('div');
+  box.id = 'spStuck';
+  box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;font:16px/1.4 -apple-system,system-ui,sans-serif';
+  const h = document.createElement('b'); h.textContent = 'Spot+ couldn’t start'; h.style.fontSize = '22px';
+  const p = document.createElement('p'); p.textContent = 'Tap Reset to download a fresh copy of the app. Your library, playlists, settings and downloads stay.';
+  const pre = document.createElement('pre'); pre.textContent = (seen.join('\n\n') || 'No error was reported.') + '\n\nVersion: ' + '4.7.3';
+  pre.style.cssText = 'white-space:pre-wrap;font:12px/1.35 ui-monospace,Menlo,monospace;background:#111;padding:12px;border-radius:10px;max-height:40vh;overflow:auto;user-select:text;-webkit-user-select:text';
+  const btn = document.createElement('button'); btn.textContent = 'Reset and reload';
+  btn.style.cssText = 'min-height:50px;border:0;border-radius:999px;background:#1db954;color:#000;font:700 17px -apple-system,system-ui,sans-serif';
+  btn.onclick = () => { try { sessionStorage.removeItem('spotplus.repairAt'); } catch {} started = false; btn.textContent = 'Resetting…'; repair('reset button'); };
+  box.append(h, p, pre, btn); document.body.appendChild(box);
+};
+setTimeout(showStuck, 10000);
 setTimeout(() => repair('did not start in 30 s'), 30000);
 window.addEventListener('spotplus-ready', () => { started = true; }, { once: true });
 window.addEventListener('spotplus-ready', () => { clearTimeout(deadline); setTimeout(hideSplash, Math.max(140, MIN_SPLASH - (performance.now() - shownAt))); }, { once: true });
