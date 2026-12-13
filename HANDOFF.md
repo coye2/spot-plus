@@ -1,6 +1,10 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
-Last updated 2026-12-11, version 2.2.47. Research on Metrolist/NewPipe/ViMusic/OuterTune: docs/relay-research.md. Read this before changing playback.
+## 4.1.0 (2026-12-13) — Vinyl, Neon, and Minimal
+- Settings → Appearance selects any registered interface. Themes shows five live previews. Shared mobile rules live in css/ui-shared.css; each new style has its own sheet. Fraunces and Oswald are bundled with their OFL licenses.
+- Checked the production build in Chromium at 390×844 in both modes with a local WAV. Audio time advanced on the same element through picker switches. Checked lyrics, library, search, Settings, cover controls, and reduced-motion record behavior. Physical iPhone performance remains unverified. No audio or worker changes.
+
+Last updated 2026-12-13, version 4.1.0. Research on Metrolist/NewPipe/ViMusic/OuterTune: docs/relay-research.md. Read this before changing playback.
 
 ## 4.0.0 (2026-12-13): instant start from saved openings (iPhone)
 - `js/intro-cache.js`: IndexedDB `spotplus-intros`, first 196,608 bytes of a relay file per track+fmt, with the upload id (`X-Spotplus-Video`), itag and total length from `Content-Range`. Max 500, least recently used go first.

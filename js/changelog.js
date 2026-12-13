@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.1.0', date: '2026-12-13', title: 'Three new ways to see your music', items: [
+    'Choose Vinyl, Neon, or Minimal in Settings → Appearance. Open Themes to preview all five layouts while your music keeps playing.',
+    'Vinyl spins your cover on a record. Neon lights up with colors from the artwork. Minimal gives your music more space with larger controls and flat surfaces.',
+  ]},
   {version: '4.0.0', date: '2026-12-13', title: 'Instant start', items: [
     'On iPhone, songs now start the moment you tap them. Spot+ keeps the first few seconds of your songs on your phone and plays them right away while the rest of the song streams in behind them.',
     'The openings of your newest liked songs, and of the first songs on any playlist or album you open, are saved in the background, a few at a time. This is skipped with data saver on, on slow connections, or with preload next turned off.',

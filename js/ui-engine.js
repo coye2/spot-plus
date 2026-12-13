@@ -13,6 +13,9 @@ export const UI_STYLES = Object.freeze({
     name: 'Spot+ UI',
     tagline: 'Liquid Glass surfaces, floating navigation, and immersive Apple Music-inspired player.',
   },
+  vinyl: { id: 'vinyl', name: 'Vinyl', tagline: 'Paper sleeves, warm tones, and a spinning record.' },
+  neon: { id: 'neon', name: 'Neon', tagline: 'Bold type and bright lights tuned to your cover art.' },
+  minimal: { id: 'minimal', name: 'Minimal', tagline: 'Roomy lists, clean lines, and larger controls.' },
 });
 
 export const PLAYER_BACKGROUNDS = Object.freeze([
@@ -68,7 +71,7 @@ const clamp = (n, lo, hi, fallback) => {
 };
 
 export function normalizeUISettings(settings = {}) {
-  const uiStyle = settings.uiStyle === 'spotplus' ? 'spotplus' : 'original';
+  const uiStyle = Object.values(UI_STYLES).find(({id}) => id === settings.uiStyle)?.id ?? UI_DEFAULTS.uiStyle;
   const playerBg = PLAYER_BACKGROUNDS.some((b) => b.id === settings.playerBg) ? settings.playerBg : UI_DEFAULTS.playerBg;
   const fontChoice = FONT_PAIRINGS.some((f) => f.id === settings.fontChoice) ? settings.fontChoice : UI_DEFAULTS.fontChoice;
   const animIntensity = settings.motion === 'reduced'

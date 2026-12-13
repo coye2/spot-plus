@@ -1125,6 +1125,7 @@ async function viewSettings() {
 
   <section class="set-group"><h2>Appearance</h2>
     ${themeModeSwitch(s)}
+    <label class="field"><span>Interface style</span>${sel('uiStyle', Object.values(uiEngine.UI_STYLES).map(({id, name}) => [id, name]))}</label>
     ${row('Themes', {href: '#/themes'})}
     ${row('Background', {href: '#/backgrounds'})}
     <label class="field"><span>Text size</span>${sel('textSize', [['normal', 'Default'], ['large', 'Larger']])}</label>
@@ -1175,7 +1176,6 @@ async function viewSettings() {
     <label class="field"><span>Audio source<small>Automatic tries the Spot+ Relay first, then other full-song sources.</small></span>${((cur) => `<select data-setting="source">${[['ytrelay', 'Spot+ Relay'], ['auto', 'Automatic'], ['spotify', 'Spotify — Official Playback'], ...(api.soundcloudAvailable() || cur === 'soundcloud' ? [['soundcloud', 'SoundCloud']] : []), ['hifi', 'HiFi / Monochrome'], ['jiosaavn', 'JioSaavn'], ['audius', 'Audius']].map(([v, l]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`)(s.source)}</label>
     <label class="field"><span>Mix style</span>${sel('mixStyle', [['smart', 'Smart Mix'], ['blend', 'DJ Blend'], ['fade', 'Smooth Fade']])}</label>
     <label class="field"><span>Transition curve</span>${sel('mixCurve', [['equal-power', 'Equal Power'], ['smooth-s', 'Smooth S-Curve'], ['linear', 'Linear']])}</label>
-    <label class="field"><span>Interface style</span>${sel('uiStyle', [['original', 'Original Spot+'], ['spotplus', 'Spot+ UI']])}</label>
     <label class="field"><span>Spacing</span>${sel('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']])}</label>
     <label class="field"><span>Motion</span>${sel('motion', [['system', 'Follow system'], ['reduced', 'Reduced']])}</label>
     <div class="set-sub">Spotify official playback (Premium, developer)</div>
@@ -1868,7 +1868,7 @@ async function handleAct(act, el) {
     case 'np-open': openNP(); break;
     case 'np-close': closeNP(); break;
     case 'ui-style': {
-      const style = el.dataset.style === 'spotplus' ? 'spotplus' : 'original';
+      const style = uiEngine.normalizeUISettings({uiStyle: el.dataset.style}).uiStyle;
       store.setSettings({ uiStyle: style });
       applyPreferences();
       $$('.ui-style-card').forEach((c) => {
@@ -1878,7 +1878,7 @@ async function handleAct(act, el) {
         const badge = c.querySelector('.ui-style-badge');
         if (badge) badge.textContent = on ? 'Active' : (c.dataset.style === 'spotplus' ? 'Liquid Glass' : 'Classic');
       });
-      toast(style === 'spotplus' ? 'Spot+ UI active' : 'Original Spot+ active');
+      toast(uiEngine.UI_STYLES[style].name + ' active');
       break;
     }
     case 'np-fx': fxSheet(); break;
@@ -3550,7 +3550,7 @@ function viewThemes(){
   const checkMark=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.55 18 3.85 12.3l1.425-1.425L9.55 15.15l9.175-9.175L20.15 7.4Z"/></svg>`;
   const interfaceSwitcher=`<section class="ui-switcher-box" aria-label="Interface Style">
     <div class="ui-switcher-head">
-      <div><h2>Interface Style</h2><p>Switch between Original Spot+ and Spot+ UI without interrupting playback.</p></div>
+      <div><h2>Interface Style</h2><p>Choose a layout while your music keeps playing.</p></div>
     </div>
     <div class="ui-style-cards">
       <button type="button" class="ui-style-card${ui.uiStyle==='original'?' selected':''}" data-act="ui-style" data-style="original" aria-pressed="${ui.uiStyle==='original'}">
@@ -3590,6 +3590,12 @@ function viewThemes(){
           <small>Liquid Glass floating bar, fluid player, and spring motion.</small>
         </div>
       </button>
+      ${Object.values(uiEngine.UI_STYLES).filter(({id}) => !['original', 'spotplus'].includes(id)).map(({id, name, tagline}) => `
+        <button type="button" class="ui-style-card${ui.uiStyle===id?' selected':''}" data-act="ui-style" data-style="${id}" aria-pressed="${ui.uiStyle===id}">
+          <div class="ui-mini-preview ui-mini-player ui-mini-${id}" aria-hidden="true"><i></i><b></b><span></span></div>
+          <div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${name}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div>
+            <small>${tagline}</small></div>
+        </button>`).join('')}
     </div>
   </section>`;
   const uiCustomSection=`<section class="box sp-custom-box">

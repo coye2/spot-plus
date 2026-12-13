@@ -1,0 +1,35 @@
+@font-face{font-family:Oswald;src:url('../fonts/oswald.woff2') format('woff2');font-weight:700;font-display:swap}
+body[data-ui=neon] {--paper:#090910;--panel:#151522;--ink:#fafaff;--secondary:#bdbbce;--rule:#424054;--mark:#93ffcf;--play-ink:#080a10}
+body[data-ui=neon][data-mode=light] {--paper:#f4f3ff;--panel:#fff;--ink:#111022;--secondary:#514e68;--rule:#b4b1c9;--mark:#5321bb;--play-ink:white}
+body[data-ui=neon] :is(#np,#bar) {--mark:color-mix(in srgb,var(--song-color,#4833c6) 38%,white);--beam:var(--song-color,#623fea)}
+body[data-ui=neon][data-mode=light] :is(#np,#bar) {--mark:color-mix(in srgb,var(--song-color,#4833c6) 80%,black)}
+body[data-ui=neon] :is(h1,h2,.sheet-title,.mobile-top>span,.np-label,#npTitle,.bar-title,.ly) {font-family:Oswald,Impact,sans-serif!important;text-transform:uppercase;letter-spacing:.015em;font-weight:700}
+body[data-ui=neon] :is(.box,.btn,.chip,.searchbox,.sheet-panel,dialog,.bar,.tcover,.library-art,.card img,.phead-art,.phead-art img,.quick-item,.set-profile,.field select,.np-tabs button,.icon.play,#barArt) {border-radius:0!important}
+body[data-ui=neon] .nav {border-top:1px solid var(--mark);box-shadow:0 -4px 16px color-mix(in srgb,var(--mark) 12%,transparent)}
+body[data-ui=neon] .nav a.on {box-shadow:inset 0 3px var(--mark);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--mark) 50%,transparent))}
+body[data-ui=neon] #bar {border-left:4px solid var(--mark);box-shadow:0 0 18px var(--beam)}
+body[data-ui=neon] :is(.trow,.library-item) {border-bottom:1px solid var(--rule);border-radius:0;padding-inline:8px}
+body[data-ui=neon] :is(.trow.playing,.library-item.active,.set-group>h2,.sheet-title) {border-left:4px solid var(--mark);padding-left:12px}
+body[data-ui=neon] :is(.set-group,.phead,.sheet-panel,dialog) {border-top:2px solid var(--mark);padding-top:16px}
+body[data-ui=neon] .phead {background:linear-gradient(115deg,var(--panel) 68%,transparent 68%),repeating-linear-gradient(115deg,var(--rule) 0 1px,transparent 1px 7px);padding:16px}
+body[data-ui=neon] .searchbox {border:2px solid var(--mark);box-shadow:4px 4px var(--rule)}
+body[data-ui=neon] #np .np-label {font-size:16px;letter-spacing:.09em}
+body[data-ui=neon] #np .np-top {border-bottom:1px solid var(--mark);padding-bottom:8px}
+body[data-ui=neon] #np[data-mode=art] .np-art {position:relative;box-shadow:0 0 40px color-mix(in srgb,var(--beam) 80%,transparent)}
+body[data-ui=neon] #np[data-mode=art] #npArt {border-radius:0;box-shadow:5px 5px 0 var(--mark)}
+body[data-ui=neon] #np #npTitle {font-size:clamp(28px,8vw,38px);line-height:1.3}
+body[data-ui=neon] #np .icon.huge {box-shadow:0 0 22px var(--beam)}
+body[data-ui=neon] #np .np-tabs {border-block:1px solid var(--rule);padding-block:5px}
+body[data-ui=neon] #np .ly.on {text-shadow:0 0 14px color-mix(in srgb,var(--beam) 45%,transparent)}
+.ui-mini-neon {background:#0b0619;color:#76ffe4}
+.ui-mini-neon i {background:repeating-linear-gradient(130deg,#c066ff 0 5px,#2f1459 5px 10px);box-shadow:3px 3px #76ffe4,0 0 14px #982fff}
+.ui-mini-neon span {border-radius:0}
+
+/* Keep the sampled hue, with distinct foreground lightness for each mode. */
+@supports (color: oklch(from red l c h)) {
+  body[data-ui=neon] :is(#np,#bar) {--mark:oklch(from var(--song-color,#4833c6) .84 .19 h);--beam:oklch(from var(--song-color,#4833c6) .58 .26 h)}
+  body[data-ui=neon][data-mode=light] :is(#np,#bar) {--mark:oklch(from var(--song-color,#4833c6) .39 .21 h)}
+}
+body[data-ui=neon] .browse-grid .browse-card {border-radius:0;border-top:3px solid var(--tile);font:700 20px Oswald,sans-serif;text-transform:uppercase}
+body[data-ui=neon] .browse-card small {font:500 12px var(--sp-font);text-transform:none}
+body[data-ui=neon] .quick-item {border-left:2px solid var(--mark)}

@@ -291,3 +291,17 @@ test('zero forbidden reference branding anywhere in app source, styles, shell, o
   }
   assert.deepEqual(hits, [], `forbidden reference name found in: ${hits.join(', ')}`);
 });
+
+test('every registered interface survives a live switch and stores its boot hint', () => {
+  const doc = makeFakeDOM(), storage = makeLocalStorage();
+  for (const uiStyle of ['vinyl', 'neon', 'minimal', 'spotplus', 'original']) {
+    uiEngine.applyUIEngine({uiStyle, motion: 'reduced'}, {doc, storage});
+    assert.equal(doc.documentElement.dataset.ui, uiStyle);
+    assert.equal(doc.body.dataset.ui, uiStyle);
+    assert.equal(doc.body.dataset.anim, 'reduced');
+    assert.equal(JSON.parse(storage.getItem('spotplus.chrome')).uiStyle, uiStyle);
+  }
+  for (const uiStyle of ['unknown', 'constructor', '__proto__', null, ['neon']]) {
+    assert.equal(uiEngine.normalizeUISettings({uiStyle}).uiStyle, 'original');
+  }
+});

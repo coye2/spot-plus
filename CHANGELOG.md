@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.1.0 — Three new ways to see your music
+_2026-12-13_
+
+- Choose Vinyl, Neon, or Minimal in Settings → Appearance. Open Themes to preview all five layouts while your music keeps playing.
+- Vinyl spins your cover on a record. Neon lights up with colors from the artwork. Minimal gives your music more space with larger controls and flat surfaces.
+
 ## 4.0.0 — Instant start
 _2026-12-13_
 

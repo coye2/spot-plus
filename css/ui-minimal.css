@@ -1,0 +1,36 @@
+body[data-ui=minimal] {--paper:#161717;--panel:#202121;--ink:#f8f8f5;--secondary:#b9bdbb;--rule:#414443;--mark:#f3f6f4;--play-ink:#161717}
+body[data-ui=minimal][data-mode=light] {--paper:#fff;--panel:#f7f8f7;--ink:#171917;--secondary:#545955;--rule:#dadeda;--mark:#17251f;--play-ink:white}
+body[data-ui=minimal] :is(.app,main,.bar,.nav,.sheet-panel,dialog,.box,.card,.btn,.np,.np-art,.np-art img,.searchbox,.mobile-top,.phead,.phead-art,.ly,.trow,.set-profile,.view-toolbar,.quick-item,.np-tabs button,.np-ctrls .icon) {
+  box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;border-radius:0
+}
+body[data-ui=minimal] .np-bg, body[data-ui=minimal] .app::after {display:none!important}
+body[data-ui=minimal] :is(h1,h2,#npTitle,.sheet-title,.mobile-top>span) {font-weight:550;letter-spacing:-.045em}
+body[data-ui=minimal] h1 {font-size:clamp(32px,8vw,46px);margin-block:20px}
+body[data-ui=minimal] :is(.box,.set-group,.phead,.sheet-panel,dialog,.searchbox) {background:var(--paper)!important;border:0;border-top:1px solid var(--rule);padding-block:20px}
+body[data-ui=minimal] .searchbox {padding:0 4px;border-top:0;border-bottom:2px solid var(--ink);min-height:56px}
+body[data-ui=minimal] .searchbox input {font-size:18px}
+body[data-ui=minimal] :is(.trow,.library-item,.library-list>a,.set-row,.sheet-item,.settings-v2 .field) {min-height:68px;border-bottom:1px solid var(--rule);padding-block:10px}
+body[data-ui=minimal] :is(.trow,.library-item,.sheet-item,.set-row>span) {font-size:17px;font-weight:500}
+body[data-ui=minimal] .phead-art {width:min(42vw,220px);margin-inline:auto}
+body[data-ui=minimal] #bar {background:var(--paper)!important;border:0;border-block:1px solid var(--rule)}
+body[data-ui=minimal] .nav > :is(a,button) {gap:5px;font-size:12px}
+body[data-ui=minimal] .nav a.on {font-weight:750;text-decoration:underline;text-underline-offset:4px}
+body[data-ui=minimal] #np .np-label {font-size:14px;text-transform:none;letter-spacing:0;font-weight:500}
+body[data-ui=minimal] #np[data-mode=art] .np-art {width:min(76vw,38dvh,400px);margin:auto}
+body[data-ui=minimal] #np[data-mode=art] .np-body {margin-block:clamp(18px,5dvh,56px)}
+body[data-ui=minimal] #np #npTitle {font-size:clamp(26px,7.2vw,34px);font-weight:550}
+body[data-ui=minimal] #np #npArtist {font-size:17px}
+body[data-ui=minimal] #np .np-ctrls {padding-block:8px}
+body[data-ui=minimal] #np .np-ctrls .icon {min-height:48px;min-width:48px}
+body[data-ui=minimal] #np .np-ctrls .huge {width:72px;height:72px;border-radius:50%}
+body[data-ui=minimal] #np .np-tabs {border-top:1px solid var(--rule);padding-top:8px}
+body[data-ui=minimal] #np .np-tabs button {border-radius:3px;min-height:48px}
+body[data-ui=minimal] #np .np-lyrics .ly {line-height:1.5;font-weight:450;padding-block:14px;transform:none}
+body[data-ui=minimal] #np .np-lyrics .ly.on {font-weight:700}
+.ui-mini-minimal {background:#fff;color:#222;border:1px solid #d6d9d6}
+.ui-mini-minimal i {width:54px;background:linear-gradient(150deg,#e5ebe7 46%,#93a99f 46% 64%,#35473d 64%)}
+body[data-ui=minimal] .browse-grid {grid-template-columns:1fr;gap:0}
+body[data-ui=minimal] .browse-grid .browse-card {min-height:72px;height:auto;aspect-ratio:auto;padding:12px 0;border:0;border-bottom:1px solid var(--rule);background:var(--paper);border-radius:0;font-size:18px;font-weight:500}
+body[data-ui=minimal] :is(.quick-item,.card img,.list-tools input) {border-radius:2px}
+body[data-ui=minimal] .quick-item {background:var(--paper);border-bottom:1px solid var(--rule)}
+body[data-ui=minimal] .searchbox {background:var(--paper)!important}
