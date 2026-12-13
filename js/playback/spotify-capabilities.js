@@ -62,9 +62,9 @@ export async function detectSpotifyCapabilities({
   // background/standalone playback on iOS Safari or installed iOS Home Screen PWAs.
   const sdkSupported = platform.isSecureContext && hasEME && !platform.isIOS;
   const sdkCaveat = platform.isIOSPWA
-    ? 'iOS Home Screen PWAs cannot sustain Spotify Web Playback SDK EME/background audio. Use Spotify Connect Remote (with Spotify Premium) or Spot+ YouTube Relay.'
+    ? 'iOS Home Screen PWAs cannot sustain Spotify Web Playback SDK EME/background audio. Use Spotify Connect Remote (with Spotify Premium) or Spot+ Relay.'
     : platform.isIOS
-      ? 'iOS Safari restricts Spotify Web Playback SDK autoplay, EME device registration, and background audio. Use Spotify Connect Remote or Spot+ YouTube Relay.'
+      ? 'iOS Safari restricts Spotify Web Playback SDK autoplay, EME device registration, and background audio. Use Spotify Connect Remote or Spot+ Relay.'
       : !platform.isSecureContext
         ? 'Spotify OAuth PKCE and Web Playback SDK require HTTPS.'
         : !hasEME

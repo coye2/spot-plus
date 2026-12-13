@@ -307,7 +307,7 @@ function serveAuthorizedTestAudio(request, track) {
 
 /**
  * Main OpenSubsonic Universal Media Gateway handler.
- * Isolated from Spot+'s core YouTube Relay and zero-dependency runnable in Workers or Node tests.
+ * Isolated from Spot+ Relay and zero-dependency runnable in Workers or Node tests.
  */
 export async function handleGatewayRequest(request, { env = {}, catalog = null, scrobbleLog = null, now = Date.now() } = {}) {
   const url = new URL(request.url);

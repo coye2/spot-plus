@@ -966,7 +966,7 @@ export const spotifyPlayback = new SpotifyPlaybackProvider({
     spotifyToken = 0;
     const t = current();
     if (t) {
-      emit('notice', `Spotify playback interrupted (${msg || 'error'}) — switching to Spot+ YouTube Relay.`);
+      emit('notice', `Spotify playback interrupted (${msg || 'error'}) — switching to Spot+ Relay.`);
       load({ keepSkip: true, startAt: position() || 0, skipSpotify: true, trigger: 'spotify-fallback' });
     }
   },
@@ -1482,7 +1482,7 @@ async function load(opts = {}) {
       telemetry.markStage(my, 'resolveEnd', { cacheLayer: 'offline-cache', sourceKind: 'offline-blob', instance: 'device', cold: false });
     } else {
       releaseObjUrl();
-      // Official Spotify Playback path when selected by the listener; failures fall back cleanly to YouTube Relay.
+      // Official Spotify Playback path when selected by the listener; failures fall back cleanly to Spot+ Relay.
       if (!t.local && !t.direct && store.getSettings().source === 'spotify' && !opts.sourceOverride && !opts.skipSpotify) {
         try {
           const spSource = await spotifyPlayback.loadAndPlay(t, {
@@ -1509,7 +1509,7 @@ async function load(opts = {}) {
           if (my !== token) return;
           spotifyPlayback.stop();
           spotifyToken = 0;
-          emit('notice', `Spotify Official Playback unavailable (${spErr?.message || 'check Settings'}) — playing via Spot+ YouTube Relay.`);
+          emit('notice', `Spotify Official Playback unavailable (${spErr?.message || 'check Settings'}) — playing via Spot+ Relay.`);
         }
       }
       telemetry.markStage(my, 'resolveStart');

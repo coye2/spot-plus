@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary
 
-Release **v2.2.3** (`spotplus-shell-v151`) brings Spot+ significantly closer to native music-player reliability, playback speed, connectivity clarity, and Settings polish while preserving its vanilla JavaScript PWA architecture, zero paid infrastructure footprint, existing Spot+ YouTube Relay, user data, themes, and both **Original Spot+** and **Spot+ UI**.
+Release **v2.2.3** (`spotplus-shell-v151`) brings Spot+ significantly closer to native music-player reliability, playback speed, connectivity clarity, and Settings polish while preserving its vanilla JavaScript PWA architecture, zero paid infrastructure footprint, existing Spot+ Relay, user data, themes, and both **Original Spot+** and **Spot+ UI**.
 
 Key outcomes:
 - **Operation Continuity**: Eliminated application-controlled playback interruptions across app switching, lock/unlock, `pageshow` (bfcache), `freeze`/`resume`, offline/online and network changes, iOS `AudioContext.state === 'interrupted'`, and Service Worker updates (SW reloads now defer until audio is idle/paused).
@@ -38,7 +38,7 @@ Key outcomes:
 
 ## 4. Operation Velocity & Spot+ Relay Protection
 
-**Spot+ YouTube Relay (`canvas-bridge/youtube-relay.js`, `/match`, `/yta`) was NOT restructured or broken.** All optimizations occur cleanly on the client request pipeline:
+**Spot+ Relay (`canvas-bridge/youtube-relay.js`, `/match`, `/yta`) was NOT restructured or broken.** All optimizations occur cleanly on the client request pipeline:
 
 | Optimization | Before (v2.2.2) | After (v2.2.3) | Worker Impact |
 | :--- | :--- | :--- | :--- |

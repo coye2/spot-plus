@@ -200,7 +200,7 @@ function showPlaybackDetails() {
   const delivery = player.state.offline ? 'On this device' : (cacheLabels[src.cacheLayer] || (src.warm ? 'Warmed relay' : ''));
   const ctxState = fx.getAudioContextState?.();
   const body = `<div class="pd">${[
-    row('Source', src.kind === 'ytrelay' ? 'Spot+ YouTube Relay' : src.engineLabel || src.kind),
+    row('Source', src.kind === 'ytrelay' ? 'Spot+ Relay' : src.engineLabel || src.kind),
     row('Engine', src.engine || src.kind),
     row('Relay region', src.relayRegion ? api.host(src.relayRegion) : ''),
     row('Server', src.instance ? api.host(src.instance) : ''),
@@ -1168,7 +1168,7 @@ async function viewSettings() {
   </section>
 
   <details class="set-group set-advanced"><summary><h2>Advanced</h2><small>Audio source, mixing, Spotify developer playback, custom servers</small></summary>
-    <label class="field"><span>Audio source<small>Automatic tries the Spot+ Relay first, then other full-song sources.</small></span>${((cur) => `<select data-setting="source">${[['ytrelay', 'Spot+ YouTube Relay'], ['auto', 'Automatic'], ['spotify', 'Spotify — Official Playback'], ...(api.soundcloudAvailable() || cur === 'soundcloud' ? [['soundcloud', 'SoundCloud']] : []), ['hifi', 'HiFi / Monochrome'], ['jiosaavn', 'JioSaavn'], ['audius', 'Audius']].map(([v, l]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`)(s.source)}</label>
+    <label class="field"><span>Audio source<small>Automatic tries the Spot+ Relay first, then other full-song sources.</small></span>${((cur) => `<select data-setting="source">${[['ytrelay', 'Spot+ Relay'], ['auto', 'Automatic'], ['spotify', 'Spotify — Official Playback'], ...(api.soundcloudAvailable() || cur === 'soundcloud' ? [['soundcloud', 'SoundCloud']] : []), ['hifi', 'HiFi / Monochrome'], ['jiosaavn', 'JioSaavn'], ['audius', 'Audius']].map(([v, l]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`)(s.source)}</label>
     <label class="field"><span>Mix style</span>${sel('mixStyle', [['smart', 'Smart Mix'], ['blend', 'DJ Blend'], ['fade', 'Smooth Fade']])}</label>
     <label class="field"><span>Transition curve</span>${sel('mixCurve', [['equal-power', 'Equal Power'], ['smooth-s', 'Smooth S-Curve'], ['linear', 'Linear']])}</label>
     <label class="field"><span>Interface style</span>${sel('uiStyle', [['original', 'Original Spot+'], ['spotplus', 'Spot+ UI']])}</label>
@@ -1200,7 +1200,7 @@ async function viewSettings() {
     <p class="settings-note">Space: play/pause · Alt + →/←: next/previous · Ctrl/⌘ + K: search · Esc: close.</p>
     <div class="set-sub">Support &amp; access</div>
     ${accessSettingsHtml()}
-    <p class="settings-note">Full songs play through Spot+ YouTube Relay, with Monochrome as the backup. Catalog from Deezer, artist stats from Spotify’s public pages, lyrics from LRCLIB. Your library stays on your device.</p>
+    <p class="settings-note">Full songs play through Spot+ Relay, with Monochrome as the backup. Catalog from Deezer, artist stats from Spotify’s public pages, lyrics from LRCLIB. Your library stays on your device.</p>
   </details>
   </div>`;
 }
@@ -2518,7 +2518,7 @@ function syncNP() {
     else setTimeout(deferStats, 120);
   }
   $('#npSrc').title = s.source ? 'Playback details' : '';
-  $('#npSrc').textContent = s.offline ? (t.local?'Local audio · On this device':'Downloaded audio · On this device') : s.source?.preview ? `30-second preview · ${s.source.engineLabel || 'Deezer'}` : s.source?.kind === 'youtube-embed' ? (s.needsTap ? 'Tap ▶ in the YouTube box below once to unlock full songs' : 'Full track · YouTube player') : s.source?.kind === 'ytrelay' ? 'Spot+ YouTube Relay' : s.source?.engineLabel ? s.source.engineLabel : s.source ? `Audio · ${api.host(s.source.instance)}` : s.loading ? 'Finding audio… Tap play to cancel.' : s.error?'Audio unavailable. Retry or change audio source.':'Ready to play';
+  $('#npSrc').textContent = s.offline ? (t.local?'Local audio · On this device':'Downloaded audio · On this device') : s.source?.preview ? `30-second preview · ${s.source.engineLabel || 'Deezer'}` : s.source?.kind === 'youtube-embed' ? (s.needsTap ? 'Tap ▶ in the YouTube box below once to unlock full songs' : 'Full track · YouTube player') : s.source?.kind === 'ytrelay' ? 'Spot+ Relay' : s.source?.engineLabel ? s.source.engineLabel : s.source ? `Audio · ${api.host(s.source.instance)}` : s.loading ? 'Finding audio… Tap play to cancel.' : s.error?'Audio unavailable. Retry or change audio source.':'Ready to play';
   syncCanvas();
   syncVisualizer();
   if (npMode === 'queue') renderQueue();

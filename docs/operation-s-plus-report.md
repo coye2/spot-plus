@@ -3,13 +3,13 @@
 **Release:** `v2.2.5` (`spotplus-shell-v153`)  
 **Baseline:** `v2.2.4` (`spotplus-shell-v152`, 377 tests: 373 passed, 0 failed, 4 skipped)  
 **Target Production:** `https://coye2.github.io/spot-plus/`  
-**Relay Architecture:** Preserved existing Spot+ YouTube Relay (`canvas-bridge/youtube-relay.js`) untouched; zero paid APIs or framework migrations introduced.
+**Relay Architecture:** Preserved existing Spot+ Relay (`canvas-bridge/youtube-relay.js`) untouched; zero paid APIs or framework migrations introduced.
 
 ---
 
 ## 1. Executive Summary
 
-Operation S+ elevates Spot+ across six engineering workstreams while keeping its vanilla-ES-module PWA architecture, free accessibility, existing UI/themes, user library/sync data, and working YouTube Relay completely intact:
+Operation S+ elevates Spot+ across six engineering workstreams while keeping its vanilla-ES-module PWA architecture, free accessibility, existing UI/themes, user library/sync data, and working Spot+ Relay completely intact:
 
 1. **S+ Playback Reliability (`js/player.js`, `js/playback-policy.js`, `js/playback-telemetry.js`)** — Deterministic state machine with explicit `PAUSED` and `SEEKING` lifecycle phases, transition validation (`VALID_TRANSITIONS` / `canTransition`), network-aware timeouts (`networkTimeoutMs`), negative match caching, and root-cause failure accounting separating **upstream**, **network**, **codec**, and **client** failures.
 2. **S+ Background Playback (`js/player.js`)** — Full lifecycle coverage (`visibilitychange`, `pagehide`, `pageshow`, `focus`, `blur`, `freeze`, `resume`, `offline`, `online`, `connection.change`), persistent single authoritative `<audio>` controller, and durable **Recovery Checkpoints** (`spotplus.recoveryCheckpoint.v1`) persisted cleanly without silent-loop hacks or misleading uninterrupted-playback claims after OS termination.
@@ -79,7 +79,7 @@ All benchmarks run locally against the real `canvas-bridge/worker.js` (`secureHa
 
 | Capability | iOS Safari / Installed iOS PWA | Android Chrome / PWA | Desktop Chrome / Edge | Desktop Safari (macOS) | Desktop Firefox |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **YouTube Relay Streaming** | Supported (AAC 128k / Low) | Supported (Opus 160k / AAC) | Supported (Opus 160k) | Supported (AAC 128k) | Supported (Opus 160k) |
+| **Spot+ Relay Streaming** | Supported (AAC 128k / Low) | Supported (Opus 160k / AAC) | Supported (Opus 160k) | Supported (AAC 128k) | Supported (Opus 160k) |
 | **Background Audio + Lock Screen** | Supported (single `<audio>` + plain handoff when FX on) | Supported (Media Session + Web Audio) | Supported | Supported | Supported |
 | **OS-Termination Checkpoint Restore** | Supported (restores queue/pos honestly on relaunch) | Supported | Supported | Supported | Supported |
 | **Crossfade / AutoMix** | Foreground Web Audio only (disabled in bg/AirPlay for stability) | Supported (Web Audio + Element) | Supported (Web Audio + Element) | Supported (Foreground Web Audio) | Supported (Web Audio + Element) |

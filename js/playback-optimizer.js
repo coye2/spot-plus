@@ -72,7 +72,7 @@ export function bufferedFraction(media, knownDuration = 0) {
 
 /**
  * Coalesces rapid consecutive seeks (double-tap ±10s bursts, keyboard scrubs, rapid taps)
- * while keeping single seeks instant (0ms). Prevents flooding the YouTube relay with
+ * while keeping single seeks instant (0ms). Prevents flooding the Spot+ Relay with
  * overlapping cancelled HTTP Range requests on iOS cellular.
  */
 export class SeekCoalescer {

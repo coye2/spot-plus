@@ -2,6 +2,9 @@
 
 Last updated 2026-12-11, version 2.2.47. Research on Metrolist/NewPipe/ViMusic/OuterTune: docs/relay-research.md. Read this before changing playback.
 
+## 3.9.2 (2026-12-12): renamed to Spot+ Relay
+- Every user-facing "Spot+ YouTube Relay" / "YouTube Relay" (Now Playing, playback details, Settings, notices, the worker's error text, changelog, docs) is now "Spot+ Relay". Internal names (`ytrelay`, `youtube-relay.js`) are unchanged.
+
 ## What Spot+ is
 A music PWA (GitHub Pages: https://coye2.github.io/spot-plus/) plus a Cloudflare Worker
 (`canvas-bridge/`, https://spot-plus-canvas.pwr97pnmkn.workers.dev). The owner plays it as an

@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.9.2', date: '2026-12-12', title: 'Spot+ Relay', items: [
+    'The YouTube relay is now called Spot+ Relay everywhere: in Now Playing, playback details, Settings and messages.',
+  ]},
   {version: '3.9.1', date: '2026-12-12', title: 'Fewer slow starts on iPhone', items: [
     'Fixed: right after switching songs, an iPhone sometimes hadn’t freed the last song’s audio memory yet, and the new song fell back to the slow start (2–4 seconds), along with the songs after it for a minute. Spot+ now waits a moment for the memory and tries again, and if it still has to fall back, fast starts return after 20 seconds instead of a minute.',
   ]},
@@ -312,7 +315,7 @@ export const CHANGELOG = [
     'Added Support & Spread Spot+ ways to help Spot+ grow organically: one-tap Share Spot+ links, personalized 1080×1920 Spot+ Story cards, scannable in-app QR invites, peak-moment sharing after 4–5★ ratings, gentle milestone thank-you prompts, and an optional Supporter badge.',
   ]},
   {version: '2.2.9', date: '2026-11-28', title: 'Fast-start playback engine, precision gapless transitions & iOS audio fluency', items: [
-    'Faster song start without breaking the YouTube Relay: eliminated unnecessary blocking CORS network probes when effects/DSP are off, preconnected primary EU relay regions early in the document and connection warmer, skipped unused Piped/Invidious registry fetches on Automatic/Relay cold starts, fixed warmRelaySource to mark primary regions warm and read X-Spotplus-Duration headers, and added touch-down gesture-intent pre-warming that coalesces cleanly into playback with zero duplicate Worker requests.',
+    'Faster song start without breaking the Spot+ Relay: eliminated unnecessary blocking CORS network probes when effects/DSP are off, preconnected primary EU relay regions early in the document and connection warmer, skipped unused Piped/Invidious registry fetches on Automatic/Relay cold starts, fixed warmRelaySource to mark primary regions warm and read X-Spotplus-Duration headers, and added touch-down gesture-intent pre-warming that coalesces cleanly into playback with zero duplicate Worker requests.',
     'Smoother iOS Safari & Home Screen PWA audio: configured navigator.audioSession.type = "playback" on iOS 17+, mounted Player B inside the audio host so iOS permits Stage B preloading, auto-replenished the plain background/AirPlay handoff element after each switch, and added AudioContext statechange auto-recovery so iOS calls, Siri, or app switches cannot leave captured audio silent.',
     'Precision gapless handoff & butter-smooth controls: added a sub-30ms GaplessScheduler timer for zero-gap transitions, seek coalescing to prevent cellular HTTP Range floods during rapid skips/scrubs, O(1) validated storage caching for settings, video matches, and downloads, GPU-composited progress bars with live buffered headroom tracks, battery-safe 60fps Now Playing progress smoothing, and live startup/buffer diagnostics inside Playback details.',
   ]},
@@ -361,7 +364,7 @@ export const CHANGELOG = [
     'Added horizontal swipe left/right on Now Playing artwork to skip to the next or previous song.',
   ]},
   {version: '2.2.0', date: '2026-11-21', title: 'Spotify — Official Playback & preview streaming fixes', items: [
-    'Added Spotify — Official Playback in Audio sources using standards-compliant OAuth 2.0 PKCE (zero client secrets in browser bundles), official Spotify Web Playback SDK on supported EME browsers, and Spotify Connect remote control for Premium accounts — with truthful availability badges and automatic fallback to Spot+ YouTube Relay.',
+    'Added Spotify — Official Playback in Audio sources using standards-compliant OAuth 2.0 PKCE (zero client secrets in browser bundles), official Spotify Web Playback SDK on supported EME browsers, and Spotify Connect remote control for Premium accounts — with truthful availability badges and automatic fallback to Spot+ Relay.',
     'Added a dedicated Cloudflare Worker control-plane service (workers/spotify-relay) with per-user & per-IP rate limiting, request coalescing, circuit breaker, bounded retries, short-lived metadata URI resolution, and strict refusal of unauthorized DRM audio proxying.',
     'Fixed preview-mode audio streaming so relay URLs resolve to the live browser origin without stale service-worker cache interference, defaulted audio-reactive visualizers to off so opening Now Playing never interrupts iOS playback, and prevented Now Playing cover art from overlapping the header on compact viewports.',
   ]},
@@ -429,25 +432,25 @@ export const CHANGELOG = [
   {version: '1.9.62', date: '2026-11-20', title: 'Instant playback', items: [
     'The next song is made ready in every relay region while the current one plays, and plays from the first region that has it: songs after the first now start in about 0.2 seconds (measured: Blinding Lights and Pilula went from 8 seconds to 0.2).',
     'Tapping a song asks all the relay regions at once and plays from whichever answers first, instead of trying them one after another (a refusal used to cost 2 to 4 seconds per region). Measured cold taps: mostly 0.5 to 2 seconds.',
-    'Automatic no longer lets Monochrome start a song before YouTube Relay has had its chance. When every region refuses a song, the backup starts right away instead of after 15 to 20 seconds of retries.',
+    'Automatic no longer lets Monochrome start a song before Spot+ Relay has had its chance. When every region refuses a song, the backup starts right away instead of after 15 to 20 seconds of retries.',
     'A refusal is remembered for that song and region only, so one blocked song no longer sidelines a region for the songs after it.',
   ]},
   {version: '1.9.61', date: '2026-11-19', title: 'The relay tries other uploads before the backup', items: [
     'YouTube refuses some uploads of a song from a server while letting others through (measured live: Levitating’s official upload was refused everywhere, but two of its other uploads played from Europe). The relay server now tries up to three other uploads of the song itself, in the same request, before Spot+ falls back to Monochrome.',
     'The rest of a song always comes from the same upload that started playing, so it never jumps or glitches mid-song.',
   ]},
-  {version: '1.9.60', date: '2026-11-19', title: 'YouTube Relay goes through Europe first', items: [
+  {version: '1.9.60', date: '2026-11-19', title: 'Spot+ Relay goes through Europe first', items: [
     'Measured live: YouTube let 8 of 10 songs through from Spot+’s European server, against 2 of 10 from the US ones. Songs now ask Europe first, then the other regions, and each phone learns which region works best for it.',
   ]},
-  {version: '1.9.59', date: '2026-11-19', title: 'Spot+ YouTube Relay in three regions', items: [
+  {version: '1.9.59', date: '2026-11-19', title: 'Spot+ Relay in three regions', items: [
     'Only relay regions that are actually running are used, so a missing one never costs a try.',
     'YouTube refuses servers in bursts, one address at a time. Spot+ now has relay servers in three regions; when one is refused, the song is asked again through another (each only takes about two seconds to give up), so far more songs come from YouTube instead of the backup.',
   ]},
-  {version: '1.9.58', date: '2026-11-19', title: 'YouTube Relay waits out refusals', items: [
+  {version: '1.9.58', date: '2026-11-19', title: 'Spot+ Relay waits out refusals', items: [
     'YouTube refuses the Spot+ server in short bursts that hit every request at once, so asking many times in parallel didn’t help. The server now spreads its tries over about five seconds, which gets through most bursts.',
     'In Automatic, if YouTube still says no, the song switches straight to the backup (already looked up) instead of trying YouTube a second time.',
   ]},
-  {version: '1.9.57', date: '2026-11-19', title: 'YouTube Relay asks smarter, backup switches fast', items: [
+  {version: '1.9.57', date: '2026-11-19', title: 'Spot+ Relay asks smarter, backup switches fast', items: [
     'The Spot+ server now asks YouTube several times at once for every song, each time as a different visitor, and uses the first answer that works. Refusals that used to cost seconds (or the song) now rarely matter.',
     'The backup source is looked up while YouTube is being asked, and for the next song ahead of time, so when YouTube says no the song switches over in about a second instead of a long wait.',
   ]},
@@ -478,21 +481,21 @@ export const CHANGELOG = [
     'A refused song moves on after two uploads instead of three.',
   ]},
   {version: '1.9.50', date: '2026-11-19', title: 'Fewer songs stuck at 0:00', items: [
-    'Spot+ YouTube Relay now asks YouTube once per song instead of twice. The extra check could pass while the song itself was refused, leaving it stuck at 0:00.',
+    'Spot+ Relay now asks YouTube once per song instead of twice. The extra check could pass while the song itself was refused, leaving it stuck at 0:00.',
     'When YouTube refuses every upload of a song in Automatic, Spot+ now switches to another full-song source instead of skipping the song.',
   ]},
   {version: '1.9.49', date: '2026-11-19', title: 'Pause works again, and whole songs from the relay', items: [
     'Fixed pause: the screen could say paused while music kept playing and the button couldn’t stop it. Pausing now stops every player, and a tap while that happens stops the music.',
-    'Fixed songs from Spot+ YouTube Relay stopping after a fraction of a second: the server cut its own audio stream right after it started.',
+    'Fixed songs from Spot+ Relay stopping after a fraction of a second: the server cut its own audio stream right after it started.',
     'Songs YouTube refuses now fail in about 2 seconds instead of 10–15, so Spot+ moves to another upload much sooner.',
     'Fixed the relay giving up on many songs with a “too many requests” error from Cloudflare.',
     'The relay asks YouTube as a second app when the first is refused (the version Metrolist uses), so more songs play.',
-    'Now Playing shows “Spot+ YouTube Relay” instead of the server address. Tap it for playback details: server, format, which upload played and why.',
-    'Audio source list cleaned up: Spot+ YouTube Relay, Automatic, HiFi / Monochrome, JioSaavn and Audius (SoundCloud once it’s set up). Piped, Invidious, YouTube player and Deezer previews are gone; if you used one, Spot+ switches you to the closest option.',
+    'Now Playing shows “Spot+ Relay” instead of the server address. Tap it for playback details: server, format, which upload played and why.',
+    'Audio source list cleaned up: Spot+ Relay, Automatic, HiFi / Monochrome, JioSaavn and Audius (SoundCloud once it’s set up). Piped, Invidious, YouTube player and Deezer previews are gone; if you used one, Spot+ switches you to the closest option.',
     'Song matching now also tells apart demos, radio edits and extended mixes.',
   ]},
-  {version: '1.9.48', date: '2026-11-19', title: 'Spot+ YouTube Relay: full-song integrity and iPhone playback', items: [
-    'Spot+ YouTube Relay validates complete upstream audio byte ranges, detects truncation, and avoids accidentally treating a cut-off recording as a completed song.',
+  {version: '1.9.48', date: '2026-11-19', title: 'Spot+ Relay: full-song integrity and iPhone playback', items: [
+    'Spot+ Relay validates complete upstream audio byte ranges, detects truncation, and avoids accidentally treating a cut-off recording as a completed song.',
     'Improved iPhone seeking and mid-track continuation, including Safari suffix ranges and safe signed-link refreshes.',
     'Shows the recording timeline from actual YouTube duration metadata instead of guessing from fragmented audio size, and rejects seriously mismatched recordings.',
     'Quicker skip cancellation and relay-only source selection, with playback-health reporting and more regression tests.',

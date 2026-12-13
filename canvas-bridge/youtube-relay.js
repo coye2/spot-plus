@@ -233,7 +233,7 @@ export async function youtubeRelay(request, {fetcher = fetch, cache, waitUntil =
   }
   }
   if (first && firstSpan && alts.length && vid !== picked) await rememberPick(id, vid, cache);
-  if (!first || !firstSpan) return fail(502, 'YouTube relay failed: ' + reason + (lastStatus ? ' (' + lastStatus + ')' : ''));
+  if (!first || !firstSpan) return fail(502, 'Spot+ Relay failed: ' + reason + (lastStatus ? ' (' + lastStatus + ')' : ''));
 
   const total = firstSpan.total;
   selected = resolveRequestRange(want, total);

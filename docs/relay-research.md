@@ -1,4 +1,4 @@
-# Spot+ YouTube Relay: what four open-source YouTube music apps do, and what Spot+ can use
+# Spot+ Relay: what four open-source YouTube music apps do, and what Spot+ can use
 
 Checked 2026-11-19. Sources: each project's GitHub repository. InnerTubeX was cloned and read;
 the others were checked for license and status.

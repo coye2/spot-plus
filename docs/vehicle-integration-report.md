@@ -2,7 +2,7 @@
 
 This report documents the research, architecture, prototypes, benchmarks, compatibility matrix, and exact platform boundaries across **three independent vehicle integration pathways** for Spot+.
 
-All new vehicle modules are strictly modular, leave the existing working Spot+ YouTube Relay (`canvas-bridge/youtube-relay.js`) completely untouched, add zero npm dependencies, and remain **disabled behind runtime feature flags (`js/feature-flags.js`)** until verified on physical hardware and simulators.
+All new vehicle modules are strictly modular, leave the existing working Spot+ Relay (`canvas-bridge/youtube-relay.js`) completely untouched, add zero npm dependencies, and remain **disabled behind runtime feature flags (`js/feature-flags.js`)** until verified on physical hardware and simulators.
 
 ---
 

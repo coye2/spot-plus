@@ -816,7 +816,7 @@ export async function relayStream(track, signal, matches, { prewarm = false, for
     if (hedge.length) probeRegions(track.id, hedge, relayUrl('', id, alt, fmt)).catch(() => {});
   }
   return {url: relayUrl(region, id, alt, fmt), relayRegion: region, warm: !!warm, mime: fmt.includes('opus') ? 'audio/webm' : 'audio/mp4',
-    bitrate: RELAY_BITRATE[fmt] || 128000, kind: 'ytrelay', engineLabel: 'Spot+ YouTube Relay', instance: RELAY_BASE,
+    bitrate: RELAY_BITRATE[fmt] || 128000, kind: 'ytrelay', engineLabel: 'Spot+ Relay', instance: RELAY_BASE,
     videoId: id, candidates: all.slice(0, 6), catalogId: id, title: pick.title, channel: pick.channel || pick.author, why: pick.why || '',
     duration: pick.duration || track.duration, alternatives: []};
 }
@@ -1071,7 +1071,7 @@ function lastGood() { try { return JSON.parse(localStorage.getItem(goodKey) || '
 function markGood(kind, base) { const g = lastGood(); g[kind] = base; try { localStorage.setItem(goodKey, JSON.stringify(g)); } catch {} }
 export function reportPlaybackSource(source, ok = true, meta = {}) {
   if (!source?.instance) return;
-  // Track real audio starts, stalls and failures for Spot+ YouTube Relay, not just
+  // Track real audio starts, stalls and failures for Spot+ Relay, not just
   // successful URL resolution. A single rejected upload must not disable the whole
   // provider for every subsequent song.
   if (source.kind === 'ytrelay') {
@@ -1622,7 +1622,7 @@ async function resolveUncached(t, { skip = [], signal, cors = false, allowEmbed 
         if (kind === 'soundcloud') value = await soundcloudStream(t, raceSignal);
         else if (kind === 'ytrelay') { try { value = await relayStream(t, raceSignal, sharedMatches?.length ? sharedMatches : await (shared || Promise.resolve([])), { prewarm }); } finally { relayAsked(); } }
         else if (kind === 'monochrome') {
-          // Automatic plays YouTube Relay first: the backup only joins once the relay couldn't offer the song.
+          // Automatic plays Spot+ Relay first: the backup only joins once the relay couldn't offer the song.
           if (relayInRace) await Promise.race([relayTried, new Promise((ok) => setTimeout(ok, 5000))]);
           raceSignal.throwIfAborted();
           value = await monochromeStream(base, t, raceSignal, reqMs);

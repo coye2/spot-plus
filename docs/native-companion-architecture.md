@@ -18,7 +18,7 @@ Spot+ intentionally refuses to display fake "Connect CarPlay" or "Connect Androi
 Both companions reuse existing Spot+ contracts without adding paid servers:
 
 1. **Account & Sync**: Reuse existing Spot+ Sync (`js/sync.js`) snapshots (Liked Songs, Playlists, Recently Played, Settings) over the user's existing sync token.
-2. **Catalog & Track Resolution**: Reuse the same metadata providers and existing Spot+ YouTube Relay endpoints (`/match`, `/yta`) with identical single-flight coalescing and bounded retry rules so Cloudflare Worker usage does not multiply.
+2. **Catalog & Track Resolution**: Reuse the same metadata providers and existing Spot+ Relay endpoints (`/match`, `/yta`) with identical single-flight coalescing and bounded retry rules so Cloudflare Worker usage does not multiply.
 3. **Offline Cache**: Store downloaded tracks in platform-native app storage (iOS `Application Support` / Android `filesDir`) using the same track key schema (`track.id`).
 
 ---
