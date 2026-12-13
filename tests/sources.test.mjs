@@ -140,12 +140,12 @@ test('Deezer mode returns Deezer preview, and auto mode never falls back to a cl
   }
 });
 
-test('the source dropdown offers Spot+ YouTube Relay first and no retired sources', async () => {
+test('the source dropdown offers Spot+ Relay first and no retired sources', async () => {
   const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
   const select = app.slice(app.indexOf('<select data-setting="source">'), app.indexOf('</select>', app.indexOf('<select data-setting="source">')));
   const values = [...select.matchAll(/\['(\w+)', '/g)].map((m) => m[1]);
   assert.deepEqual(values, ['ytrelay', 'auto', 'spotify', 'soundcloud', 'hifi', 'jiosaavn', 'audius']);
-  assert.ok(select.includes("['ytrelay', 'Spot+ YouTube Relay']"));
+  assert.ok(select.includes("['ytrelay', 'Spot+ Relay']"));
   assert.ok(select.includes("['spotify', 'Spotify — Official Playback']"));
   for (const gone of ['piped', 'invidious', 'youtube', 'deezer']) assert.ok(!values.includes(gone), gone);
   assert.ok(select.includes('api.soundcloudAvailable()'), 'SoundCloud only when set up');
@@ -166,7 +166,7 @@ test('retired source settings move to the closest one that is still offered', as
 test('Now Playing never shows the server hostname for the relay', async () => {
   const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
   const line = app.slice(app.indexOf("$('#npSrc').textContent ="), app.indexOf('\n', app.indexOf("$('#npSrc').textContent =")));
-  assert.ok(line.includes("s.source?.kind === 'ytrelay' ? 'Spot+ YouTube Relay'"));
+  assert.ok(line.includes("s.source?.kind === 'ytrelay' ? 'Spot+ Relay'"));
   assert.ok(!/engineLabel\} · \$\{api\.host/.test(line), 'no "label · host" for labelled sources');
 });
 
