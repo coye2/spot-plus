@@ -45,3 +45,7 @@ body[data-ui=media][data-mode=light] .nav a.on {color:var(--mark)}
 .ui-mini-media {background:radial-gradient(80% 50% at 50% 30%,#0d4a8a,#020409 75%);color:#7fe3ff}
 .ui-mini-media i {border-radius:3px;box-shadow:0 0 16px #1f8fff99}
 .ui-mini-media span {background:radial-gradient(circle at 50% 30%,#9ff3ff,#27b5e8 40%,#0b5ea8);box-shadow:-22px 0 0 -3px #8fa6c4,22px 0 0 -3px #8fa6c4,0 0 10px #33ccff}
+/* 4.7.1: keep everything on screen on shorter iPhones (the curved bar and orb were pushing the tabs off) */
+body[data-ui=media] #np .np-ctrls {padding:0 6px}
+body[data-ui=media] #np .icon.play.huge {transform:none}
+body[data-ui=media] #np[data-mode=art] #npArt {max-height:42dvh;width:auto!important;margin-inline:auto}

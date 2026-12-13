@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.7.1', date: '2026-12-13', title: 'Media fits the screen', items: [
+    'Fixed: in the Media look, the tabs under the controls were cut off at the bottom of shorter iPhones. The control bar is slimmer and the cover never takes more than about 40% of the screen height.',
+  ]},
   {version: '4.7.0', date: '2026-12-13', title: 'Two 2000s classics', items: [
     'Jukebox: the 2000s desktop music library. Brushed-metal bars, the song on a rounded grey status display, glossy round buttons, a reflection under the cover, and blue-and-white striped lists with a blue bar on the song that’s playing.',
     'Media: the 2000s Windows desktop player. Glossy black and deep blue, a blue glow behind the cover, and a curved control bar with a glowing round play button.',

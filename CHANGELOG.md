@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.7.1 — Media fits the screen
+_2026-12-13_
+
+- Fixed: in the Media look, the tabs under the controls were cut off at the bottom of shorter iPhones. The control bar is slimmer and the cover never takes more than about 40% of the screen height.
+
 ## 4.7.0 — Two 2000s classics
 _2026-12-13_
 
