@@ -1000,6 +1000,20 @@ async function bridgeMatches(t, signal) {
       }
     }
   }
+  // Still nothing usable: try the wider searches (lyric videos, "Song Artist", album), one at a time, at most 4 more.
+  if (!matches.length && queries.length > 2) {
+    for (const wideQ of queries.slice(2, 6)) {
+      if (signal?.aborted) break;
+      try {
+        merge(await fetchBridgeItems(wideQ, signal));
+        matches = best(pool, t);
+        if (matches.length) break;
+      } catch (e) {
+        if (signal?.aborted) throw e;
+        lastErr = e;
+      }
+    }
+  }
   if (!matches.length) {
     if (!pool.length && !lastErr && isFeatureEnabled('sPlusNetworkTimeouts')) {
       scheduler.negativeCache.set(negKey, 45_000);

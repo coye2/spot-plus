@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.9.0', date: '2026-12-13', title: 'More songs found', items: [
+    'Niche songs play more often: when the usual searches find nothing, Spot+ now also looks for lyric videos, uploads titled the other way round (song then artist), and the song under its album name.',
+    "Fixed: going Back to a song that can't play no longer bounces you between it and the next song. Spot+ stays on it and tells you it isn't available right now.",
+  ]},
   {version: '4.8.0', date: '2026-12-13', title: 'Starts every time', items: [
     "Fixed: Spot+ could open to a blank Home with no icons on iPhone and stay that way. iPhone sometimes never finishes opening the app's saved-data storage; Spot+ waited for it forever. It now waits at most a couple of seconds and opens anyway, then loads your account copy when it's ready.",
     "Saved data in an old or damaged format can no longer stop Spot+ from starting: it's ignored and the default is used instead.",

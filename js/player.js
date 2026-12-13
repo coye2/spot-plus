@@ -887,11 +887,22 @@ let embedExtended = false;
 
 let unavailableRun = 0;
 /** The full song could not be found anywhere: tell the listener and play the next song instead of a clip. */
-function skipUnavailable(t) {
+function skipUnavailable(t, trigger = '') {
   const gen = token;
   yt.stop();
   ytToken = 0;
   telemetry.markFailed(gen);
+  // You went back to this song, or picked it yourself: stay on it and say so, instead of jumping forward again
+  // (going Back to an unavailable song used to bounce between it and the next one, 4.9).
+  if (trigger === 'skip-prev' || trigger === 'play-list' || trigger === 'queue-jump') {
+    unavailableRun = 0;
+    setPhase(STATES.FAILED);
+    state.needsTap = false;
+    state.error = `“${t.title}” isn’t available right now.`;
+    emit('error', state.error);
+    emit('state');
+    return;
+  }
   emit('notice', `Couldn’t find the full version of “${t.title}”. Skipping.`);
   // Stop after a few in a row (likely offline or every server down) instead of racing through the queue.
   if (++unavailableRun <= 3 && state.index < state.queue.length - 1) { next(false); return; }
@@ -1661,7 +1672,7 @@ async function load(opts = {}) {
     logPlayback(`couldn't load "${t.title}": ${String(e?.message || e).slice(0, 160)}${e?.stack ? ' @ ' + String(e.stack).split('\n').slice(1, 3).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^ )]*\/js\//g, '')).join(' < ').slice(0, 160) : ''}`);
     telemetry.recordFailure(globalThis.navigator?.onLine === false ? 'network' : 'upstream');
     // Automatic never settles for a clip: a song with no full version anywhere is skipped, with a note.
-    if (!state.offline && !t.local && !t.direct && store.getSettings().source === 'auto' && !opts.sourceOverride) { skipUnavailable(t); save(); return; }
+    if (!state.offline && !t.local && !t.direct && store.getSettings().source === 'auto' && !opts.sourceOverride) { skipUnavailable(t, opts.trigger); save(); return; }
     endBridge(true);
     telemetry.markFailed(my);
     setPhase(STATES.FAILED);

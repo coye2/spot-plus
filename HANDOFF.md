@@ -1,5 +1,11 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.9.0 (2026-12-13): More songs found
+- audio-selection.js buildMatchQueries: after primary / official audio / raw, adds '<title> <artist>', '<artist> <title> lyrics', '<title> <artist> audio' and '<artist> <album> <title>' (album from track.album), brackets stripped.
+- api.js bridgeMatches: previously only queries[0..1] ever ran. Now, if still no matches, tries queries[2..5] one at a time until best() returns something. Only costs time for songs that would otherwise fail.
+- player.js skipUnavailable(t, trigger): on skip-prev, play-list or queue-jump it stops on the song with 'isn't available right now' instead of next(). Auto-advance and skip-next still skip.
+- Not verified live: couldn't run the in-browser resolver from this sandbox. Real test is the user playing Esham 'Ex-Girlfriend'.
+
 ## 4.8.0 (2026-12-13): Starts every time
 - Likely cause of the user's blank start-up: iOS WebKit sometimes never completes indexedDB.open in home-screen apps; store.ready() (awaited by gate.js and app.js top level) and app.js's await photo.loadPhoto() both used IndexedDB with no timeout, so app.js never ran (shell drawn, no icons, nothing tappable).
 - store.ready() now memoizes loadSaved() and races it with 2.5 s; loadSaved emits 'spotifyAccount' when it finishes late. photo.loadPhoto raced with 1.5 s.

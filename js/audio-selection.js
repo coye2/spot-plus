@@ -196,6 +196,14 @@ export function buildMatchQueries(track) {
   add(primary);
   if (fallbackOfficial.toLowerCase() !== primary.toLowerCase()) add(fallbackOfficial);
   if (fallbackRaw.toLowerCase() !== primary.toLowerCase()) add(fallbackRaw);
+  // Wider net for niche songs (4.9): uploads that only exist as lyric videos, fan uploads titled "Song - Artist",
+  // or under the album name. Only tried when the searches above found nothing usable.
+  const noBrackets = cleanTitle.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim() || cleanTitle;
+  add(`${noBrackets} ${normArtist}`.trim());
+  add(`${normArtist} ${noBrackets} lyrics`.trim());
+  add(`${noBrackets} ${normArtist} audio`.trim());
+  const album = String(track?.album || '').replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
+  if (album && album.toLowerCase() !== noBrackets.toLowerCase()) add(`${normArtist} ${album} ${noBrackets}`.trim());
   return out;
 }
 

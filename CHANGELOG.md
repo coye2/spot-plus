@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.9.0 — More songs found
+_2026-12-13_
+
+- Niche songs play more often: when the usual searches find nothing, Spot+ now also looks for lyric videos, uploads titled the other way round (song then artist), and the song under its album name.
+- Fixed: going Back to a song that can't play no longer bounces you between it and the next song. Spot+ stays on it and tells you it isn't available right now.
+
 ## 4.8.0 — Starts every time
 _2026-12-13_
 

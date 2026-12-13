@@ -140,3 +140,14 @@ test('low bitrate does not beat a shortly arriving quality source; cancellation 
   controller.abort();
   await assert.rejects(promise, { name: 'AbortError' });
 });
+
+test('niche songs get wider fallback searches (lyric videos, "Song Artist", album)', () => {
+  const qs = buildMatchQueries({title: 'Ex-Girlfriend', artist: 'Esham', album: 'Repentance'});
+  assert.equal(qs[0], 'Esham Ex-Girlfriend');
+  assert.ok(qs.includes('Ex-Girlfriend Esham'));
+  assert.ok(qs.includes('Esham Ex-Girlfriend lyrics'));
+  assert.ok(qs.includes('Esham Repentance Ex-Girlfriend'));
+  const ex = buildMatchQueries({title: 'Sex Trip (Explicit)', artist: 'Jay Park'});
+  assert.equal(ex[0], 'Jay Park Sex Trip', 'the explicit tag is dropped from the main search');
+  assert.ok(new Set(ex).size === ex.length, 'no repeated searches');
+});
