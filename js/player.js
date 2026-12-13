@@ -20,6 +20,7 @@ import {
 import { YouTubeEmbedPlayer } from './yt-embed.js';
 import * as sponsor from './sponsorblock.js';
 import { telemetry } from './playback-telemetry.js';
+import { getIntro, saveIntro, dropIntro, joinPieces, loadIntros } from './intro-cache.js';
 import { bufferEngine, classifyFailure, inspectSeek } from './buffer-engine.js';
 import { predictUpcoming, SkipTracker, ActivationTracker } from './predictive-pipeline.js';
 import { router, isVerifiedEquivalent } from './source-router.js';
@@ -400,9 +401,16 @@ function assignSrc(url) {
     }
   } else if (streamFirstEligible(src, url)) {
     try {
-      audio.src = seamless.beginStreaming(audio, url, api.streamKey(current()),
-        {title: current()?.title, source: src, duration: Number(src.duration) || Number(current()?.duration) || 0, hedge: api.relayHedgeUrls(url, current()?.id)});
-      logPlayback(`gapless stream on, streaming "${current()?.title || '?'}" as it downloads`);
+      const track = current();
+      const fmt = relayFmtOf(url);
+      const intro = track?.id ? getIntro(track.id, fmt) : null;
+      audio.src = seamless.beginStreaming(audio, url, api.streamKey(track),
+        {title: track?.title, source: src, duration: Number(src.duration) || Number(track?.duration) || 0, hedge: api.relayHedgeUrls(url, track?.id),
+          intro,
+          onIntro: (headers, pieces) => { if (track?.id) saveIntro(track.id, fmt, headers, joinPieces(pieces)); },
+          onIntroBad: (why) => { if (track?.id) { dropIntro(track.id, fmt); logPlayback(`saved opening dropped: ${why}`); } }});
+      if (intro) telemetry.markStage(activeGen, 'introHit', {cacheLayer: 'intro-cache'});
+      logPlayback(`gapless stream on, ${intro ? 'opening from the phone' : 'streaming'} "${track?.title || '?'}"${intro ? '' : ' as it downloads'}`);
     } catch (e) {
       logPlayback(`gapless stream unavailable (${e?.message || e})`);
       audio.src = url;
@@ -1981,6 +1989,12 @@ function seamlessEligible() {
 // start instantly, so they keep the plain path. One failed stream turns this off for the rest of the session.
 let streamFirstBroken = false;
 let streamQuotaUntil = 0;
+/** The relay format (fmt=) of a /yta URL; intros are saved per format. */
+function relayFmtOf(url) {
+  try { return new URL(url, 'https://x').searchParams.get('fmt') || 'aac'; } catch { return 'aac'; }
+}
+loadIntros();
+
 function streamFirstEligible(src, url) {
   return !streamFirstBroken && Date.now() > streamQuotaUntil && prefersAac() && src?.kind === 'ytrelay' && !src.prefetched && typeof url === 'string'
     && url.includes('/yta?') && !/[?&]fmt=opus/.test(url) && streamableMime(src.mime) && seamlessEligible();

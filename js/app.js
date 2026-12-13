@@ -14,6 +14,8 @@ import {recentPlaysAsHistory} from './stats-api.js';
 import {fetchSnapshot,newSyncKey,validSyncKey} from './relay-sync.js';
 // app.js — Spot+ UI: router, views, player bar, now-playing screen.
 import * as api from './api.js';
+import { warmIntros, warmLiked } from './intro-warm.js';
+import { introCount } from './intro-cache.js';
 import * as notify from './notify.js';
 import * as fx from './fx.js';
 import * as dsp from './dsp.js';
@@ -1051,6 +1053,8 @@ function scheduleListPrewarm(view) {
     const tracks = listOf(btn.dataset.key)?.tracks || [];
     const first = btn.dataset.act === 'track-play' ? tracks[+btn.dataset.i || 0] : visibleTracks(tracks, store.getSettings())[0];
     if (first && !first.local && !store.isDownloaded(first.id) && player.current()?.id !== first.id) api.prewarm(first);
+    // Spot+ 4.0: save the openings of the first songs on this list so a tap starts at once (iPhone).
+    if (btn.dataset.act === 'play-all') warmIntros(visibleTracks(tracks, store.getSettings()), {front: true, limit: 8});
   }, 650);
 }
 async function fillDownloadStorage() {
@@ -2038,6 +2042,7 @@ async function handleAct(act, el) {
         `Device: ${navigator.userAgent}`,`Installed: ${isStandalone()?'yes':'no'} · online: ${navigator.onLine!==false} · screen: ${document.hidden?'off':'on'}`,
         `Settings: source ${set.source||'auto'}, preload next ${set.preloadNext!==false?'on':'off'}, quality ${set.quality||'high'}, crossfade ${set.automix||'0'} s`,
         `Now: ${cur?`"${cur.title}" by ${cur.artist}, ${player.isPlaying()?'playing':'paused'} at ${Math.round(player.position())}s, phase ${player.state.phase}, via ${player.state.source?.kind||'-'}`:'nothing loaded'}`,
+        `Instant starts (under 0.5 s): ${c.fastStarts}/${c.startsSucceeded} · from a saved opening: ${c.introStarts} · openings saved: ${introCount()}`,
         `Starts: ${c.startsSucceeded}/${c.startsAttempted} · stalls ${c.stalls} · recoveries ${c.recoveriesSucceeded}/${c.recoveriesAttempted} · failures ${JSON.stringify(c.failureBreakdown)}`,
         `Storage: ${(()=>{let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length;}}catch{}return Math.round(n/1024)+' KB in local storage';})()} · account: ${account.signedIn()?'signed in, synced '+(account.accountState()?.syncedAt?new Date(account.accountState().syncedAt).toTimeString().slice(0,8):'never')+(account.accountState()?.lastError?', last error: '+account.accountState().lastError:''):'signed out'} · library: ${store.getLikes().length} likes, ${store.getPlaylists().length} playlists, Spotify import ${store.getSpotifyAccount()?'yes':'no'}`,
         ...lat,'Relay regions: '+api.relayReport().join(' · '),'','Recent player steps:',...playbackLog()].join('\n');
@@ -3965,3 +3970,6 @@ addEventListener('spotplus-limit',(e)=>{
   const at=new Date(e.detail?.until||Date.now()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   toast(`Spot+ servers are very busy today and hit their daily limit. Music is back at ${at}.`);
 });
+
+// Spot+ 4.0: once the app has settled, save the openings of the newest liked songs (iPhone, gently).
+setTimeout(() => { try { warmLiked(25); } catch { /* not ready */ } }, 9000);

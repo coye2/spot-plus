@@ -2,6 +2,13 @@
 
 Last updated 2026-12-11, version 2.2.47. Research on Metrolist/NewPipe/ViMusic/OuterTune: docs/relay-research.md. Read this before changing playback.
 
+## 4.0.0 (2026-12-13): instant start from saved openings (iPhone)
+- `js/intro-cache.js`: IndexedDB `spotplus-intros`, first 196,608 bytes of a relay file per track+fmt, with the upload id (`X-Spotplus-Video`), itag and total length from `Content-Range`. Max 500, least recently used go first.
+- `seamless-stream.js appendStream`: with `meta.intro`, appends the saved bytes at once, then races `continueUrl()` (id pinned to the saved upload, `alt` removed) with `Range: bytes=<intro>-`. The 206 must start at that byte, end in the same total, same video/itag, or it throws `introMismatch` and `meta.onIntroBad` drops the opening. Normal streams save their opening via `meta.onIntro`; `track-prefetch.js` saves from downloaded songs.
+- `js/intro-warm.js`: fetches openings (Range 0..INTRO) for the newest 25 liked songs 9 s after start and for the first 8 songs of a list you open; iPhone only, 2.5 s apart, 40 per session, not on data saver/2g/preload off.
+- Telemetry: `fastStarts` (tap to sound <= 500 ms), `introStarts`, `fastStartRate`; shown in the playback report.
+- Tests: tests/intro-start.test.mjs (5), all 513 pass, smoke-gapless PASS. Not yet heard on a real iPhone. No worker change.
+
 ## 3.9.2 (2026-12-12): renamed to Spot+ Relay
 - Every user-facing "Spot+ YouTube Relay" / "YouTube Relay" (Now Playing, playback details, Settings, notices, the worker's error text, changelog, docs) is now "Spot+ Relay". Internal names (`ytrelay`, `youtube-relay.js`) are unchanged.
 

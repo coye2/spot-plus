@@ -17,6 +17,18 @@ function evict() {
   }
 }
 
+import { saveIntro, INTRO_BYTES } from './intro-cache.js';
+
+/** A downloaded relay song also leaves its opening on the phone (Spot+ 4.0 instant start). */
+function keepIntro(key, url, headers, blob) {
+  if (typeof url !== 'string' || !url.includes('/yta?') || blob.size <= INTRO_BYTES) return;
+  let fmt = 'aac';
+  try { fmt = new URL(url, 'https://x').searchParams.get('fmt') || 'aac'; } catch { /* keep aac */ }
+  if (fmt.includes('opus')) return; // the opening is only used by the iPhone (AAC) stream
+  const trackId = String(key).split('|')[0];
+  blob.slice(0, INTRO_BYTES).arrayBuffer().then((b) => saveIntro(trackId, fmt, headers, new Uint8Array(b))).catch(() => {});
+}
+
 /** Is this song worth downloading in full now? Not on data saver or very slow connections. */
 export function canPrefetch(connection = globalThis.navigator?.connection) {
   if (typeof fetch !== 'function' || typeof URL?.createObjectURL !== 'function') return false;
@@ -44,6 +56,7 @@ export async function prefetchAudio(key, source, {fetcher = globalThis.fetch, ti
     if (range && !new RegExp(`^bytes 0-${blob.size - 1}/${blob.size}$`).test(range)) return false;
     const typed = blob.type ? blob : new Blob([blob], {type: source.mime || 'audio/mp4'});
     // The Blob is kept too: the gapless stream (seamless-stream.js) appends the song's bytes behind the current one.
+    keepIntro(key, source.url, response.headers, typed);
     ready.set(key, {objectUrl: URL.createObjectURL(typed), blob: typed, bytes: typed.size, source: {...source}, at: Date.now()});
     evict();
     return true;

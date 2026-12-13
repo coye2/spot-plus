@@ -40,6 +40,18 @@ const native = proto ? {
 
 const isQuota = (e) => e?.name === 'QuotaExceededError' || /quota/i.test(String(e?.message || ''));
 
+const INTRO_SAVE_BYTES = 196608; // matches intro-cache.js INTRO_BYTES
+
+/** The relay URL for the rest of one exact upload: that video id, no other uploads to switch to. */
+export function continueUrl(u, vid) {
+  try {
+    const url = new URL(u);
+    url.searchParams.set('id', vid);
+    url.searchParams.delete('alt');
+    return url.toString();
+  } catch { return u; }
+}
+
 export class SeamlessStream {
   /**
    * @param {object} hooks
@@ -279,15 +291,35 @@ export class SeamlessStream {
   async appendStream(gen, url, key, meta) {
     if (gen !== this.generation || !this.sb) return;
     const t0 = Date.now();
-    const won = await this.race(gen, [url, ...(meta.hedge || [])]);
-    if (!won) return;
-    const {reader, first, from} = won;
-    if (from !== url) this.hooks.log?.(`gapless: ${new URL(from).host.split('.')[0]} answered first`);
+    // Spot+ 4.0: the song's opening is on the phone. Play it now; fetch only the rest of the SAME file behind it.
+    const intro = meta.intro && meta.intro.bytes?.byteLength ? meta.intro : null;
+    const from = intro ? intro.bytes.byteLength : 0;
+    const urls = [url, ...(meta.hedge || [])].map((u) => (intro ? continueUrl(u, intro.vid) : u));
     const start = this.bufferedEnd();
     const seg = {key, start, end: start, meta, complete: false};
     this.segments.push(seg);
-    let parts = [first], size = first.byteLength, isFirst = true;
-    const all = [first]; // the whole song, kept to refill the stream if iOS drops buffered audio
+    const all = []; // the whole song, kept to refill the stream if iOS drops buffered audio
+    if (intro) {
+      const head = new Uint8Array(intro.bytes);
+      await this.appendWithRoom(head);
+      if (gen !== this.generation) return;
+      seg.end = Math.max(seg.end, this.bufferedEnd());
+      all.push(head);
+      this.hooks.log?.(`gapless: first audio from the saved opening in ${Date.now() - t0} ms`);
+    }
+    let won;
+    try {
+      won = await this.race(gen, urls, intro ? {from, intro} : {});
+    } catch (e) {
+      if (intro && e?.introMismatch) meta.onIntroBad?.(e.message);
+      throw e;
+    }
+    if (!won) return;
+    const {reader, first, from: winner, headers} = won;
+    if (winner !== urls[0]) this.hooks.log?.(`gapless: ${new URL(winner).host.split('.')[0]} answered first`);
+    let parts = [first], size = first.byteLength, isFirst = !intro;
+    all.push(first);
+    let saved = !!intro || !meta.onIntro;
     const stop = () => { reader.cancel().catch(() => {}); };
     const flush = async () => {
       if (!size) return;
@@ -298,11 +330,13 @@ export class SeamlessStream {
       await this.appendWithRoom(buf);
       if (gen === this.generation) seg.end = Math.max(seg.end, this.bufferedEnd());
     };
+    let got = first.byteLength;
     for (;;) {
+      if (!saved && got >= INTRO_SAVE_BYTES) { saved = true; try { meta.onIntro(headers, all); } catch { /* storage full */ } }
       const {done, value} = await reader.read();
       if (gen !== this.generation) return stop();
       if (done) break;
-      parts.push(value); all.push(value); size += value.byteLength;
+      parts.push(value); all.push(value); size += value.byteLength; got += value.byteLength;
       // A small first piece so sound starts at once, then bigger ones (fewer buffer updates).
       if (size >= (isFirst ? 40960 : 262144)) {
         await flush();
@@ -314,18 +348,19 @@ export class SeamlessStream {
     await flush();
     if (gen !== this.generation) return;
     if (!(seg.end > seg.start + 1)) throw new Error('song did not append');
+    if (!saved && got >= INTRO_SAVE_BYTES) { try { meta.onIntro(headers, all); } catch { /* storage full */ } }
     seg.complete = true;
     seg.blob = new Blob(all, {type: 'audio/mp4'});
     this.download = null;
     this.ended = false;
-    this.hooks.log?.(`gapless: streamed "${meta.title || key}" (${Math.round(seg.end - seg.start)} s in ${Date.now() - t0} ms)`);
+    this.hooks.log?.(`gapless: streamed "${meta.title || key}" (${Math.round(seg.end - seg.start)} s in ${Date.now() - t0} ms${intro ? ', opening from the phone' : ''})`);
   }
 
   /**
    * Ask the first URL; if it hasn't sent any audio within HEDGE_MS, also ask the next one (and so on). The first to
    * deliver audio wins and the others are cancelled. A relay that hangs used to cost up to 12 s (WebKit, 2026-12-11).
    */
-  race(gen, urls) {
+  race(gen, urls, {from = 0, intro = null} = {}) {
     const HEDGE_MS = 1600; // normal first audio arrives within ~1.3 s (WebKit and Chrome tests)
     return new Promise((resolve, reject) => {
       const live = new Map(); let done = false, launched = 0, failed = 0, timer = 0;
@@ -340,15 +375,28 @@ export class SeamlessStream {
         live.set(u, ctrl);
         this.download = ctrl;
         (async () => {
-          const res = await fetch(u, {signal: ctrl.signal, cache: 'no-store'});
+          const res = await fetch(u, {signal: ctrl.signal, cache: 'no-store', ...(from ? {headers: {Range: `bytes=${from}-`}} : {})});
           if (!res.ok || !res.body) throw new Error(`stream download failed (${res.status})`);
+          if (intro) {
+            // The rest must be the same file as the saved opening: same upload, format and length, starting where it ends.
+            const range = res.headers.get('content-range') || '';
+            const vid = res.headers.get('x-spotplus-video') || '';
+            const itag = res.headers.get('x-spotplus-itag') || '';
+            if (res.status !== 206 || range.indexOf(`bytes ${from}-`) !== 0 || !range.endsWith(`/${intro.total}`)
+              || (vid && vid !== intro.vid) || (itag && intro.itag && itag !== intro.itag)) {
+              res.body.cancel?.().catch?.(() => {});
+              const e = new Error(`saved opening no longer matches (${res.status} ${range || 'no range'} ${vid})`);
+              e.introMismatch = true;
+              throw e;
+            }
+          }
           const reader = res.body.getReader();
           let chunk;
           do { chunk = await reader.read(); } while (!chunk.done && !chunk.value?.byteLength);
           if (chunk.done) throw new Error('stream sent no audio');
           if (gen !== this.generation) { ctrl.abort(); return finish(null, new Error('replaced')); }
           if (done) { reader.cancel().catch(() => {}); return; }
-          finish({reader, first: chunk.value, from: u});
+          finish({reader, first: chunk.value, from: u, headers: res.headers});
         })().catch((e) => {
           if (e && typeof e === 'object') e.network = true; // a server or connection failure, not the audio engine
           live.delete(u);

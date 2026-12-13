@@ -1,0 +1,82 @@
+// intro-warm.js — fetch the openings of songs you're likely to tap, ahead of the tap (Spot+ 4.0).
+// Liked songs (newest first) and the songs on a list you open get their first ~12 s saved on the phone, one at a
+// time, gently: a few per minute, a cap per session, never on data saver or slow networks, iPhone only (the
+// opening is used by the iPhone stream path). Each one is one normal relay request for bytes 0..INTRO.
+
+import { hasIntro, saveIntro, joinPieces, INTRO_BYTES, loadIntros } from './intro-cache.js';
+import { prefersAac } from './playback-policy.js';
+import * as api from './api.js';
+import * as store from './store.js';
+
+const SESSION_CAP = 40;
+const GAP_MS = 2500;
+let spent = 0;
+let running = false;
+const wanted = []; // tracks waiting, most important first
+const tried = new Set();
+
+function allowed() {
+  const c = globalThis.navigator?.connection;
+  if (c?.saveData || /(^|-)2g$/.test(String(c?.effectiveType || ''))) return false;
+  if (store.getSettings?.().preloadNext === false) return false;
+  return prefersAac() && spent < SESSION_CAP && typeof fetch === 'function';
+}
+
+const fmtOf = (url) => { try { return new URL(url, 'https://x').searchParams.get('fmt') || 'aac'; } catch { return 'aac'; } };
+const usable = (t) => t && t.id && !t.local && !t.direct && !tried.has(t.id) && !store.isDownloaded?.(t.id);
+
+async function warmOne(track) {
+  tried.add(track.id);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const src = await api.resolve(track, {signal: ctl.signal});
+    if (src?.kind !== 'ytrelay' || typeof src.url !== 'string' || !src.url.includes('/yta?')) return;
+    const fmt = fmtOf(src.url);
+    if (fmt.includes('opus') || hasIntro(track.id, fmt)) return;
+    spent++;
+    const res = await fetch(src.url, {signal: ctl.signal, cache: 'no-store', headers: {Range: `bytes=0-${INTRO_BYTES - 1}`}});
+    if (res.status !== 206 || !res.body) { res.body?.cancel?.().catch?.(() => {}); return; }
+    const reader = res.body.getReader();
+    const pieces = [];
+    let got = 0;
+    while (got < INTRO_BYTES) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      pieces.push(value); got += value.byteLength;
+    }
+    reader.cancel().catch(() => {});
+    if (got >= INTRO_BYTES) saveIntro(track.id, fmt, res.headers, joinPieces(pieces));
+  } catch { /* skipped: it just starts the normal way */ } finally { clearTimeout(timer); }
+}
+
+async function pump() {
+  if (running) return;
+  running = true;
+  try {
+    await loadIntros();
+    while (wanted.length && allowed()) {
+      if (globalThis.document?.hidden) { await new Promise((r) => setTimeout(r, 15000)); continue; }
+      const t = wanted.shift();
+      if (!usable(t)) continue;
+      await warmOne(t);
+      await new Promise((r) => setTimeout(r, GAP_MS));
+    }
+  } finally { running = false; }
+}
+
+/** Queue openings to save. front: put these first (a list just opened beats liked songs). */
+export function warmIntros(tracks, {front = false, limit = 8} = {}) {
+  if (!Array.isArray(tracks) || !prefersAac()) return;
+  const pick = tracks.filter(usable).slice(0, limit);
+  if (!pick.length) return;
+  const ids = new Set(pick.map((t) => t.id));
+  for (let i = wanted.length - 1; i >= 0; i--) if (ids.has(wanted[i].id)) wanted.splice(i, 1);
+  if (front) wanted.unshift(...pick); else wanted.push(...pick);
+  pump();
+}
+
+/** After start-up: the newest liked songs. */
+export function warmLiked(limit = 25) {
+  try { warmIntros(store.getLikes() || [], {limit}); } catch { /* no library yet */ }
+}

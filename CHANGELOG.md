@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.0.0 — Instant start
+_2026-12-13_
+
+- On iPhone, songs now start the moment you tap them. Spot+ keeps the first few seconds of your songs on your phone and plays them right away while the rest of the song streams in behind them.
+- The openings of your newest liked songs, and of the first songs on any playlist or album you open, are saved in the background, a few at a time. This is skipped with data saver on, on slow connections, or with preload next turned off.
+- Songs you play or that load ahead save their opening too. Up to about 500 openings are kept (under 100 MB); the ones you haven’t played for the longest go first.
+- The playback report shows how many songs started in under half a second and how many started from a saved opening.
+
 ## 3.9.3 — One look for Now Playing
 _2026-12-12_
 

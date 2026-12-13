@@ -48,7 +48,7 @@ export class PlaybackTelemetry {
     };
     this.counters = {
       startsAttempted: 0,
-      startsSucceeded: 0,
+      fastStarts: 0, introStarts: 0, startsSucceeded: 0,
       startsFailed: 0,
       cacheHits: 0,
       cacheMisses: 0,
@@ -179,6 +179,9 @@ export class PlaybackTelemetry {
       else this.counters.cacheHits++;
 
       const totalMs = t - rec.stages.tapAt;
+      // Spot+ 4.0 goal: sound within half a second of the tap (Spotify-class), counted for every start.
+      if (totalMs <= 500) this.counters.fastStarts++;
+      if (rec.cacheLayer === 'intro-cache') this.counters.introStarts++;
       if (rec.cacheLayer === 'offline-cache') pushSample(this.samples.localStartupMs, totalMs);
       else if (rec.prepared) {
         this.counters.preparedTransitions++;
@@ -308,6 +311,9 @@ export class PlaybackTelemetry {
         listeningMs: Math.round(totalListeningMs),
         stallsPerHour: hours > 0 ? Math.round((this.counters.stalls / hours) * 100) / 100 : 0,
         cacheHitRate: cacheTotal > 0 ? Math.round((this.counters.cacheHits / cacheTotal) * 1000) / 1000 : 0,
+        fastStartRate: this.counters.startsSucceeded > 0
+          ? Math.round((this.counters.fastStarts / this.counters.startsSucceeded) * 1000) / 1000
+          : 0,
         startSuccessRate: this.counters.startsAttempted > 0
           ? Math.round((this.counters.startsSucceeded / this.counters.startsAttempted) * 1000) / 1000
           : 1,
