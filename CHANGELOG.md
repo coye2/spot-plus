@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.13.0 — Bring your whole Spotify history
+_2026-12-13_
+
+- Rewind now shows a Wrapped for every year you've listened: minutes, plays, top artist and top song.
+- A clear guide on Rewind to bring every song you've ever played on Spotify into Spot+ (Extended streaming history).
+- Your imported Spotify history and your Spot+ plays are now backed up to your Spot+ account, so a new phone gets all of it.
+
 ## 4.12.0 — More room for playback controls
 _2026-12-13_
 

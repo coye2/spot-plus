@@ -107,5 +107,6 @@ export function mergeCompact(a,b){
 }
 /** The history for the account backup, or null when this phone's history storage doesn't answer in time. */
 export async function historyForBackup(ms=3000){
+  if(typeof indexedDB==='undefined')return [];
   try{return await Promise.race([readHistory(),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),ms))]);}catch{return null;}
 }

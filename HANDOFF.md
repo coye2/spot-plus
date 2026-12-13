@@ -1,6 +1,6 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
-## 4.12.0 (2026-12-13): Bring your whole Spotify history
-4.12.0: lifetime listening history now rides in the account's existing 'spotify' section as compact 'life' (compactHistory/expandHistory/mergeCompact in listening-history.js; ids kept so merges never double). Uploaded after an import (50+ new) or daily; never uploaded when this phone couldn't read its history. Rewind: yearsSummary (Wrapped per year) + importCard guide. No worker change.
+## 4.13.0 (2026-12-13): Bring your whole Spotify history
+4.13.0: lifetime listening history now rides in the account's existing 'spotify' section as compact 'life' (compactHistory/expandHistory/mergeCompact in listening-history.js; ids kept so merges never double). Uploaded after an import (50+ new) or daily; never uploaded when this phone couldn't read its history. Rewind: yearsSummary (Wrapped per year) + importCard guide. No worker change.
 
 ## 4.12.0 (2026-12-13): Mobile controls across all 18 styles
 - css/ui-controls.css loads last. The cover uses the height left by the controls. The lyrics card scrolls below the footer, and all five tabs share a grid. Shared tap sizes, focus and selection states, clearer Settings text and an alert on retry screens.

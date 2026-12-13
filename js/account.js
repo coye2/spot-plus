@@ -100,7 +100,7 @@ export function localSection(name, store, storage = ls) {
     const account = store.getSpotifyAccount?.() || null;
     const adds = store.readSynced('spotifyAdds', {}), covers = store.readSynced('plCovers', {});
     if (!account && !Object.keys(adds).length && !Object.keys(covers).length && !lifeNow?.plays?.length) return null;
-    return {account, adds, covers, ...(lifeNow ? {life: lifeNow} : {})};
+    return {account, adds, covers, ...(lifeNow?.plays?.length ? {life: lifeNow} : {})};
   }
   if (name === 'moments') {
     let key = '', nick = '';
