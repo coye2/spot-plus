@@ -3979,3 +3979,39 @@ addEventListener('spotplus-limit',(e)=>{
 
 // Spot+ 4.0: once the app has settled, save the openings of the newest liked songs (iPhone, gently).
 setTimeout(() => { try { warmLiked(25); } catch { /* not ready */ } }, 9000);
+
+/* Swipe a song right to add it to the queue (4.2, like Spotify). Only a clearly sideways drag counts, so scrolling
+   the list is never affected; the row slides with the finger over a queue mark and springs back when released. */
+(() => {
+  let row = null, x0 = 0, y0 = 0, dx = 0, sideways = false, decided = false;
+  const reset = (r) => { if (!r) return; r.classList.remove('swiping', 'swipe-armed'); r.style.removeProperty('--swipe'); };
+  document.addEventListener('touchstart', (e) => {
+    const r = e.target.closest?.('.trow[data-list][data-i]');
+    if (!r || e.touches.length !== 1 || e.target.closest('button:not(.sr-only), a, input')) { row = null; return; }
+    row = r; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; sideways = false; decided = false;
+  }, {passive: true});
+  document.addEventListener('touchmove', (e) => {
+    if (!row) return;
+    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (!decided && (Math.abs(mx) > 10 || Math.abs(my) > 10)) { decided = true; sideways = mx > 0 && Math.abs(mx) > Math.abs(my) * 2; if (sideways) row.classList.add('swiping'); }
+    if (!sideways) return;
+    if (e.cancelable) e.preventDefault();
+    dx = Math.max(0, Math.min(mx, 140));
+    row.style.setProperty('--swipe', `${dx}px`);
+    row.classList.toggle('swipe-armed', dx >= 80);
+  }, {passive: false});
+  const end = () => {
+    if (!row) return;
+    const r = row; row = null;
+    if (!sideways) return;
+    const t = listOf(r.dataset.list).tracks[Number(r.dataset.i)];
+    if (dx >= 80 && t) { player.addToQueue(t); toast(`Added “${t.title}” to queue`); }
+    requestAnimationFrame(() => reset(r));
+    // A swipe is not a tap: swallow the click that follows it.
+    const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+    r.addEventListener('click', stop, {capture: true, once: true});
+    setTimeout(() => r.removeEventListener('click', stop, {capture: true}), 400);
+  };
+  document.addEventListener('touchend', end, {passive: true});
+  document.addEventListener('touchcancel', end, {passive: true});
+})();

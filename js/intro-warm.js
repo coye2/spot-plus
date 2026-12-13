@@ -3,7 +3,7 @@
 // time, gently: a few per minute, a cap per session, never on data saver or slow networks, iPhone only (the
 // opening is used by the iPhone stream path). Each one is one normal relay request for bytes 0..INTRO.
 
-import { hasIntro, saveIntro, joinPieces, INTRO_BYTES, loadIntros } from './intro-cache.js';
+import { hasIntro, saveIntro, joinPieces, INTRO_BYTES, loadIntros, promoteIntro } from './intro-cache.js';
 import { prefersAac } from './playback-policy.js';
 import * as api from './api.js';
 import * as store from './store.js';
@@ -33,7 +33,8 @@ async function warmOne(track) {
     const src = await api.resolve(track, {signal: ctl.signal});
     if (src?.kind !== 'ytrelay' || typeof src.url !== 'string' || !src.url.includes('/yta?')) return;
     const fmt = fmtOf(src.url);
-    if (fmt.includes('opus') || hasIntro(track.id, fmt)) return;
+    if (fmt.includes('opus')) return;
+    if (hasIntro(track.id, fmt)) { await promoteIntro(track.id, fmt); return; }
     spent++;
     const res = await fetch(src.url, {signal: ctl.signal, cache: 'no-store', headers: {Range: `bytes=0-${INTRO_BYTES - 1}`}});
     if (res.status !== 206 || !res.body) { res.body?.cancel?.().catch?.(() => {}); return; }
@@ -68,6 +69,8 @@ async function pump() {
 /** Queue openings to save. front: put these first (a list just opened beats liked songs). */
 export function warmIntros(tracks, {front = false, limit = 8} = {}) {
   if (!Array.isArray(tracks) || !prefersAac()) return;
+  // Songs whose opening is already saved just need it back in memory (no network).
+  for (const t of tracks.slice(0, limit)) if (t?.id) { promoteIntro(t.id, 'aac'); promoteIntro(t.id, 'low'); }
   const pick = tracks.filter(usable).slice(0, limit);
   if (!pick.length) return;
   const ids = new Set(pick.map((t) => t.id));

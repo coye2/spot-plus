@@ -2224,6 +2224,7 @@ function bindAudio(media) {
     else if (globalThis.navigator?.onLine === false && !state.offline) continuity.pauseReason = 'offline';
     else if (nearVisibilitySwitch) continuity.pauseReason = 'visibility';
     else continuity.pauseReason = 'os-interruption';
+    if (continuity.pauseReason === 'os-interruption') logPlayback(`paused by iOS${globalThis.document?.hidden ? ' (screen off)' : ''}: another app, a call or Siri took the audio`);
 
     if (isFeatureEnabled('vehicleDriveBridge') && driveBridge.isEnabled()) {
       driveBridge.noteInterruption({
@@ -2690,6 +2691,7 @@ export function restoreFromCheckpoint({ ifIdle = true, storage = globalThis.loca
   restorePos = Math.max(0, Number(cp.position) || 0);
   continuity.intent = cp.intent === 'playing' ? 'paused' : (cp.intent || 'idle');
   continuity.pauseReason = cp.intent === 'playing' ? 'os-terminated-checkpoint' : 'none';
+  if (cp.intent === 'playing') logPlayback(`iOS closed Spot+ while it was playing "${current()?.title || cp.trackId || '?'}"${cp.savedAt ? ` (${Math.round((Date.now() - cp.savedAt) / 60000)} min ago)` : ''}; the lock screen may have gone to another app`);
   continuity.restoredFromCheckpoint = true;
   if (current() && isFeatureEnabled('sPlusStateMachine')) setPhase(STATES.PAUSED);
   telemetry.recordCheckpoint('restore');

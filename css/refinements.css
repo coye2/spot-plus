@@ -63,3 +63,14 @@
 /* Large playlist rendering performance: skip off-screen row layout & paint */
 .trow{content-visibility:auto;contain-intrinsic-size:auto 56px}
 
+
+/* 4.2: swipe a song right to add it to the queue */
+.trow { position: relative; }
+.trow.swiping { transform: translateX(var(--swipe, 0)); transition: none; }
+.trow:not(.swiping) { transition: transform .25s cubic-bezier(.2,.9,.3,1.2); }
+.trow.swiping::before {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: 140px;
+  background: no-repeat center / 22px 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 6h13M3 12h13M3 18h8M17 15v6M14 18h6'/%3E%3C/svg%3E"), var(--sp-surface-2, #333);
+  border-radius: 10px; opacity: .55; transition: opacity .15s, background-color .15s;
+}
+.trow.swipe-armed::before { opacity: 1; background-color: var(--accent, #1db954); }

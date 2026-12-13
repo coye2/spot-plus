@@ -485,6 +485,10 @@ export class SeamlessStream {
 
   /** Keep the previous song (for a quick restart) and drop anything older; `hard` drops the previous one too. */
   evictOld(hard = false) {
+    // Songs already played give back their in-memory copy too (each is a whole song, 3–8 MB). Keeping them all made a
+    // long gapless session grow until iOS closed the app in the background and Apple Music took over the lock screen
+    // (2026-12-13 report: playback stopped silently ~4 min into "Without You", came back at 0 s).
+    for (let i = 0; i < this.cur - (hard ? 0 : 1); i++) if (this.segments[i]) this.segments[i].blob = null;
     const keepFrom = this.segments[Math.max(0, this.cur - (hard ? 0 : 1))]?.start || 0;
     if (!this.sb || keepFrom < 5) return;
     this.queue = this.queue.then(() => this.whenIdle(() => this.sb?.remove(0, keepFrom - 1))).catch(() => {});

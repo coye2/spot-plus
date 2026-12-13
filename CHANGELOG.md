@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.2.0 — Stays playing, new Vinyl and Neon
+_2026-12-13_
+
+- Fixed: on iPhone, a long listening session kept a full copy of every song already played in memory. After a while iOS closed Spot+ in the background, the music stopped and the lock screen went to Apple Music. Songs you’ve heard now give their memory back, and only 40 saved song openings are kept in memory at a time.
+- The playback report now says when iOS paused Spot+ (a call, Siri or another app taking the audio) and when iOS closed it while it was playing.
+- Swipe a song to the right to add it to your queue.
+- Vinyl, redesigned: the cover sits in a paper sleeve with the record sliding out behind it and spinning while it plays, liner-notes lyrics, round hi-fi buttons, and a mini player that is a little spinning record.
+- Neon, redesigned: deep black with one soft glow taken from the cover, a rounded cover floating in its own light, a glowing play button and glass panels. The hard offset shadows and striped boxes are gone.
+
 ## 4.1.1 — Instant skips from the lock screen
 _2026-12-13_
 

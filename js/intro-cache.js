@@ -10,8 +10,17 @@ const DB = 'spotplus-intros';
 const STORE = 'intros';
 
 let dbPromise = null;
-const memo = new Map(); // trackId|fmt -> record (fast lookup at tap time; IndexedDB is the durable copy)
+const memo = new Map(); // trackId|fmt -> record WITHOUT bytes (what exists; IndexedDB is the durable copy)
+const hot = new Map(); // trackId|fmt -> bytes, the few most likely next (memory stays small: iOS closes big apps)
+const HOT_MAX = 40; // ~7.5 MB
 let loaded = null;
+
+function keepHot(k, bytes) {
+  hot.delete(k);
+  hot.set(k, bytes);
+  while (hot.size > HOT_MAX) hot.delete(hot.keys().next().value);
+}
+const metaOf = (r) => { const {bytes, ...m} = r; return m; };
 
 function openDb() {
   if (dbPromise) return dbPromise;
@@ -40,8 +49,25 @@ export function loadIntros() {
   loaded = openDb().then((db) => new Promise((resolve) => {
     const store = db && tx(db, 'readonly');
     if (!store) return resolve(0);
-    const req = store.getAll();
-    req.onsuccess = () => { for (const r of req.result || []) if (r?.bytes?.byteLength) memo.set(r.k, r); resolve(memo.size); };
+    // Walk the records one at a time; keep only the most recently used openings' bytes in memory.
+    const all = [];
+    const req = store.openCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if (!c) {
+        all.sort((a, b) => (a.used || a.at) - (b.used || b.at));
+        for (const r of all) { memo.set(r.k, metaOf(r)); if (r.bytes) keepHot(r.k, r.bytes); }
+        return resolve(memo.size);
+      }
+      const r = c.value;
+      if (r?.bytes?.byteLength) all.push(all.length < 1000 ? r : metaOf(r));
+      // Drop bytes of all but the newest HOT_MAX while walking, so memory never holds every opening at once.
+      if (all.length > HOT_MAX) {
+        all.sort((a, b) => (b.used || b.at) - (a.used || a.at));
+        for (let i = HOT_MAX; i < all.length; i++) if (all[i].bytes) all[i] = metaOf(all[i]);
+      }
+      c.continue();
+    };
     req.onerror = () => resolve(0);
   })).catch(() => 0);
   return loaded;
@@ -50,9 +76,25 @@ export function loadIntros() {
 /** The saved intro for this song and relay format, or null. Synchronous: used at the moment of the tap. */
 export function getIntro(trackId, fmt) {
   if (!trackId) return null;
-  const r = memo.get(keyOf(trackId, fmt));
-  if (r) r.used = Date.now();
-  return r || null;
+  const k = keyOf(trackId, fmt);
+  const r = memo.get(k), bytes = hot.get(k);
+  if (!r || !bytes) { if (r) promoteIntro(trackId, fmt); return null; }
+  r.used = Date.now();
+  keepHot(k, bytes);
+  return {...r, bytes};
+}
+
+/** Bring a saved opening's bytes into memory ahead of a likely tap (queue, opened list). */
+export function promoteIntro(trackId, fmt) {
+  const k = keyOf(trackId, fmt);
+  if (!memo.has(k) || hot.has(k)) return Promise.resolve(hot.has(k));
+  return openDb().then((db) => new Promise((resolve) => {
+    const store = db && tx(db, 'readonly');
+    if (!store) return resolve(false);
+    const req = store.get(k);
+    req.onsuccess = () => { const b = req.result?.bytes; if (b?.byteLength) { keepHot(k, b); resolve(true); } else resolve(false); };
+    req.onerror = () => resolve(false);
+  })).catch(() => false);
 }
 
 export const hasIntro = (trackId, fmt) => memo.has(keyOf(trackId, fmt));
@@ -60,7 +102,7 @@ export const hasIntro = (trackId, fmt) => memo.has(keyOf(trackId, fmt));
 /** Forget an intro whose continuation did not match (the upload changed or was removed). */
 export function dropIntro(trackId, fmt) {
   const k = keyOf(trackId, fmt);
-  memo.delete(k);
+  memo.delete(k); hot.delete(k);
   openDb().then((db) => { tx(db, 'readwrite')?.delete(k); }).catch(() => {});
 }
 
@@ -82,7 +124,8 @@ export function saveIntro(trackId, fmt, headers, bytes) {
   const copy = new Uint8Array(INTRO_BYTES);
   copy.set(new Uint8Array(bytes.buffer ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + INTRO_BYTES) : bytes.slice(0, INTRO_BYTES)));
   const rec = {k, trackId, fmt: fmt || 'aac', vid, itag, total, bytes: copy.buffer, at: Date.now(), used: Date.now()};
-  memo.set(k, rec);
+  memo.set(k, metaOf(rec));
+  keepHot(k, rec.bytes);
   openDb().then((db) => {
     const store = db && tx(db, 'readwrite');
     store?.put(rec);
@@ -96,7 +139,7 @@ function prune() {
   const old = [...memo.values()].sort((a, b) => (a.used || a.at) - (b.used || b.at)).slice(0, memo.size - MAX_ENTRIES);
   openDb().then((db) => {
     const store = db && tx(db, 'readwrite');
-    for (const r of old) { memo.delete(r.k); store?.delete(r.k); }
+    for (const r of old) { memo.delete(r.k); hot.delete(r.k); store?.delete(r.k); }
   }).catch(() => {});
 }
 

@@ -1,35 +1,70 @@
+/* Neon (4.2 redesign): "night drive". Deep black, one soft glow taken from the cover art, big condensed titles,
+   glass panels and a glowing play button. No hard offset shadows or striped boxes (the 4.1 look). */
 @font-face{font-family:Oswald;src:url('../fonts/oswald.woff2') format('woff2');font-weight:700;font-display:swap}
-body[data-ui=neon] {--paper:#090910;--panel:#151522;--ink:#fafaff;--secondary:#bdbbce;--rule:#424054;--mark:#93ffcf;--play-ink:#080a10}
-body[data-ui=neon][data-mode=light] {--paper:#f4f3ff;--panel:#fff;--ink:#111022;--secondary:#514e68;--rule:#b4b1c9;--mark:#5321bb;--play-ink:white}
-body[data-ui=neon] :is(#np,#bar) {--mark:color-mix(in srgb,var(--song-color,#4833c6) 38%,white);--beam:var(--song-color,#623fea)}
-body[data-ui=neon][data-mode=light] :is(#np,#bar) {--mark:color-mix(in srgb,var(--song-color,#4833c6) 80%,black)}
-body[data-ui=neon] :is(h1,h2,.sheet-title,.mobile-top>span,.np-label,#npTitle,.bar-title,.ly) {font-family:Oswald,Impact,sans-serif!important;text-transform:uppercase;letter-spacing:.015em;font-weight:700}
-body[data-ui=neon] :is(.box,.btn,.chip,.searchbox,.sheet-panel,dialog,.bar,.tcover,.library-art,.card img,.phead-art,.phead-art img,.quick-item,.set-profile,.field select,.np-tabs button,.icon.play,#barArt) {border-radius:0!important}
-body[data-ui=neon] .nav {border-top:1px solid var(--mark);box-shadow:0 -4px 16px color-mix(in srgb,var(--mark) 12%,transparent)}
-body[data-ui=neon] .nav a.on {box-shadow:inset 0 3px var(--mark);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--mark) 50%,transparent))}
-body[data-ui=neon] #bar {border-left:4px solid var(--mark);box-shadow:0 0 18px var(--beam)}
-body[data-ui=neon] :is(.trow,.library-item) {border-bottom:1px solid var(--rule);border-radius:0;padding-inline:8px}
-body[data-ui=neon] :is(.trow.playing,.library-item.active,.set-group>h2,.sheet-title) {border-left:4px solid var(--mark);padding-left:12px}
-body[data-ui=neon] :is(.set-group,.phead,.sheet-panel,dialog) {border-top:2px solid var(--mark);padding-top:16px}
-body[data-ui=neon] .phead {background:linear-gradient(115deg,var(--panel) 68%,transparent 68%),repeating-linear-gradient(115deg,var(--rule) 0 1px,transparent 1px 7px);padding:16px}
-body[data-ui=neon] .searchbox {border:2px solid var(--mark);box-shadow:4px 4px var(--rule)}
-body[data-ui=neon] #np .np-label {font-size:16px;letter-spacing:.09em}
-body[data-ui=neon] #np .np-top {border-bottom:1px solid var(--mark);padding-bottom:8px}
-body[data-ui=neon] #np[data-mode=art] .np-art {position:relative;box-shadow:0 0 40px color-mix(in srgb,var(--beam) 80%,transparent)}
-body[data-ui=neon] #np[data-mode=art] #npArt {border-radius:0;box-shadow:5px 5px 0 var(--mark)}
-body[data-ui=neon] #np #npTitle {font-size:clamp(28px,8vw,38px);line-height:1.3}
-body[data-ui=neon] #np .icon.huge {box-shadow:0 0 22px var(--beam)}
-body[data-ui=neon] #np .np-tabs {border-block:1px solid var(--rule);padding-block:5px}
-body[data-ui=neon] #np .ly.on {text-shadow:0 0 14px color-mix(in srgb,var(--beam) 45%,transparent)}
-.ui-mini-neon {background:#0b0619;color:#76ffe4}
-.ui-mini-neon i {background:repeating-linear-gradient(130deg,#c066ff 0 5px,#2f1459 5px 10px);box-shadow:3px 3px #76ffe4,0 0 14px #982fff}
-.ui-mini-neon span {border-radius:0}
-
-/* Keep the sampled hue, with distinct foreground lightness for each mode. */
-@supports (color: oklch(from red l c h)) {
-  body[data-ui=neon] :is(#np,#bar) {--mark:oklch(from var(--song-color,#4833c6) .84 .19 h);--beam:oklch(from var(--song-color,#4833c6) .58 .26 h)}
-  body[data-ui=neon][data-mode=light] :is(#np,#bar) {--mark:oklch(from var(--song-color,#4833c6) .39 .21 h)}
+body[data-ui=neon] {
+  --paper:#07070c;--panel:#12121c;--ink:#f7f7ff;--secondary:#a9a8bd;--rule:#ffffff17;--mark:#8ef5d0;--play-ink:#07070c;
+  --beam:var(--song-color,#6d4aff);--glass:color-mix(in srgb,#1a1a28 72%,transparent);
 }
-body[data-ui=neon] .browse-grid .browse-card {border-radius:0;border-top:3px solid var(--tile);font:700 20px Oswald,sans-serif;text-transform:uppercase}
-body[data-ui=neon] .browse-card small {font:500 12px var(--sp-font);text-transform:none}
-body[data-ui=neon] .quick-item {border-left:2px solid var(--mark)}
+body[data-ui=neon][data-mode=light] {--paper:#f5f4fb;--panel:#ffffff;--ink:#12111f;--secondary:#57546d;--rule:#12111f17;--mark:#4b1fc9;--play-ink:#fff;--glass:color-mix(in srgb,#fff 80%,transparent)}
+@supports (color: oklch(from red l c h)) {
+  body[data-ui=neon] {--mark:oklch(from var(--song-color,#6d4aff) .86 .17 h);--beam:oklch(from var(--song-color,#6d4aff) .6 .24 h)}
+  body[data-ui=neon][data-mode=light] {--mark:oklch(from var(--song-color,#6d4aff) .42 .2 h)}
+}
+/* One soft glow from the top, colored by the song */
+body[data-ui=neon] :is(main,#np) {
+  background:radial-gradient(120% 55% at 50% -8%,color-mix(in srgb,var(--beam) 34%,transparent),transparent 62%),var(--paper)!important;
+}
+
+/* Type */
+body[data-ui=neon] :is(h1,h2,.sheet-title,.mobile-top>span,#npTitle,.phead h1) {font-family:Oswald,Impact,sans-serif!important;text-transform:uppercase;letter-spacing:.01em;font-weight:700}
+body[data-ui=neon] .bar-title {font-weight:700}
+body[data-ui=neon] .np-label {letter-spacing:.16em;text-transform:uppercase;font-size:11px!important;font-weight:600}
+body[data-ui=neon] #np #npArtist {color:var(--mark)!important;font-weight:600}
+
+/* Now Playing: rounded cover floating in its own light */
+body[data-ui=neon] #np[data-mode=art] .np-art::before {inset:2%;border-radius:28px;background:var(--beam);filter:blur(42px);opacity:.75;transform:none}
+body[data-ui=neon] #np[data-mode=art] #npArt {border-radius:20px!important;box-shadow:0 24px 60px -18px var(--beam),0 0 0 1px #ffffff1a!important}
+body[data-ui=neon] #np #npTitle {font-size:clamp(28px,8.4vw,40px);line-height:1.05}
+body[data-ui=neon] #np .np-top {border-bottom:0}
+body[data-ui=neon] #np .np-seek input {accent-color:var(--mark)}
+body[data-ui=neon] #np .np-seek input::-webkit-slider-thumb {box-shadow:0 0 12px var(--mark)}
+body[data-ui=neon] #np .times {font-variant-numeric:tabular-nums;color:var(--secondary)!important}
+body[data-ui=neon] #np .icon.play.huge {background:var(--mark)!important;color:var(--play-ink)!important;box-shadow:0 0 0 6px color-mix(in srgb,var(--mark) 16%,transparent),0 10px 34px color-mix(in srgb,var(--mark) 55%,transparent)!important}
+body[data-ui=neon] #np .np-ctrls .icon.on {color:var(--mark)!important;filter:drop-shadow(0 0 6px var(--mark))}
+body[data-ui=neon] #np .np-tabs {border:0;gap:6px}
+body[data-ui=neon] #np .np-tabs button {border-radius:999px;background:var(--glass);border:1px solid var(--rule)}
+body[data-ui=neon] #np .np-lyric-line {background:var(--glass);border:1px solid var(--rule);border-radius:16px;padding:12px 16px;font-weight:700}
+body[data-ui=neon] #np .ly.on {color:var(--ink)!important;text-shadow:0 0 18px color-mix(in srgb,var(--mark) 55%,transparent)}
+
+/* Glass panels, soft corners */
+body[data-ui=neon] :is(.set-group,.sheet-panel,dialog,.box,.phead) {background:var(--glass)!important;border:1px solid var(--rule)!important;border-radius:18px}
+body[data-ui=neon] :is(.sheet-panel,dialog) {backdrop-filter:blur(24px) saturate(1.4)!important;-webkit-backdrop-filter:blur(24px) saturate(1.4)!important}
+body[data-ui=neon] :is(.tcover,.library-art,.card img,.quick-item img) {border-radius:10px!important}
+body[data-ui=neon] .phead-art {border-radius:16px;box-shadow:0 18px 50px -16px var(--beam)}
+body[data-ui=neon] :is(.trow,.library-item) {border-bottom:0;border-radius:12px}
+body[data-ui=neon] .trow.playing {background:linear-gradient(90deg,color-mix(in srgb,var(--mark) 16%,transparent),transparent 70%);box-shadow:inset 3px 0 var(--mark)}
+body[data-ui=neon] .trow.playing .ttitle {color:var(--mark)!important}
+body[data-ui=neon] .chip {border-radius:999px!important;background:var(--glass);border:1px solid var(--rule)}
+body[data-ui=neon] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:var(--mark)!important;color:var(--play-ink)!important;border-color:transparent;box-shadow:0 0 18px color-mix(in srgb,var(--mark) 40%,transparent)}
+body[data-ui=neon] .searchbox {border-radius:999px;border:1px solid var(--rule);background:var(--glass)!important}
+body[data-ui=neon] .searchbox:focus-within {border-color:var(--mark);box-shadow:0 0 0 3px color-mix(in srgb,var(--mark) 22%,transparent)}
+body[data-ui=neon] .browse-grid .browse-card {border-radius:14px;border:0;background:linear-gradient(150deg,var(--tile,var(--beam)),color-mix(in srgb,var(--tile,var(--beam)) 30%,#07070c));color:#fff;font:700 20px Oswald,sans-serif;text-transform:uppercase}
+body[data-ui=neon] .browse-card small {font:500 12px var(--sp-font);text-transform:none;color:#ffffffc0}
+body[data-ui=neon] .quick-item {border-radius:12px;background:var(--glass);border:1px solid var(--rule)}
+
+/* Mini player: floating glass with a glowing progress line */
+body[data-ui=neon] #bar.bar {background:var(--glass)!important;border:1px solid var(--rule);border-radius:16px;backdrop-filter:blur(22px) saturate(1.5)!important;-webkit-backdrop-filter:blur(22px) saturate(1.5)!important;box-shadow:0 10px 30px #0008,0 0 24px -8px var(--beam)}
+body[data-ui=neon] #bar #barArt {border-radius:10px}
+body[data-ui=neon] .bar #barProg {background:var(--mark);box-shadow:0 0 10px var(--mark)}
+body[data-ui=neon] #bar .icon.play {background:var(--mark)!important;color:var(--play-ink)!important}
+
+/* Tab bar */
+body[data-ui=neon] .nav {border-top:1px solid var(--rule);background:color-mix(in srgb,var(--paper) 86%,transparent)!important}
+body[data-ui=neon] .nav a.on {color:var(--mark);text-shadow:0 0 12px color-mix(in srgb,var(--mark) 60%,transparent)}
+body[data-ui=neon] .nav a.on svg {filter:drop-shadow(0 0 6px var(--mark))}
+
+/* Picker preview */
+.ui-mini-neon {background:radial-gradient(90% 60% at 50% 0%,#6d4aff66,transparent 70%),#07070c;color:#8ef5d0}
+.ui-mini-neon i {border-radius:9px;background:linear-gradient(150deg,#b46bff,#3a1c7a);box-shadow:0 10px 22px -6px #8a5cff}
+.ui-mini-neon span {box-shadow:-22px 0 0 -3px currentColor,22px 0 0 -3px currentColor,0 0 10px currentColor}
+body[data-ui=neon] #np :is(.np-top,.np-foot,.np-panel,.np-lyrics-mini) {background:transparent}

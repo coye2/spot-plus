@@ -1,5 +1,13 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.2.0 (2026-12-13): background memory, swipe to queue, Vinyl/Neon redesign
+- Report: playback stopped ~4 min into "Without You" with the screen off and came back at 0 s (iOS closed the page); the user saw Apple Music take over the lock screen. Cause found: `SeamlessStream.segments[i].blob` (a whole-song copy) was kept for every song in a gapless session. `evictOld()` now nulls blobs before `cur - 1`. `heal()` only uses segments from `cur`, so this is safe.
+- intro-cache.js: `memo` holds metadata only; bytes live in `hot` (40 most recent, ~7.5 MB). `getIntro` returns null (and promotes) when bytes aren't hot; `promoteIntro` loads from IndexedDB; intro-warm promotes queue songs.
+- Logs: "paused by iOS ..." (pause classified os-interruption) and "iOS closed Spot+ while it was playing ..." (checkpoint restore with intent playing).
+- Swipe a song row right (>=80 px, clearly sideways) to add to queue: end of js/app.js, CSS at end of css/refinements.css.
+- Vinyl and Neon CSS rewritten (css/ui-vinyl.css, css/ui-neon.css). Vinyl was designed in Figma ("Spot+ UI styles: Vinyl and Neon redesign", the user's Figma drafts); the Figma MCP hit the Starter plan's call limit before Neon, so Neon was designed in CSS directly. Checked by screenshots at 390x844 in Chromium (dark and light). Minimal unchanged (the user likes it).
+- The iOS lock-screen player opening another home-screen web app (e.g. kinako) is iOS behavior; nothing in Spot+ controls it.
+
 ## 4.1.1 (2026-12-13): queue openings, paced appends
 - From the 4.1.0 report: saved openings start in 29–38 ms (15/19 starts under 0.5 s), but lock-screen skips to cold songs took 850–950 ms, and "the cure" (297 s) hit QuotaExceeded 1 s in, fell back, then stalled screen-off (NETWORK_STARVATION).
 - player.js `load`: 1.5 s after each load, `warmIntros(upcomingTracks(6), {front: true})`. intro-warm session cap 40 → 80.
