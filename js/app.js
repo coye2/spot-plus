@@ -1116,6 +1116,8 @@ async function viewSettings() {
     ${short('preloadNext', 'Prepare the next song', 'Next song starts instantly. Off on data saver.')}
     ${short('gapless', 'Gapless playback', 'Songs flow into each other with no pause, even with the screen off. Turn off if songs stop between tracks.')}
     ${short('keepFavorites', 'Keep favorites on this device', 'Your 30 most-played songs download by themselves (not on mobile data), so they start instantly and play offline.')}
+    ${short('downloadLiked', 'Download liked songs', 'Your liked songs download by themselves, newest first, so they play offline and start instantly. Skipped on data saver. iPhone can’t tell Wi-Fi from mobile data, so this uses data while Spot+ is open.')}
+    ${s.downloadLiked ? `<label class="field"><span>Space for liked songs<small>About 200 songs per GB.</small></span>${sel('likedCap', [['500', '500 MB'], ['1000', '1 GB'], ['2500', '2.5 GB'], ['5000', '5 GB']])}</label>` : ''}
     <label class="field"><span>Crossfade<small>${player.crossfadeSupported ? 'Blend songs into each other.' : 'Not supported in this browser.'}</small></span>${sel('automix', [['0', 'Off'], ['3', '3 s'], ['6', '6 s'], ['9', '9 s'], ['12', '12 s']])}</label>
     ${short('smartRadio', 'Smart Radio', 'Keep playing similar songs when your queue ends.')}
     ${short('showExplicit', 'Allow explicit content')}
@@ -1378,11 +1380,23 @@ function favouriteTracks(){
   Object.values(store.getPlays()).filter(p=>p.n>=3&&p.t).sort((a,b)=>b.n-a.n).slice(0,FAV_MAX).forEach(p=>add(p.t));
   return out;
 }
+/* 4.11: "Download liked songs" — newest likes first, up to the storage cap you pick (about 5 MB a song). */
+function likedForDownload(){
+  const set=store.getSettings();
+  if(set.downloadLiked!==true)return [];
+  const max=Math.max(20,Math.floor((Number(set.likedCap)||1000)/5));
+  return store.getLikes().filter(t=>t&&!t.local&&!t.direct).slice(0,max);
+}
+async function enoughRoom(){
+  try{const e=await navigator.storage?.estimate?.();if(!e?.quota)return true;return e.quota-e.usage>400*1024*1024;}catch{return true;}
+}
 async function keepFavourites(){
   try{
-    const c=navigator.connection;
-    if(store.getSettings().keepFavorites===false||dlJob||!navigator.onLine||c?.saveData||c?.type==='cellular'||isFeatureRestricted('download'))return;
-    const favs=favouriteTracks(),favIds=new Set(favs.map(t=>String(t.id)));
+    const c=navigator.connection,set=store.getSettings();
+    if((set.keepFavorites===false&&set.downloadLiked!==true)||dlJob||!navigator.onLine||c?.saveData||c?.type==='cellular'||isFeatureRestricted('download'))return;
+    if(!(await enoughRoom()))return;
+    const want=[...(set.keepFavorites===false?[]:favouriteTracks()),...likedForDownload()];
+    const favs=[...new Map(want.map(t=>[String(t.id),t])).values()],favIds=new Set(favs.map(t=>String(t.id)));
     let auto=[];try{auto=JSON.parse(localStorage.getItem(AUTO_KEY)||'[]');}catch{}
     // Tidy up: songs saved automatically that aren't favourites any more (and aren't in a list you keep).
     const keptIds=new Set(keptLists().flatMap(k=>keptTracks(k).map(t=>String(t.id))));
@@ -1394,6 +1408,8 @@ async function keepFavourites(){
   }catch{/* try again later */}
 }
 setTimeout(keepFavourites,45000);
+// A new like starts its download soon (and an unliked song's automatic download is tidied away), not just at start-up.
+{let likeTimer=0;store.onChange(k=>{if(k==='likes'&&store.getSettings().downloadLiked===true){clearTimeout(likeTimer);likeTimer=setTimeout(keepFavourites,20000);}});}
 
 /* Re-check downloads after the matching rules change (3.6.1): a song downloaded before a fix may hold the wrong
    recording (a live video for a Belmont song). Each download is matched again with the current rules; only songs
@@ -2228,7 +2244,7 @@ document.addEventListener('change', async (e) => {
     t.disabled=true;const status=$('#rewindImportStatus');
     try{const n=await importRewind([...t.files],message=>{status.textContent=message;});await route({keepScroll:true});toast(`Added ${n.toLocaleString()} listens. Duplicates skipped.`);}catch(error){status.textContent=error.message;t.disabled=false;t.value='';}return;
   }
-  if (t.dataset.setting) { try { const val = t.type==='checkbox'?t.checked:(t.type==='range'||t.type==='number'?Number(t.value):t.value.trim()); store.setSettings({ [t.dataset.setting]: val }); if(['automix','mixStyle','mixCurve'].includes(t.dataset.setting)){const m=automix.normalizeMixSettings(store.getSettings());player.setAutoMix(m.seconds,m.preferredStyle,m.curve);mixBadge();} applyPreferences(); toast('Saved'); } catch(err) { toast(err.message); } }
+  if (t.dataset.setting) { try { const val = t.type==='checkbox'?t.checked:(t.type==='range'||t.type==='number'?Number(t.value):t.value.trim()); store.setSettings({ [t.dataset.setting]: val }); if(['automix','mixStyle','mixCurve'].includes(t.dataset.setting)){const m=automix.normalizeMixSettings(store.getSettings());player.setAutoMix(m.seconds,m.preferredStyle,m.curve);mixBadge();} if(t.dataset.setting==='downloadLiked'){ if(val) setTimeout(keepFavourites,1500); setTimeout(()=>{ route({keepScroll:true}).catch?.(()=>{}); },0); } applyPreferences(); toast('Saved'); } catch(err) { toast(err.message); } }
   if (['importFile','welcomeBackup'].includes(t.id) && t.files[0]) {
     try { if(t.id==='welcomeBackup')dismissWelcome();if(t.files[0].size>30*1024*1024)throw new Error('Choose a Spot+ backup smaller than 30 MB.');const result=store.importData(JSON.parse(await t.files[0].text()));toast(result.spotifyAccount==='different-account-kept'?'Backup imported. Your current Spotify account copy was kept; the backup belongs to another account.':result.spotifyAccount==='newer-copy-kept'?'Backup imported. Your newer Spotify library copy was kept.':'Backup imported');if(result.redownload?.length)setTimeout(()=>openSheet({head:`<div class="sheet-title">Download your ${result.redownload.length} songs again?</div><p class="muted pad">Downloaded songs stay on the phone they were saved on, so Spot+ fetches them again. Best on Wi-Fi.</p>`,items:[{icon:I.download,label:`Download ${plural(result.redownload.length,'song')}`,sub:'You can keep using Spot+ while it works',fn:()=>downloadTracks(result.redownload)},{icon:I.close,label:'Not now',sub:'Find them later in Downloaded music',fn:()=>{}}]}),600); }
     catch (err) { toast(`Import failed: ${err.message}`); }

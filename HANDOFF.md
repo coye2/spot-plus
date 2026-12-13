@@ -1,5 +1,11 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.11.0 (2026-12-13): Download liked songs
+- Extends the existing keepFavourites job (app.js): wanted = favourites (if keepFavorites) + likedForDownload() (if downloadLiked; newest likes, max = likedCap MB / 5). Same AUTO_KEY bookkeeping, so only automatic downloads are ever removed. New enoughRoom(): skip when storage.estimate shows < 400 MB free.
+- Triggers: 45 s after start (as before), 20 s after a likes change when on, 1.5 s after turning the setting on.
+- Settings: toggle 'downloadLiked' (default false) + 'likedCap' select (default '1000'); settings view re-routes on toggle so the cap appears. Checked in Chromium at 390x844.
+- Wi-Fi only isn't possible on iOS (no navigator.connection); the setting text says so.
+
 ## 4.10.0 (2026-12-13): Instant skips, screen off too
 - intro-warm.js: pump used to sleep while document.hidden, so lock-screen skips found no saved opening. Now queue items (warmIntros front:true -> urgent set) keep warming while hidden; browsing extras (liked songs, opened lists) still wait. Session cap 80 -> 150.
 - player.js: load warms upcomingTracks(10) (was 6); playNext/addToQueue also warm the next 10 after 800 ms.

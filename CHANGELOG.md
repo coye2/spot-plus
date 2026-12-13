@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.11.0 — Download liked songs
+_2026-12-13_
+
+- New in Settings → Playback: Download liked songs. Your liked songs download by themselves, newest first, so they play offline and start instantly. Pick how much space they can use (500 MB to 5 GB, about 200 songs per GB).
+- A new like starts downloading within a minute. Unliking a song removes only its automatic download; songs you downloaded yourself stay.
+- It pauses on data saver, on mobile data where your phone reports it, and when your phone is low on space. iPhone doesn't tell apps whether you're on Wi-Fi, so on iPhone it runs whenever Spot+ is open.
+
 ## 4.10.0 — Instant skips, screen off too
 _2026-12-13_
 
