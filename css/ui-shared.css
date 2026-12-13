@@ -1,64 +1,66 @@
 /* Keep the app's layout and safe-area offsets. Each skin supplies its own opaque surfaces. */
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) {
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) {
   --canvas:var(--paper); --bg:var(--paper); --bg2:var(--panel); --bg3:var(--panel);
   --text:var(--ink); --muted:var(--secondary); --line:var(--rule);
   --accent:var(--mark); --accent-text:var(--mark);
   background:var(--paper); color:var(--ink);
 }
 @media(max-width:767px){
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .nav {padding-bottom:env(safe-area-inset-bottom,0px); border-top:1px solid var(--rule)}
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .nav > :is(a,button) {min-height:44px; color:var(--secondary)}
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .nav > a.on {color:var(--mark)}
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np {padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right)); padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-tabs {gap:4px;justify-content:space-between}
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-tabs button {padding:0 8px;min-height:44px;font-size:12px;flex:1;white-space:nowrap}
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-top {gap:2px}
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-label {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .nav {padding-bottom:env(safe-area-inset-bottom,0px); border-top:1px solid var(--rule)}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .nav > :is(a,button) {min-height:44px; color:var(--secondary)}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .nav > a.on {color:var(--mark)}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np {padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right)); padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-tabs {gap:4px;justify-content:space-between}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-tabs button {padding:0 8px;min-height:44px;font-size:12px;flex:1;white-space:nowrap}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-top {gap:2px}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-label {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(main,.mobile-top,.view-toolbar,.sidebar,.topbar,.app,.nav,#np) {background:var(--paper)!important;color:var(--ink)}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(.bar,.sheet-panel,dialog,.searchbox,.box,:where(.top-search) form) {background:var(--panel)!important;color:var(--ink)!important;border:1px solid var(--rule)}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(.nav,.bar,.sheet-panel,dialog,.mobile-top,.view-toolbar,.searchbox) {backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(.bar,#np,.sheet-panel,dialog) {--text:var(--ink);--muted:var(--secondary);--accent-text:var(--mark)}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(.bar,#np) :is(.icon,.bar-title,.np-label,.np-tabs button,.times,.np-text) {color:var(--ink)!important;text-shadow:none}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(.bar,#np) :is(.bar-artist,#npArtist,.np-src,.spotify-counter) {color:var(--secondary)!important;opacity:1}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(.bar,#np,.trow,.mobile-top,.sheet-panel,.library-item,.lib-list-header) .icon {min-width:44px;min-height:44px}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(.field select,.sheet-item,.chip,.set-row,.bar-track,.np-lyric-line,.btn,.mode-switch button) {min-height:44px}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(.trow,.library-item,.library-list>a) {min-height:64px}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .searchbox input {color:var(--ink)!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .searchbox input::placeholder {color:var(--secondary);opacity:1}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-bg, body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np::after {display:none!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-top::after {display:none}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np :is(.np-top,.np-foot,.np-panel,.np-lyrics-mini) {background:var(--paper);color:var(--ink);text-shadow:none}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-lyrics .ly {color:var(--secondary)!important;filter:none!important;opacity:1;min-height:44px}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-lyrics .ly.on, body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .icon.on {color:var(--mark)!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-tabs button.on, body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(#np,.bar) .icon.play {background:var(--mark)!important;color:var(--play-ink)!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .bar #barProg {background:var(--mark)}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-seek input {accent-color:var(--mark);--accent:var(--mark)}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np #npArtist {min-width:44px;min-height:44px;text-align:left}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-info {align-items:center}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .sheet-item {color:var(--ink)}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal])[data-anim=reduced] :is(.nav,.bar,#np,.ui-style-card,.trow,.sheet-panel,.np-art,.ly) {transition:none!important;animation:none!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(main,.mobile-top,.view-toolbar,.sidebar,.topbar,.app,.nav,#np) {background:var(--paper)!important;color:var(--ink)}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(.bar,.sheet-panel,dialog,.searchbox,.box,:where(.top-search) form) {background:var(--panel)!important;color:var(--ink)!important;border:1px solid var(--rule)}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(.nav,.bar,.sheet-panel,dialog,.mobile-top,.view-toolbar,.searchbox) {backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(.bar,#np,.sheet-panel,dialog) {--text:var(--ink);--muted:var(--secondary);--accent-text:var(--mark)}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(.bar,#np) :is(.icon,.bar-title,.np-label,.np-tabs button,.times,.np-text) {color:var(--ink)!important;text-shadow:none}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(.bar,#np) :is(.bar-artist,#npArtist,.np-src,.spotify-counter) {color:var(--secondary)!important;opacity:1}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(.bar,#np,.trow,.mobile-top,.sheet-panel,.library-item,.lib-list-header) .icon {min-width:44px;min-height:44px}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(.field select,.sheet-item,.chip,.set-row,.bar-track,.np-lyric-line,.btn,.mode-switch button) {min-height:44px}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(.trow,.library-item,.library-list>a) {min-height:64px}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .searchbox input {color:var(--ink)!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .searchbox input::placeholder {color:var(--secondary);opacity:1}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-bg, body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np::after {display:none!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-top::after {display:none}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np :is(.np-top,.np-foot,.np-panel,.np-lyrics-mini) {background:var(--paper);color:var(--ink);text-shadow:none}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-lyrics .ly {color:var(--secondary)!important;filter:none!important;opacity:1;min-height:44px}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-lyrics .ly.on, body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .icon.on {color:var(--mark)!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-tabs button.on, body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(#np,.bar) .icon.play {background:var(--mark)!important;color:var(--play-ink)!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .bar #barProg {background:var(--mark)}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-seek input {accent-color:var(--mark);--accent:var(--mark)}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np #npArtist {min-width:44px;min-height:44px;text-align:left}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-info {align-items:center}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .sheet-item {color:var(--ink)}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero])[data-anim=reduced] :is(.nav,.bar,#np,.ui-style-card,.trow,.sheet-panel,.np-art,.ly) {transition:none!important;animation:none!important}
 .ui-mini-player {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
 .ui-mini-player i {display:block;width:62px;aspect-ratio:1;background:linear-gradient(145deg,#ffb779,#be5363 48%,#53295a 49%,#17182b)}
 .ui-mini-player b {width:48%;height:4px;background:currentColor}
 .ui-mini-player span {width:12px;height:12px;background:currentColor;box-shadow:-22px 0 0 -3px currentColor,22px 0 0 -3px currentColor;border-radius:50%}
 
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np #npTitle {color:var(--ink)!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np #npCanvasStatus {color:var(--secondary)!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-seek input::-webkit-slider-thumb {background:var(--mark)!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-seek input::-moz-range-thumb {background:var(--mark)!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(.btn.primary,.actions .btn.white,.avatar) {background:var(--mark)!important;color:var(--play-ink)!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-tabs button.on, body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .icon.play, body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #bar .icon.play {color:var(--play-ink)!important}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-ctrls {gap:3px}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .sheet-panel {padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np #npTitle {color:var(--ink)!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np #npCanvasStatus {color:var(--secondary)!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-seek input::-webkit-slider-thumb {background:var(--mark)!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-seek input::-moz-range-thumb {background:var(--mark)!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(.btn.primary,.actions .btn.white,.avatar) {background:var(--mark)!important;color:var(--play-ink)!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-tabs button.on, body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .icon.play, body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #bar .icon.play {color:var(--play-ink)!important}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-ctrls {gap:3px}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .sheet-panel {padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 @media(max-width:360px){
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np {padding-inline:12px}
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-tabs button {padding-inline:3px;gap:3px}
-  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-label {letter-spacing:0;font-size:11px}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np {padding-inline:12px}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-tabs button {padding-inline:3px;gap:3px}
+  body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-label {letter-spacing:0;font-size:11px}
 }
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) #np .np-seek input[type=range] {height:44px;margin-block:-10px;display:block}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) :is(.list-tools button,.list-tools input,.library-item a,.mobile-top .avatar,.sheet-panel button) {min-height:44px;min-width:44px}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .browse-card {color:var(--ink);background:var(--panel);border:1px solid var(--rule)}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .browse-card small {color:var(--secondary);opacity:1}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .browse-card svg {color:var(--mark)}
-body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal]) .quick-item {background:var(--panel);color:var(--ink)}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np .np-seek input[type=range] {height:44px;margin-block:-10px;display:block}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) :is(.list-tools button,.list-tools input,.library-item a,.mobile-top .avatar,.sheet-panel button) {min-height:44px;min-width:44px}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .browse-card {color:var(--ink);background:var(--panel);border:1px solid var(--rule)}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .browse-card small {color:var(--secondary);opacity:1}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .browse-card svg {color:var(--mark)}
+body:is([data-ui=vinyl],[data-ui=neon],[data-ui=minimal],[data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) .quick-item {background:var(--panel);color:var(--ink)}
+/* 4.3: the new styles paint the whole Now Playing background; the header and footer stay see-through */
+body:is([data-ui=amp],[data-ui=pocket],[data-ui=tape],[data-ui=aero]) #np :is(.np-top,.np-foot,.np-panel,.np-lyrics-mini) {background:transparent}

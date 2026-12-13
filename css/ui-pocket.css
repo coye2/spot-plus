@@ -1,0 +1,59 @@
+/* Pocket (4.3): a 2000s pocket music player. A small bright screen with a blue title strip, and the controls
+   on a round wheel: back and next on the sides, play in the middle. */
+body[data-ui=pocket] {
+  --paper:#16171a;--panel:#232428;--ink:#f2f3f5;--secondary:#a9adb5;--rule:#3a3c42;--mark:#4aa8ff;--play-ink:#fff;
+  --shell:linear-gradient(180deg,#2c2d31,#121316);--wheel:#2a2b30;--wheel-ink:#d9dbe0;--screen:linear-gradient(180deg,#ffffff,#e4ebf3);--screen-ink:#0e1a2b;
+}
+body[data-ui=pocket][data-mode=light] {
+  --paper:#eceef1;--panel:#fff;--ink:#121418;--secondary:#5a5f69;--rule:#cfd3da;--mark:#1f6fd6;--play-ink:#fff;
+  --shell:linear-gradient(180deg,#fbfbfc,#dcdfe4);--wheel:#f6f7f9;--wheel-ink:#7b808a;
+}
+body[data-ui=pocket] :is(main,#np) {background:var(--shell)!important}
+body[data-ui=pocket] :is(h1,h2,.sheet-title,.mobile-top>span) {font-weight:700;letter-spacing:-.02em}
+
+/* The screen: art, song and time sit on a bright little display with a blue title strip */
+body[data-ui=pocket] #np .np-info {position:relative;background:var(--screen);border-radius:10px 10px 0 0;padding:30px 12px 6px;box-shadow:inset 0 0 0 1px #8b96a6}
+body[data-ui=pocket] #np .np-info::before {content:"Now Playing";position:absolute;left:0;right:0;top:0;height:22px;border-radius:10px 10px 0 0;background:linear-gradient(180deg,#8cc8ff,#2a7ad8);color:#fff;font:700 12px/22px var(--sp-font);text-align:center;text-shadow:0 1px 0 #0004}
+body[data-ui=pocket] #np .np-seek {background:var(--screen);border-radius:0 0 10px 10px;padding:0 12px 6px;box-shadow:inset 0 0 0 1px #8b96a6;margin-top:0}
+body[data-ui=pocket] #np :is(#npTitle,.times) {color:var(--screen-ink)!important}
+body[data-ui=pocket] #np #npArtist {color:#41526b!important}
+body[data-ui=pocket] #np .np-info .icon {color:var(--screen-ink)!important}
+body[data-ui=pocket] #np .np-seek input {accent-color:#2a7ad8}
+body[data-ui=pocket] #np[data-mode=art] #npArt {border-radius:6px!important;box-shadow:0 8px 24px #0006!important}
+body[data-ui=pocket] #np[data-mode=art] .np-art {max-width:min(64vw,30dvh,340px);margin-inline:auto}
+
+/* The wheel */
+body[data-ui=pocket] #np .np-ctrls {
+  display:grid!important;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;gap:0!important;
+  width:min(52vw,24dvh,210px);aspect-ratio:1;margin:6px auto 2px;border-radius:50%;padding:6px;
+  background:radial-gradient(circle,transparent 0 31%,var(--wheel) 31.5%);box-shadow:inset 0 2px 3px #0003,0 1px 0 #fff3,0 0 0 1px var(--rule);
+}
+body[data-ui=pocket] #np .np-ctrls>* {margin:0!important;color:var(--wheel-ink)!important;background:transparent!important;box-shadow:none!important}
+body[data-ui=pocket] #np .np-ctrls>:nth-child(1) {grid-area:1/1}
+body[data-ui=pocket] #np .np-ctrls>:nth-child(2) {grid-area:3/1}
+body[data-ui=pocket] #np .np-ctrls>:nth-child(3) {grid-area:2/1}
+body[data-ui=pocket] #np .np-ctrls>:nth-child(4) {grid-area:2/2}
+body[data-ui=pocket] #np .np-ctrls>:nth-child(5) {grid-area:2/3}
+body[data-ui=pocket] #np .np-ctrls>:nth-child(6) {grid-area:3/3}
+body[data-ui=pocket] #np .np-ctrls>:nth-child(7) {grid-area:1/3}
+body[data-ui=pocket] #np .np-ctrls>:nth-child(n+8) {display:none}
+body[data-ui=pocket] #np .icon.play.huge {width:100%!important;height:100%!important;border-radius:50%!important;background:var(--shell)!important;color:var(--ink)!important;box-shadow:inset 0 1px 0 #fff4,0 0 0 1px var(--rule)!important}
+body[data-ui=pocket] #np .np-ctrls .icon.on {color:var(--mark)!important}
+
+/* Lists: tidy rows with a blue highlight like a menu on the little screen */
+body[data-ui=pocket] .trow.playing {background:linear-gradient(180deg,#8cc8ff,#2a7ad8);border-radius:6px}
+body[data-ui=pocket] .trow.playing :is(.ttitle,.tsub,.tdur) {color:#fff!important}
+body[data-ui=pocket] :is(.trow,.library-item) {border-bottom:1px solid var(--rule)}
+body[data-ui=pocket] :is(.tcover,.library-art,.card img) {border-radius:6px!important}
+body[data-ui=pocket] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:14px;background:var(--panel)!important}
+body[data-ui=pocket] .chip {border-radius:999px!important}
+body[data-ui=pocket] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:linear-gradient(180deg,#8cc8ff,#2a7ad8)!important;color:#fff!important;border-color:transparent}
+body[data-ui=pocket] #bar.bar {border-radius:14px;background:var(--panel)!important;box-shadow:0 6px 18px #0004}
+body[data-ui=pocket] #bar #barArt {border-radius:6px}
+body[data-ui=pocket] .bar #barProg {background:linear-gradient(90deg,#8cc8ff,#2a7ad8)}
+body[data-ui=pocket] .nav a.on {color:var(--mark)}
+
+.ui-mini-pocket {background:linear-gradient(180deg,#fbfbfc,#dcdfe4);color:#7b808a}
+.ui-mini-pocket i {width:52px;border-radius:4px;box-shadow:0 -8px 0 #2a7ad8}
+.ui-mini-pocket b {display:none}
+.ui-mini-pocket span {width:30px;height:30px;background:transparent;border-radius:50%;box-shadow:0 0 0 7px #f6f7f9,0 0 0 8px #c9ccd3}

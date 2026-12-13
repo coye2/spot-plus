@@ -16,6 +16,10 @@ export const UI_STYLES = Object.freeze({
   vinyl: { id: 'vinyl', name: 'Vinyl', tagline: 'Paper sleeves, warm tones, and a spinning record.' },
   neon: { id: 'neon', name: 'Neon', tagline: 'Bold type and bright lights tuned to your cover art.' },
   minimal: { id: 'minimal', name: 'Minimal', tagline: 'Roomy lists, clean lines, and larger controls.' },
+  amp: { id: 'amp', name: 'Amp', tagline: 'A late-’90s desktop player: brushed steel, a green LCD and bevelled buttons.' },
+  pocket: { id: 'pocket', name: 'Pocket', tagline: 'A 2000s pocket player: a bright little screen and a round control wheel.' },
+  tape: { id: 'tape', name: 'Tape', tagline: 'A ’70s cassette deck: tape label in marker, reels and chunky keys.' },
+  aero: { id: 'aero', name: 'Aero', tagline: 'Y2K glossy glass: sky gradients, aqua orb buttons and reflections.' },
 });
 
 export const PLAYER_BACKGROUNDS = Object.freeze([

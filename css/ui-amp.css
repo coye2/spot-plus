@@ -1,0 +1,57 @@
+/* Amp (4.3): a late-'90s desktop player skin. Brushed steel, a glowing green LCD for the song and time,
+   bevelled buttons and a playlist with a blue selection bar. Inspired by the era; no logos or skins copied. */
+@font-face{font-family:VT323;src:url('../fonts/vt323.woff2') format('woff2');font-display:swap}
+body[data-ui=amp] {
+  --paper:#23242c;--panel:#30313b;--ink:#e7e8ef;--secondary:#a0a2b3;--rule:#4b4d5d;--mark:#2bff7a;--play-ink:#04120a;
+  --lcd:#040806;--lcd-ink:#2bff7a;--lcd-dim:#1c9c50;--steel:linear-gradient(180deg,#555868,#2b2c36);--lit:#ffffff3a;--shade:#00000099;
+}
+body[data-ui=amp][data-mode=light] {
+  --paper:#c6c8d0;--panel:#dcdee5;--ink:#14151b;--secondary:#454857;--rule:#8f92a0;--mark:#0b8f3e;--play-ink:#fff;
+  --steel:linear-gradient(180deg,#f1f2f6,#b4b7c2);--lit:#ffffffd0;--shade:#0000005c;
+}
+body[data-ui=amp] :is(main,#np) {background:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 3px),var(--paper)!important}
+body[data-ui=amp] :is(h1,h2,.sheet-title,.mobile-top>span,.np-label,.nav>:is(a,button),.times,.tdur,.tnum) {font-family:VT323,ui-monospace,monospace!important;text-transform:uppercase;letter-spacing:.06em;font-weight:400}
+body[data-ui=amp] h1 {font-size:clamp(34px,9vw,46px)}
+body[data-ui=amp] .np-label {font-size:16px!important}
+
+/* The LCD: song, artist and time glow green on black */
+body[data-ui=amp] #np .np-info {background:var(--lcd);border-radius:3px;padding:10px 12px;box-shadow:inset 2px 2px 0 var(--shade),inset -2px -2px 0 var(--lit)}
+body[data-ui=amp] #np #npTitle {font:400 clamp(30px,8.6vw,40px)/1 VT323,monospace!important;text-transform:uppercase;color:var(--lcd-ink)!important;text-shadow:0 0 8px #2bff7a88}
+body[data-ui=amp] #np #npArtist {font:400 20px/1.1 VT323,monospace!important;text-transform:uppercase;color:var(--lcd-dim)!important}
+body[data-ui=amp] #np .np-info .icon {color:var(--lcd-ink)!important}
+body[data-ui=amp] #np .times {font-size:18px;color:var(--ink)!important}
+body[data-ui=amp] #np .np-seek input {accent-color:var(--mark)}
+body[data-ui=amp] #np[data-mode=art] #npArt {border-radius:2px!important;box-shadow:inset 0 0 0 1px #000,2px 2px 0 var(--shade),-2px -2px 0 var(--lit)!important}
+
+/* Bevelled steel buttons */
+body[data-ui=amp] :is(#np .np-ctrls .icon,.chip,.np-tabs button,.btn) {border-radius:3px!important;background:var(--steel)!important;border:1px solid #0008;box-shadow:inset 1px 1px 0 var(--lit),inset -1px -1px 0 var(--shade)!important}
+body[data-ui=amp] #np .np-ctrls .icon:active {box-shadow:inset 2px 2px 0 var(--shade)!important}
+body[data-ui=amp] #np .icon.play.huge {background:linear-gradient(180deg,#5dff9e,#109a48)!important;color:var(--play-ink)!important;border-radius:4px!important}
+body[data-ui=amp] .chip:is(.on,[aria-pressed=true],[aria-selected=true]), body[data-ui=amp] #np .np-tabs button.on {background:var(--lcd)!important;color:var(--lcd-ink)!important;box-shadow:inset 2px 2px 0 var(--shade)!important}
+body[data-ui=amp] #np .np-lyric-line {background:var(--lcd);color:var(--lcd-ink)!important;font:400 22px/1.15 VT323,monospace;border-radius:3px;padding:8px 12px;box-shadow:inset 2px 2px 0 var(--shade)}
+body[data-ui=amp] #np .ly.on {color:var(--lcd-ink)!important;font-family:VT323,monospace;font-size:1.25em}
+
+/* Playlist: dark list, blue selection bar, green times */
+body[data-ui=amp] :is(.trow,.library-item) {border-bottom:1px solid var(--rule);border-radius:0}
+body[data-ui=amp] .trow.playing {background:#0a2a8a;box-shadow:inset 0 0 0 1px #4f7bff}
+body[data-ui=amp] .trow.playing :is(.ttitle,.tsub) {color:#fff!important}
+body[data-ui=amp] .tdur {color:var(--mark);font-size:17px}
+body[data-ui=amp] :is(.tcover,.library-art,.card img,.quick-item img) {border-radius:2px!important}
+body[data-ui=amp] :is(.set-group,.sheet-panel,dialog,.box,.phead) {border-radius:4px;background:var(--panel)!important;box-shadow:inset 1px 1px 0 var(--lit),inset -1px -1px 0 var(--shade)}
+body[data-ui=amp] .searchbox {border-radius:2px;background:var(--lcd)!important;box-shadow:inset 2px 2px 0 var(--shade)}
+body[data-ui=amp] .searchbox input {color:var(--lcd-ink)!important;font-family:VT323,monospace;font-size:20px}
+
+/* Mini player: a strip of LCD */
+body[data-ui=amp] #bar.bar {background:var(--lcd)!important;border:2px solid #000;border-radius:3px;box-shadow:inset 0 0 0 1px #2bff7a33}
+body[data-ui=amp] #bar.bar :is(.bar-title,.icon) {color:var(--lcd-ink)!important;font-family:VT323,monospace;font-size:20px;text-transform:uppercase}
+body[data-ui=amp] #bar.bar .bar-artist {color:var(--lcd-dim)!important;font-family:VT323,monospace;font-size:16px;text-transform:uppercase}
+body[data-ui=amp] #bar .icon.play {background:var(--lcd-ink)!important;color:var(--lcd)!important}
+body[data-ui=amp] .bar #barProg {background:var(--lcd-ink)}
+body[data-ui=amp] .nav {background:var(--steel)!important;border-top:1px solid #000}
+body[data-ui=amp] .nav>:is(a,button) {font-size:15px}
+body[data-ui=amp] .nav a.on {color:var(--mark)}
+
+.ui-mini-amp {background:repeating-linear-gradient(0deg,#ffffff0a 0 1px,transparent 1px 3px),#2b2c36;color:#2bff7a}
+.ui-mini-amp i {border-radius:2px;box-shadow:inset 0 0 0 2px #000,2px 2px 0 #0009}
+.ui-mini-amp b {height:8px;background:#040806;box-shadow:inset 0 0 0 1px #2bff7a}
+.ui-mini-amp span {border-radius:2px}

@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.3.0 — Four new looks
+_2026-12-13_
+
+- Amp: a late-’90s desktop player. Brushed steel, the song and time glowing on a green screen, bevelled buttons, and a blue bar on the song that’s playing.
+- Pocket: a 2000s pocket player. The song sits on a bright little screen with a blue title strip, and the controls are on a round wheel: back and next on the sides, play in the middle.
+- Tape: a ’70s cassette deck. The cover sits in a cassette with two reels, the song is written on the tape label in marker, the buttons are chunky deck keys, and a sunset stripe runs above the tabs.
+- Aero: Y2K glossy glass. Sky gradients, shiny glass panels, aqua bubble buttons and a soft reflection under the cover.
+- Find them in Settings → Appearance → Interface Style. Each has a dark and a light version, and switching never stops the music.
+
 ## 4.2.0 — Stays playing, new Vinyl and Neon
 _2026-12-13_
 

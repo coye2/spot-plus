@@ -1,6 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.3.0', date: '2026-12-13', title: 'Four new looks', items: [
+    'Amp: a late-’90s desktop player. Brushed steel, the song and time glowing on a green screen, bevelled buttons, and a blue bar on the song that’s playing.',
+    'Pocket: a 2000s pocket player. The song sits on a bright little screen with a blue title strip, and the controls are on a round wheel: back and next on the sides, play in the middle.',
+    'Tape: a ’70s cassette deck. The cover sits in a cassette with two reels, the song is written on the tape label in marker, the buttons are chunky deck keys, and a sunset stripe runs above the tabs.',
+    'Aero: Y2K glossy glass. Sky gradients, shiny glass panels, aqua bubble buttons and a soft reflection under the cover.',
+    'Find them in Settings → Appearance → Interface Style. Each has a dark and a light version, and switching never stops the music.',
+  ]},
   {version: '4.2.0', date: '2026-12-13', title: 'Stays playing, new Vinyl and Neon', items: [
     'Fixed: on iPhone, a long listening session kept a full copy of every song already played in memory. After a while iOS closed Spot+ in the background, the music stopped and the lock screen went to Apple Music. Songs you’ve heard now give their memory back, and only 40 saved song openings are kept in memory at a time.',
     'The playback report now says when iOS paused Spot+ (a call, Siri or another app taking the audio) and when iOS closed it while it was playing.',

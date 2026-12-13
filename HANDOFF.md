@@ -1,5 +1,13 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.3.0 (2026-12-13): four more interface styles
+- New ids in js/ui-engine.js UI_STYLES: amp, pocket, tape, aero (picker cards come from UI_STYLES automatically; previews are `.ui-mini-<id>` at the end of each CSS file).
+- css/ui-amp.css (VT323 LCD, steel bevels), css/ui-pocket.css (screen + 3x3-grid control wheel; nth-child placement assumes the 7 buttons in .np-ctrls), css/ui-tape.css (cassette shell via .np-art padding + ::before reels, Permanent Marker label), css/ui-aero.css (gloss + orb buttons, -webkit-box-reflect cover).
+- ui-shared.css selector list extended to the four ids, plus a rule that makes the Now Playing header/footer transparent for them.
+- Fonts added with licenses: fonts/vt323.woff2 (OFL), fonts/permanent-marker.woff2 (Apache-2.0), from @fontsource. Both are in sw.js's shell list.
+- Researched: classic desktop player skins and 2000s pocket players; on GitHub, Webamp and a "Spotify 2006" project with three retro skins over a modern player. Nothing was copied (no skins, logos or code); the styles are original CSS in the spirit of those eras.
+- Checked by screenshots at 390x844, dark and light.
+
 ## 4.2.0 (2026-12-13): background memory, swipe to queue, Vinyl/Neon redesign
 - Report: playback stopped ~4 min into "Without You" with the screen off and came back at 0 s (iOS closed the page); the user saw Apple Music take over the lock screen. Cause found: `SeamlessStream.segments[i].blob` (a whole-song copy) was kept for every song in a gapless session. `evictOld()` now nulls blobs before `cur - 1`. `heal()` only uses segments from `cur`, so this is safe.
 - intro-cache.js: `memo` holds metadata only; bytes live in `hot` (40 most recent, ~7.5 MB). `getIntro` returns null (and promotes) when bytes aren't hot; `promoteIntro` loads from IndexedDB; intro-warm promotes queue songs.

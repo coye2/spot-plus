@@ -1,0 +1,59 @@
+/* Tape (4.3): a '70s cassette deck. The cover sits in a cassette shell with two reels, the song is written on the
+   tape label in marker, the buttons are chunky deck keys, and a sunset stripe runs above the tab bar. */
+@font-face{font-family:'Permanent Marker';src:url('../fonts/permanent-marker.woff2') format('woff2');font-display:swap}
+body[data-ui=tape] {
+  --paper:#1e1a16;--panel:#2a241e;--ink:#f6ecda;--secondary:#cdbb9c;--rule:#4a3f33;--mark:#ff8a1f;--play-ink:#1e1a16;
+  --label:#fff6e3;--label-ink:#2a2118;--label-line:#e2d3b5;--key:#e3dccd;--key-edge:#8f867a;--shell:#2b2724;
+}
+body[data-ui=tape][data-mode=light] {
+  --paper:#f0e6d2;--panel:#fbf4e6;--ink:#2a2118;--secondary:#6d5c48;--rule:#d6c6a8;--mark:#d9560f;--play-ink:#fff;--shell:#3a3430;
+}
+body[data-ui=tape] :is(main,#np) {background:var(--paper)!important}
+body[data-ui=tape] :is(h1,.sheet-title,.mobile-top>span) {font-family:'Permanent Marker',cursive!important;font-weight:400;letter-spacing:.01em}
+
+/* The cassette */
+body[data-ui=tape] #np[data-mode=art] .np-art {background:var(--shell);border-radius:16px;padding:12px 12px 52px;box-shadow:0 12px 24px #0006,inset 0 0 0 2px #ffffff14}
+body[data-ui=tape] #np[data-mode=art] .np-art::before {
+  content:"";inset:auto 16% 10px;height:34px;width:auto;border-radius:18px;opacity:1;filter:none;transform:none;transition:none;
+  background:
+    radial-gradient(circle at 17px 50%,#f2ece2 0 4px,#151210 4.5px 11px,#6a5d50 11.5px 13px,transparent 13.5px),
+    radial-gradient(circle at calc(100% - 17px) 50%,#f2ece2 0 4px,#151210 4.5px 11px,#6a5d50 11.5px 13px,transparent 13.5px),
+    linear-gradient(transparent 38%,#5b4b3e 38% 62%,transparent 62%),
+    #0f0d0c;
+  box-shadow:inset 0 0 0 2px #ffffff1c;
+}
+body[data-ui=tape] #np[data-mode=art] #npArt {border-radius:6px!important;box-shadow:none!important}
+
+/* The tape label */
+body[data-ui=tape] #np .np-text {background:repeating-linear-gradient(transparent 0 27px,var(--label-line) 27px 28px),var(--label);padding:6px 12px 8px;border-radius:3px;transform:rotate(-.8deg);box-shadow:0 2px 6px #0003}
+body[data-ui=tape] #np #npTitle {font:400 clamp(24px,7vw,32px)/1.15 'Permanent Marker',cursive!important;color:var(--label-ink)!important}
+body[data-ui=tape] #np #npArtist {font:400 17px/1.4 'Permanent Marker',cursive!important;color:#9a3d0a!important}
+body[data-ui=tape] #np .np-seek input {accent-color:var(--mark)}
+
+/* Deck keys */
+body[data-ui=tape] #np .np-ctrls {gap:6px!important}
+body[data-ui=tape] #np .np-ctrls .icon {border-radius:6px!important;background:var(--key)!important;color:#2a2118!important;box-shadow:0 5px 0 var(--key-edge),0 7px 10px #0004!important;transform:translateY(-3px)}
+body[data-ui=tape] #np .np-ctrls .icon:active {transform:translateY(1px);box-shadow:0 1px 0 var(--key-edge)!important}
+body[data-ui=tape] #np .icon.play.huge {background:var(--mark)!important;color:#fff!important;box-shadow:0 5px 0 #8a3507,0 8px 14px #0005!important}
+body[data-ui=tape] #np .np-ctrls .icon.on {background:#ffd29a!important}
+body[data-ui=tape] #np .np-lyric-line {background:var(--label);color:var(--label-ink)!important;border-radius:3px;font-family:'Permanent Marker',cursive;padding:8px 12px}
+body[data-ui=tape] #np .np-tabs button {border-radius:6px}
+
+/* Lists, chips, mini player */
+body[data-ui=tape] :is(.tcover,.library-art,.card img,.quick-item img) {border-radius:4px!important}
+body[data-ui=tape] :is(.trow,.library-item) {border-bottom:1px solid var(--rule)}
+body[data-ui=tape] .trow.playing .ttitle {color:var(--mark)!important}
+body[data-ui=tape] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:10px;background:var(--panel)!important}
+body[data-ui=tape] .chip {border-radius:6px!important;background:var(--panel);box-shadow:0 3px 0 var(--rule)}
+body[data-ui=tape] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:var(--mark)!important;color:#fff!important;box-shadow:0 3px 0 #8a3507}
+body[data-ui=tape] #bar.bar {border-radius:10px;background:var(--shell)!important;color:#f6ecda!important}
+body[data-ui=tape] #bar.bar :is(.bar-title,.icon) {color:#f6ecda!important}
+body[data-ui=tape] #bar.bar .bar-artist {color:#cdbb9c!important}
+body[data-ui=tape] #bar .icon.play {background:var(--mark)!important;color:#fff!important}
+/* sunset stripes above the tab bar */
+body[data-ui=tape] .nav {border-top:0!important;box-shadow:0 -3px 0 #f6b21a,0 -6px 0 #ff8a1f,0 -9px 0 #d9480f,0 -12px 0 #7a2a12}
+body[data-ui=tape] .nav a.on {color:var(--mark)}
+
+.ui-mini-tape {background:#f0e6d2;color:#d9560f}
+.ui-mini-tape i {width:70px;aspect-ratio:1.55;border-radius:6px;background:radial-gradient(circle at 28% 62%,#f2ece2 0 3px,#151210 3.5px 8px,transparent 8.5px),radial-gradient(circle at 72% 62%,#f2ece2 0 3px,#151210 3.5px 8px,transparent 8.5px),linear-gradient(#fff6e3 0 40%,#3a3430 40%)}
+.ui-mini-tape b {box-shadow:0 4px 0 #f6b21a,0 8px 0 #7a2a12}

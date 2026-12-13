@@ -1,0 +1,45 @@
+/* Aero (4.3): Y2K glossy glass. Sky gradients, bubbly glass panels with a shine on top, aqua orb buttons and a cover
+   with a soft reflection underneath. */
+body[data-ui=aero] {
+  --paper:#e6f6ff;--panel:#ffffffb8;--ink:#06324f;--secondary:#33607f;--rule:#ffffffcc;--mark:#0596d8;--play-ink:#fff;
+  --sky:linear-gradient(180deg,#a9dcff 0%,#e6f6ff 38%,#eafbe9 100%);--gloss:linear-gradient(180deg,#ffffffe6,#ffffff8c 48%,#ffffff4d 50%,#ffffffa6);
+  --orb:radial-gradient(120% 90% at 50% 110%,#8ff0ff 0,#16b2ee 42%,#0572ad 100%);--glow:#0369a140;
+}
+body[data-ui=aero][data-mode=dark] {
+  --paper:#062536;--panel:#ffffff1c;--ink:#e9f8ff;--secondary:#9fd0ea;--rule:#ffffff33;--mark:#45d4ff;
+  --sky:linear-gradient(180deg,#0b4d6e 0%,#062536 45%,#06302a 100%);--gloss:linear-gradient(180deg,#ffffff38,#ffffff14 48%,#ffffff08 50%,#ffffff1a);--glow:#00000066;
+}
+body[data-ui=aero] :is(main,#np) {background:var(--sky)!important}
+body[data-ui=aero] :is(h1,h2,.sheet-title,.mobile-top>span,#npTitle) {font-family:ui-rounded,'SF Pro Rounded',var(--sp-font)!important;font-weight:700;letter-spacing:-.01em}
+
+/* Glass with a shine on top */
+body[data-ui=aero] :is(.set-group,.sheet-panel,dialog,.box,.phead,.quick-item,#bar.bar,.searchbox) {background:var(--gloss),var(--panel)!important;border:1px solid var(--rule)!important;border-radius:18px;box-shadow:0 6px 18px var(--glow),inset 0 1px 0 #fff!important}
+body[data-ui=aero] :is(.sheet-panel,dialog,#bar.bar) {backdrop-filter:blur(18px) saturate(1.6)!important;-webkit-backdrop-filter:blur(18px) saturate(1.6)!important}
+body[data-ui=aero] .searchbox {border-radius:999px}
+
+/* Now Playing: a cover with a reflection, aqua orbs */
+body[data-ui=aero] #np[data-mode=art] #npArt {border-radius:18px!important;box-shadow:0 14px 30px var(--glow)!important;-webkit-box-reflect:below 4px linear-gradient(transparent 72%,#ffffff40)}
+body[data-ui=aero] #np #npArtist {color:var(--mark)!important;font-weight:600}
+body[data-ui=aero] #np .np-seek input {accent-color:var(--mark)}
+body[data-ui=aero] #np .np-ctrls .icon {border-radius:50%!important;background:var(--gloss),#ffffff59!important;border:1px solid var(--rule);box-shadow:0 3px 8px var(--glow)!important}
+body[data-ui=aero] #np .icon.play.huge, body[data-ui=aero] #bar .icon.play {background:linear-gradient(180deg,#ffffffb3 0 42%,transparent 43%),var(--orb)!important;color:#fff!important;border:1px solid #ffffffb0;box-shadow:0 8px 18px #0572ad66,inset 0 -3px 6px #0004!important}
+body[data-ui=aero] #np .np-ctrls .icon.on {color:var(--mark)!important}
+body[data-ui=aero] #np .np-tabs button {border-radius:999px;background:var(--gloss),#ffffff40;border:1px solid var(--rule)}
+body[data-ui=aero] #np .np-tabs button.on {background:linear-gradient(180deg,#ffffffb3 0 42%,transparent 43%),var(--orb)!important;color:#fff!important}
+body[data-ui=aero] #np .np-lyric-line {background:var(--gloss),var(--panel);border:1px solid var(--rule);border-radius:16px;padding:10px 14px}
+
+/* Lists and chips */
+body[data-ui=aero] :is(.tcover,.library-art,.card img,.quick-item img) {border-radius:12px!important;box-shadow:0 3px 8px var(--glow)}
+body[data-ui=aero] :is(.trow,.library-item) {border-bottom:1px solid #ffffff66;border-radius:12px}
+body[data-ui=aero] .trow.playing {background:var(--gloss),#ffffff70}
+body[data-ui=aero] .trow.playing .ttitle {color:var(--mark)!important}
+body[data-ui=aero] .chip {border-radius:999px!important;background:var(--gloss),#ffffff59!important;border:1px solid var(--rule)}
+body[data-ui=aero] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:linear-gradient(180deg,#ffffffb3 0 42%,transparent 43%),var(--orb)!important;color:#fff!important}
+body[data-ui=aero] #bar #barArt {border-radius:10px}
+body[data-ui=aero] .bar #barProg {background:var(--orb)}
+body[data-ui=aero] .nav {background:var(--gloss),color-mix(in srgb,var(--paper) 70%,transparent)!important;border-top:1px solid var(--rule)}
+body[data-ui=aero] .nav a.on {color:var(--mark)}
+
+.ui-mini-aero {background:linear-gradient(180deg,#a9dcff,#e6f6ff 45%,#eafbe9);color:#0596d8}
+.ui-mini-aero i {border-radius:12px;-webkit-box-reflect:below 2px linear-gradient(transparent 60%,#fff6)}
+.ui-mini-aero span {background:radial-gradient(120% 90% at 50% 110%,#8ff0ff,#16b2ee 42%,#0572ad);box-shadow:-22px 0 0 -3px #0596d8,22px 0 0 -3px #0596d8}
