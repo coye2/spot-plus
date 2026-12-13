@@ -74,3 +74,38 @@ export async function clearHistory(source){
   await new Promise((resolve,reject)=>{const tx=db.transaction('listens','readwrite'),store=tx.objectStore('listens'),request=store.openCursor();request.onsuccess=()=>{const c=request.result;if(!c)return;if(source==='all'||c.value.source===source)c.delete();c.continue();};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
   memory=memory&&source!=='all'?memory.filter(r=>r.source!==source):null;version++;
 }
+
+/* Account backup (4.12): the whole listening history in a compact form for the Spot+ account, so an imported
+   Spotify lifetime history (and Spot+'s own plays) survive a new phone or a reinstall. Songs are listed once;
+   each listen is [ended at, ms, song, source, own id]. Ids are kept exactly, so merging never doubles a listen. */
+export function compactHistory(records){
+  const songs=[],index=new Map(),plays=[];
+  for(const r of records||[]){
+    if(!r?.id||!r.artist||!r.title||!Number.isFinite(r.endedAt)||!Number.isFinite(r.ms))continue;
+    const k=JSON.stringify([r.artist,r.title,r.spotifyId||'']);
+    let i=index.get(k);if(i===undefined){i=songs.length;index.set(k,i);songs.push([r.artist,r.title,r.spotifyId||'']);}
+    const src=r.source==='spotplus'?1:0,spotifyId=JSON.stringify(['spotify',r.endedAt,r.artist,r.title,r.ms]);
+    plays.push(src===0&&r.id===spotifyId?[r.endedAt,r.ms,i]:[r.endedAt,r.ms,i,src,r.id]);
+  }
+  return {v:1,songs,plays};
+}
+export function expandHistory(c){
+  if(!c||c.v!==1||!Array.isArray(c.songs)||!Array.isArray(c.plays))return [];
+  const out=[];
+  for(const p of c.plays){
+    const s=Array.isArray(p)&&c.songs[p[2]];if(!s)continue;
+    const [endedAt,ms]=p,[artist,title,spotifyId]=s,source=p[3]===1?'spotplus':'spotify';
+    if(!Number.isFinite(endedAt)||!Number.isFinite(ms)||typeof artist!=='string'||typeof title!=='string')continue;
+    const id=typeof p[4]==='string'?p[4]:JSON.stringify(['spotify',endedAt,artist,title,ms]);
+    out.push({id,source,endedAt,ms,artist,title,spotifyId:spotifyId||''});
+  }
+  return out;
+}
+export function mergeCompact(a,b){
+  const byId=new Map();for(const r of [...expandHistory(a),...expandHistory(b)])byId.set(r.id,r);
+  return compactHistory([...byId.values()]);
+}
+/** The history for the account backup, or null when this phone's history storage doesn't answer in time. */
+export async function historyForBackup(ms=3000){
+  try{return await Promise.race([readHistory(),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),ms))]);}catch{return null;}
+}

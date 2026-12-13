@@ -47,6 +47,39 @@ export function rewindModel(records,synced,range=filters.range,now=Date.now()){
     empty:!tracks.length&&!records.length};
 }
 
+/* Every year's Wrapped from the history (4.12): minutes, plays, top artist and top song per year, newest first. */
+export function yearsSummary(records){
+  const years=new Map();
+  for(const r of records||[]){
+    const y=new Date(r.endedAt).getFullYear();if(!(y>2000))continue;
+    const Y=years.get(y)||{year:y,ms:0,plays:0,artists:new Map(),songs:new Map()};
+    Y.ms+=r.ms;if(r.ms>=PLAY_MS)Y.plays++;
+    Y.artists.set(r.artist,(Y.artists.get(r.artist)||0)+r.ms);
+    const k=r.artist+'\u0001'+r.title;Y.songs.set(k,(Y.songs.get(k)||0)+r.ms);
+    years.set(y,Y);
+  }
+  const top=m=>[...m.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+  return [...years.values()].sort((a,b)=>b.year-a.year).map(Y=>{const [artist,title]=top(Y.songs).split('\u0001');return {year:Y.year,minutes:Math.round(Y.ms/60000),plays:Y.plays,artists:Y.artists.size,topArtist:top(Y.artists),topSong:{artist,title}};}).filter(y=>y.minutes>=1);
+}
+function importCard(records){
+  const spotify=(records||[]).filter(r=>r.source==='spotify');
+  if(spotify.length>500){
+    const first=new Date(Math.min(...spotify.map(r=>r.endedAt))).getFullYear();
+    return `<p class="settings-note rw-hint">Your Spotify history since ${first} is in Spot+ (${number(spotify.length)} listens) and backed up to your Spot+ account if you’re signed in.</p>`;
+  }
+  return `<section class="box rw-bring"><h2>Bring your whole Spotify history</h2>
+  <p>Get every song you’ve ever played on Spotify into Spot+, with a Wrapped for every year. It’s yours to keep, even without Spotify.</p>
+  <ol class="rw-steps"><li>Open <a href="https://www.spotify.com/account/privacy/" target="_blank" rel="noopener">Spotify’s privacy page</a> and sign in.</li><li>Tick <b>Extended streaming history</b> (it has every play since you joined; “Account data” only has the last year) and request it.</li><li>Confirm the email Spotify sends. Your data arrives by email, usually within a few days and at most 30.</li><li>Download the ZIP and choose it here.</li></ol>
+  <button class="btn primary" data-act="rewind-import">Choose Spotify ZIP or JSON files</button>
+  <p class="settings-note">Imported history stays on this phone and is backed up to your Spot+ account when you’re signed in, so a new phone gets it too.</p></section>`;
+}
+function yearsSection(records){
+  const years=yearsSummary(records);
+  if(years.length<2&&!(records||[]).some(r=>r.source==='spotify'))return '';
+  if(!years.length)return '';
+  return `<section><h2>Your Wrapped, every year</h2><div class="rw-years">${years.map(y=>`<article class="rw-year"><b class="rw-year-n">${y.year}</b><span><b>${number(y.minutes)}</b> minutes · ${number(y.plays)} plays · ${number(y.artists)} artists</span>${y.topArtist?`<span>Top artist: <b>${esc(y.topArtist)}</b></span>`:''}${y.topSong.title?`<span>Top song: <b>${esc(y.topSong.title)}</b> · ${esc(y.topSong.artist)}</span>`:''}</article>`).join('')}</div></section>`;
+}
+
 function movement(change){
   if(change===null||change===undefined)return '';
   if(change==='new')return '<span class="stat-move new">NEW</span>';
@@ -60,7 +93,7 @@ export async function rewindView(){
   const records=cachedHistory()||await readHistory().catch(()=>[]);
   const synced=await pickStats(),m=rewindModel(records,synced);
   if(m.empty)return `<div class="rw"><header class="rw-head"><p class="kicker">Rewind</p><h1>Your music, all year</h1></header>
-  <section class="rw-empty"><div class="rw-empty-orb" aria-hidden="true"></div><h2>Your Rewind fills itself in</h2><p>Every song you play in Spot+ counts. Connect Spotify to add your listening from every other device too — it takes a minute, with no login.</p><div class="rw-empty-actions"><a class="btn primary" href="#/spotify-account">Connect Spotify</a><a class="btn" href="#/home">Start listening</a></div></section>${optionalTools()}</div>`;
+  <section class="rw-empty"><div class="rw-empty-orb" aria-hidden="true"></div><h2>Your Rewind fills itself in</h2><p>Every song you play in Spot+ counts. Connect Spotify to add your listening from every other device too — it takes a minute, with no login.</p><div class="rw-empty-actions"><a class="btn primary" href="#/spotify-account">Connect Spotify</a><a class="btn" href="#/home">Start listening</a></div></section>${importCard(records)}${optionalTools()}</div>`;
   const chip=(value,label)=>`<button class="stat-chip" data-act="rewind-range" data-value="${value}" aria-pressed="${filters.range===value}">${label}</button>`;
   const tiles=[[m.minutes,'minutes listened'],[m.plays,'songs played'],[m.artistCount,'artists'],[m.streak,'day streak']].filter(([v])=>v>0);
   const maxHour=Math.max(...m.clock.hours,1);
@@ -77,6 +110,8 @@ export async function rewindView(){
   ${m.moods.length?`<section><h2>Your daylist moods</h2><div class="rw-moods">${m.moods.map(x=>`<span>${esc(x.name.replace(/\s*daylist\s*/i,' ').trim())}</span>`).join('')}</div></section>`:''}
   ${m.recent.length?`<section><h2>Recently played</h2><ol class="stat-list">${m.recent.slice(0,10).map(t=>`<li>${art(t.cover,'rw-cover','data-track="'+esc(t.artist+'\u0001'+t.title)+'"')}<div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><small>${ago(t.endedAt)}</small></li>`).join('')}</ol></section>`:''}
   ${m.fromSpotify?'':`<p class="settings-note rw-hint">Connect Spotify to add your Spotify top music and listening here automatically. <a href="#/spotify-account">Connect</a></p>`}
+  ${yearsSection(records)}
+  ${importCard(records)}
   ${optionalTools()}</div>`;
 }
 function optionalTools(){

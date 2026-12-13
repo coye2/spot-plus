@@ -74,3 +74,14 @@
   border-radius: 10px; opacity: .55; transition: opacity .15s, background-color .15s;
 }
 .trow.swipe-armed::before { opacity: 1; background-color: var(--accent, #1db954); }
+
+/* 4.12: Rewind import guide and yearly Wrapped */
+.rw-bring {padding:16px;border-radius:16px;margin:18px 0}
+.rw-bring h2 {margin:0 0 6px}
+.rw-steps {margin:10px 0 14px;padding-left:20px;line-height:1.5}
+.rw-steps li {margin:4px 0}
+.rw-years {display:grid;gap:10px}
+.rw-year {display:grid;gap:3px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,currentColor 7%,transparent)}
+.rw-year-n {font-size:26px;font-weight:800;letter-spacing:-.02em}
+.rw-year span {color:var(--muted,#aaa);font-size:14px}
+.rw-year span b {color:var(--text,inherit)}

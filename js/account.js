@@ -6,6 +6,9 @@
 // merged instead (nothing you added on either device is lost); settings and Moments take the newer copy.
 import {STATS_URL} from './live-stats.js';
 import {mergeLibraries} from './library-sync.js';
+import {compactHistory,mergeCompact,expandHistory,historyForBackup,saveHistory} from './listening-history.js';
+// The listening history this sync read (compact), or null when it couldn't be read: then it is never uploaded.
+let lifeNow = null;
 
 export const ACCOUNT_URL = STATS_URL + '/account/';
 export const SECTIONS = ['library', 'settings', 'history', 'moments', 'spotify', 'downloads'];
@@ -96,8 +99,8 @@ export function localSection(name, store, storage = ls) {
   if (name === 'spotify') {
     const account = store.getSpotifyAccount?.() || null;
     const adds = store.readSynced('spotifyAdds', {}), covers = store.readSynced('plCovers', {});
-    if (!account && !Object.keys(adds).length && !Object.keys(covers).length) return null;
-    return {account, adds, covers};
+    if (!account && !Object.keys(adds).length && !Object.keys(covers).length && !lifeNow?.plays?.length) return null;
+    return {account, adds, covers, ...(lifeNow ? {life: lifeNow} : {})};
   }
   if (name === 'moments') {
     let key = '', nick = '';
@@ -136,7 +139,9 @@ export function mergeSection(name, local, remote) {
     const account = a && b && a.account?.id === b.account?.id ? ((a.capturedAt || 0) > (b.capturedAt || 0) ? a : b) : b || a || null;
     const adds = {...(local.adds || {})};
     for (const [id, list] of Object.entries(remote.adds || {})) adds[id] = unionBy(list, adds[id]);
-    return {account, adds, covers: {...(local.covers || {}), ...(remote.covers || {})}};
+    // Listening history: every listen from both copies (an imported Spotify lifetime history is never lost).
+    const life = local.life && remote.life ? mergeCompact(local.life, remote.life) : (local.life || remote.life);
+    return {account, adds, covers: {...(local.covers || {}), ...(remote.covers || {})}, ...(life ? {life} : {})};
   }
   if (name === 'moments') {
     // Same Moments identity as the account; the people you follow on either device are combined.
@@ -173,6 +178,7 @@ export function applySection(name, v, store, storage = ls) {
     }
     if (v.adds && typeof v.adds === 'object') store.writeSynced('spotifyAdds', v.adds);
     if (v.covers && typeof v.covers === 'object') store.writeSynced('plCovers', v.covers);
+    if (v.life) { const records = expandHistory(v.life); if (records.length) saveHistory(records).catch(() => {}); }
   } else if (name === 'moments' && /^[a-f0-9]{64}$/.test(v.key || '')) {
     try {
       storage.setItem(MOMENTS_KEY, JSON.stringify(v.key)); storage.setItem(MOMENTS_NAME, JSON.stringify(String(v.name || '').slice(0, 40)));
@@ -211,6 +217,11 @@ export async function syncAccount({store, dirty = new Set(), first = false, call
   // Moments name/key changes don't go through the store: notice them by comparing with what was last uploaded.
   const momentsNow = JSON.stringify(localSection('moments', store, storage));
   if (momentsNow !== 'null' && momentsNow !== state.momentsSig) upload.add('moments');
+  // Listening history backup: read it once per sync; upload it after an import (50+ new listens) or once a day.
+  const life = await historyForBackup();
+  lifeNow = life ? compactHistory(life) : null;
+  const lifeN = lifeNow?.plays.length || 0;
+  if (lifeNow && lifeN && (state.lifeN === undefined || lifeN - state.lifeN >= 50 || (lifeN !== state.lifeN && now - (state.lifeAt || 0) > 864e5))) upload.add('spotify');
   const keptNow = JSON.stringify(readJSON(storage, KEEP, []));
   if (state.keptSig !== undefined && keptNow !== state.keptSig) upload.add('downloads');
   for (const name of SECTIONS) {
@@ -221,11 +232,14 @@ export async function syncAccount({store, dirty = new Set(), first = false, call
       const theirs = name === 'spotify' ? await unpack(r.v) : r.v;
       const next = merging ? mergeSection(name, local, theirs) : theirs;
       applySection(name, next, store, storage);
+      if (name === 'spotify' && theirs?.life) lifeNow = lifeNow ? mergeCompact(lifeNow, theirs.life) : null;
       changedHere.push(name);
       at[name] = r.at;
       if (!merging) upload.delete(name); // the account's newer copy replaced this device's change
     }
   }
+  // Never send the Spotify section without the history when the account has one and this phone couldn't read its own.
+  if (!lifeNow) upload.delete('spotify'); // try again next sync rather than risk replacing the account's history
   const sections = {};
   for (const name of upload) {
     const v = localSection(name, store, storage);
@@ -236,6 +250,7 @@ export async function syncAccount({store, dirty = new Set(), first = false, call
     await call('push', {token: state.token, sections});
     for (const name of Object.keys(sections)) at[name] = now;
   }
+  if (sections.spotify && lifeNow) { state.lifeN = lifeNow.plays.length; state.lifeAt = now; }
   saveAccountState({...state, at, syncedAt: now, lastError: '', momentsSig: JSON.stringify(localSection('moments', store, storage)), keptSig: JSON.stringify(readJSON(storage, KEEP, []))}, storage);
   return changedHere;
 }

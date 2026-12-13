@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.12.0', date: '2026-12-13', title: 'Bring your whole Spotify history', items: [
+    "Rewind now shows a Wrapped for every year you've listened: minutes, plays, top artist and top song.",
+    "A clear guide on Rewind to bring every song you've ever played on Spotify into Spot+ (Extended streaming history).",
+    'Your imported Spotify history and your Spot+ plays are now backed up to your Spot+ account, so a new phone gets all of it.',
+  ]},
   {version: '4.12.0', date: '2026-12-13', title: 'More room for playback controls', items: [
     'Now Playing fits all five tabs on smaller phones. The cover adjusts to leave room for lyrics and controls.',
     'Larger tap targets, clearer labels and more visible selections across all 18 styles.',
