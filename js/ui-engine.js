@@ -20,6 +20,10 @@ export const UI_STYLES = Object.freeze({
   pocket: { id: 'pocket', name: 'Pocket', tagline: 'A 2000s pocket player: a bright little screen and a round control wheel.' },
   tape: { id: 'tape', name: 'Tape', tagline: 'A ’70s cassette deck: tape label in marker, reels and chunky keys.' },
   aero: { id: 'aero', name: 'Aero', tagline: 'Y2K glossy glass: sky gradients, aqua orb buttons and reflections.' },
+  glass: { id: 'glass', name: 'Glass', tagline: 'The cover’s colors blurred behind everything, a big rounded cover and clean white controls.' },
+  stream: { id: 'stream', name: 'Stream', tagline: 'Near-black with pill chips, a white round play button and the song’s color fading in from the top.' },
+  hifi: { id: 'hifi', name: 'Hi-Fi', tagline: 'Pure black, square covers, hairlines and one cool cyan accent.' },
+  wave: { id: 'wave', name: 'Wave', tagline: 'Scrub a waveform instead of a bar, with a warm orange accent.' },
 });
 
 export const PLAYER_BACKGROUNDS = Object.freeze([

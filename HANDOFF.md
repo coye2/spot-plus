@@ -1,5 +1,10 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.5.0 (2026-12-13): Glass, Stream, Hi-Fi and Wave styles
+- Asked for: Apple Music, YouTube Music, Tidal and SoundCloud style UIs. Built as styles in their spirit with neutral names (no brand names, logos or icons anywhere in the app): css/ui-glass.css, css/ui-stream.css, css/ui-hifi.css, css/ui-wave.css; registered in js/ui-engine.js, ui-shared.css list, index.html, sw.js.
+- Glass re-enables `#np .np-bg` (blurred cover) that ui-shared hides for the other styles. Wave masks the seek `input[type=range]` with an SVG waveform and fills it with `--p` (set by app.js on input/time).
+- Checked by screenshots at 390x844.
+
 ## 4.4.0 (2026-12-13): song comments in Now Playing
 - js/song-comments.js (data + safety) and js/comments-ui.js (the tab), css/comments.css. comments-ui is loaded lazily the first time the tab opens (`commentsUI()` at the end of js/app.js); `setNPMode('comments')` and `syncNP` call `show(track)`.
 - Storage: no server. NIP-22 kind 1111 events on the Moments relays (jam-mesh RELAYS), `i` = `spotplus:song:<sha256(artist|title) first 32 hex>` (songKey tidies feat./brackets/case), `t` = `spotpluscomments`. Replies: `e` + `p`. Moment: `spotplus-at` seconds. Media: `imeta` (url, m, x, dim, fallback) on the Moments Blossom HOSTS. Likes kind 7, reports kind 1984, removals kind 5 (only the author's count).

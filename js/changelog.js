@@ -1,6 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.5.0', date: '2026-12-13', title: 'Looks like your other music apps', items: [
+    'Glass: the cover’s colors blurred behind Now Playing, a big rounded cover that shrinks a little when paused, plain white controls and fading lyrics, like the big iPhone music app.',
+    'Stream: near-black, pill-shaped chips, a white round play button and the song’s color fading in from the top, like the video site’s music app.',
+    'Hi-Fi: pure black, square covers, thin lines, small spaced capitals and one cool cyan accent, like the audiophile streaming apps.',
+    'Wave: scrub the song on a waveform instead of a bar, with a warm orange accent and the title on black labels, like the creator-first sites.',
+    'All in Settings → Appearance → Interface Style, with dark and light versions.',
+  ]},
   {version: '4.4.0', date: '2026-12-13', title: 'Comments on every song', items: [
     'New Comments tab in Now Playing: talk about any song with everyone else on Spot+. Sort by top or newest, reply, like with the heart or a double tap, and see the reply count like on Instagram.',
     'Add a photo or a GIF to a comment. Photos get filters before you post (Pop, Warm, Cool, Mono, Fade, Vintage, Night). GIFs post as they are, up to 8 MB.',

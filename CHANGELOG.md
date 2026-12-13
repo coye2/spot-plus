@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.5.0 — Looks like your other music apps
+_2026-12-13_
+
+- Glass: the cover’s colors blurred behind Now Playing, a big rounded cover that shrinks a little when paused, plain white controls and fading lyrics, like the big iPhone music app.
+- Stream: near-black, pill-shaped chips, a white round play button and the song’s color fading in from the top, like the video site’s music app.
+- Hi-Fi: pure black, square covers, thin lines, small spaced capitals and one cool cyan accent, like the audiophile streaming apps.
+- Wave: scrub the song on a waveform instead of a bar, with a warm orange accent and the title on black labels, like the creator-first sites.
+- All in Settings → Appearance → Interface Style, with dark and light versions.
+
 ## 4.4.0 — Comments on every song
 _2026-12-13_
 

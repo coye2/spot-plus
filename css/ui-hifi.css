@@ -1,0 +1,36 @@
+/* Hi-Fi (4.5): in the style of the audiophile streaming apps. Pure black, crisp white type, square covers, hairlines,
+   small spaced capitals and a single cool cyan accent. */
+body[data-ui=hifi] {--paper:#000;--panel:#101012;--ink:#fff;--secondary:#9a9aa3;--rule:#ffffff1c;--mark:#3ff5e0;--play-ink:#000}
+body[data-ui=hifi][data-mode=light] {--paper:#fff;--panel:#f4f4f5;--ink:#000;--secondary:#5c5c66;--rule:#0000001a;--mark:#008f82;--play-ink:#fff}
+body[data-ui=hifi] :is(h1,h2,.mobile-top>span,#npTitle) {font-weight:600;letter-spacing:-.015em}
+body[data-ui=hifi] :is(.np-label,.set-group>h2,.times,.tdur,.nav>:is(a,button)) {text-transform:uppercase;letter-spacing:.14em;font-size:10px!important;font-weight:600}
+body[data-ui=hifi] .times {font-variant-numeric:tabular-nums}
+body[data-ui=hifi] :is(.tcover,.library-art,.card img,.quick-item img,.phead-art,.phead-art img) {border-radius:0!important}
+body[data-ui=hifi] .card.round img {border-radius:50%!important}
+body[data-ui=hifi] #np :is(.np-top,.np-foot,.np-panel,.np-lyrics-mini) {background:transparent}
+body[data-ui=hifi] #np[data-mode=art] #npArt {border-radius:0!important;box-shadow:none!important}
+body[data-ui=hifi] #np #npTitle {font-size:22px}
+body[data-ui=hifi] #np #npArtist {color:var(--secondary)!important}
+body[data-ui=hifi] #np .np-seek input {accent-color:var(--ink);height:44px}
+body[data-ui=hifi] #np .np-seek input::-webkit-slider-thumb {background:var(--ink)!important;width:2px;height:14px;border-radius:0}
+body[data-ui=hifi] #np .icon.play.huge {background:var(--ink)!important;color:var(--paper)!important;border-radius:50%!important}
+body[data-ui=hifi] #np .np-ctrls .icon.on {color:var(--mark)!important}
+body[data-ui=hifi] #np .np-tabs {border-top:1px solid var(--rule);padding-top:6px}
+body[data-ui=hifi] #np .np-tabs button {border-radius:0;background:transparent;text-transform:uppercase;letter-spacing:.12em;font-size:10px}
+body[data-ui=hifi] #np .np-tabs button.on {background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 -2px var(--mark)}
+body[data-ui=hifi] #np .ly.on {color:var(--ink)!important}
+body[data-ui=hifi] :is(.trow,.library-item) {border-bottom:1px solid var(--rule);border-radius:0}
+body[data-ui=hifi] .trow.playing .ttitle {color:var(--mark)!important}
+body[data-ui=hifi] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:0;border:1px solid var(--rule);background:var(--panel)!important}
+body[data-ui=hifi] :is(.chip,.searchbox,.btn) {border-radius:2px!important}
+body[data-ui=hifi] .chip {background:transparent;border:1px solid var(--rule)}
+body[data-ui=hifi] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:var(--ink)!important;color:var(--paper)!important;border-color:var(--ink)}
+body[data-ui=hifi] #bar.bar {border-radius:0;border:0;border-top:1px solid var(--rule);background:var(--panel)!important}
+body[data-ui=hifi] .bar #barProg {background:var(--mark)}
+body[data-ui=hifi] #bar #barArt {border-radius:0}
+body[data-ui=hifi] #bar .icon.play {background:transparent!important;color:var(--ink)!important}
+body[data-ui=hifi] .nav {background:var(--paper)!important;border-top:1px solid var(--rule)}
+body[data-ui=hifi] .nav a.on {color:var(--ink);box-shadow:inset 0 2px var(--mark)}
+.ui-mini-hifi {background:#000;color:#fff}
+.ui-mini-hifi i {border-radius:0}
+.ui-mini-hifi b {height:2px;background:linear-gradient(90deg,#3ff5e0 40%,#fff3 40%)}
