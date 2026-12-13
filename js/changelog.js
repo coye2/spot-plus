@@ -1,6 +1,14 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.4.0', date: '2026-12-13', title: 'Comments on every song', items: [
+    'New Comments tab in Now Playing: talk about any song with everyone else on Spot+. Sort by top or newest, reply, like with the heart or a double tap, and see the reply count like on Instagram.',
+    'Add a photo or a GIF to a comment. Photos get filters before you post (Pop, Warm, Cool, Mono, Fade, Vintage, Night). GIFs post as they are, up to 8 MB.',
+    'Pin a comment to a moment in the song: tap the time next to the box. Tapping that time on someone’s comment jumps the song there.',
+    'Quick emoji row for one-tap reactions.',
+    'Safety: photos are redrawn on your phone before upload, so location and camera details are removed. Strong words are masked, comments with slurs are hidden unless you choose to see them, and you can report or block anyone. A reported comment is hidden for you at once and for everyone after 3 reports; a reported photo is blurred until you tap it. Posting is limited to one comment every 8 seconds, and only photos stored on Spot+’s media hosts can load, so a comment can’t track you with an outside link.',
+    'Comments are Spot+ only: people on the official Spotify app don’t see them.',
+  ]},
   {version: '4.3.0', date: '2026-12-13', title: 'Four new looks', items: [
     'Amp: a late-’90s desktop player. Brushed steel, the song and time glowing on a green screen, bevelled buttons, and a blue bar on the song that’s playing.',
     'Pocket: a 2000s pocket player. The song sits on a bright little screen with a blue title strip, and the controls are on a round wheel: back and next on the sides, play in the middle.',

@@ -1,5 +1,12 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.4.0 (2026-12-13): song comments in Now Playing
+- js/song-comments.js (data + safety) and js/comments-ui.js (the tab), css/comments.css. comments-ui is loaded lazily the first time the tab opens (`commentsUI()` at the end of js/app.js); `setNPMode('comments')` and `syncNP` call `show(track)`.
+- Storage: no server. NIP-22 kind 1111 events on the Moments relays (jam-mesh RELAYS), `i` = `spotplus:song:<sha256(artist|title) first 32 hex>` (songKey tidies feat./brackets/case), `t` = `spotpluscomments`. Replies: `e` + `p`. Moment: `spotplus-at` seconds. Media: `imeta` (url, m, x, dim, fallback) on the Moments Blossom HOSTS. Likes kind 7, reports kind 1984, removals kind 5 (only the author's count).
+- Safety rules (all tested in tests/song-comments.test.mjs): signatures verified by query/subscribe; text only via textContent-equivalent escaping; media only from HOSTS with the URL containing the `x` hash and m = jpeg/png/webp/gif; photos redrawn through canvas (EXIF/GPS gone) with optional filters; GIFs kept as-is, 8 MB cap, magic-byte check; MASK words masked, SLURS hidden behind "Show"; 8 s rate limit + repeat-text refusal; block (moments block list), report hides for the reporter and for everyone at 3 distinct reporters; reported media blurred until tapped.
+- No GIF search: GIF APIs (GIPHY, Tenor, Klipy) all need an API key. GIFs come from the phone for now. If the user wants search, a free key on the Spot+ Relay worker would be the way.
+- Checked in Chromium at 390x844 with a fake relay (sample comments, likes, a reply, a moment chip).
+
 ## 4.3.0 (2026-12-13): four more interface styles
 - New ids in js/ui-engine.js UI_STYLES: amp, pocket, tape, aero (picker cards come from UI_STYLES automatically; previews are `.ui-mini-<id>` at the end of each CSS file).
 - css/ui-amp.css (VT323 LCD, steel bevels), css/ui-pocket.css (screen + 3x3-grid control wheel; nth-child placement assumes the 7 buttons in .np-ctrls), css/ui-tape.css (cassette shell via .np-art padding + ::before reels, Permanent Marker label), css/ui-aero.css (gloss + orb buttons, -webkit-box-reflect cover).

@@ -37,6 +37,7 @@
 <link rel="preconnect" href="https://spot-plus-relay-west.pwr97pnmkn.workers.dev" crossorigin>
 <link rel="preconnect" href="https://spot-plus-relay-asia.pwr97pnmkn.workers.dev" crossorigin>
 <script src="js/shell.js" defer></script>
+<link rel="stylesheet" href="css/comments.css">
 <link rel="stylesheet" href="css/ui-shared.css">
 <link rel="stylesheet" href="css/ui-vinyl.css">
 <link rel="stylesheet" href="css/ui-neon.css">
@@ -151,6 +152,7 @@
     <div class="np-panel">
       <div id="npLyrics" class="np-lyrics"></div>
       <div id="npQueue" class="np-queue"></div>
+      <div id="npComments" class="np-comments"></div>
     </div>
   </div>
   <div class="np-foot">
@@ -176,6 +178,7 @@
       <button id="npCanvasButton" data-act="canvas-enable" aria-pressed="true">Loops</button>
       <button data-act="np-tab" data-mode="lyrics"><i data-icon="lyrics"></i>Lyrics</button>
       <button data-act="np-tab" data-mode="queue"><i data-icon="queue"></i>Up next</button>
+      <button data-act="np-tab" data-mode="comments" id="npCommentsTab" aria-label="Comments"><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="np-tab-label">Comments</span><span class="np-tab-count" id="npCommentsCount"></span></button>
     </div>
     <div class="np-src" id="npSrc"></div>
     <div class="spotify-counter" id="npPlays"></div>

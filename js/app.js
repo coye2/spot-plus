@@ -2479,11 +2479,12 @@ function setNPMode(mode,{retryCanvas=false}={}) {
   np.dataset.mode = mode;
   const curTrack = player.current();
   const isSpUI = document.body.dataset.ui === 'spotplus';
-  $('.np-label').textContent = mode==='queue'?'Queue':mode==='lyrics'?(isSpUI && curTrack?.album ? curTrack.album : 'Lyrics'):(isSpUI && curTrack?.album ? curTrack.album : 'Now playing');
+  $('.np-label').textContent = mode==='comments'?'Comments':mode==='queue'?'Queue':mode==='lyrics'?(isSpUI && curTrack?.album ? curTrack.album : 'Lyrics'):(isSpUI && curTrack?.album ? curTrack.album : 'Now playing');
   $$('.np-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
   syncCanvas(retryCanvas);
   syncVisualizer();
   if (mode === 'queue') renderQueue();
+  if (mode === 'comments') commentsUI().then((m) => { if (curTrack) m.show(curTrack); }); else commentsMod?.then((m) => m.hideTab());
   if (mode === 'lyrics') { loadLyrics(); lyrUserScroll = 0; lyr.active = -1; lyr.word = -1; syncLyrics(); }
 }
 function syncNP() {
@@ -2498,6 +2499,7 @@ function syncNP() {
     $('#npBg').style.backgroundImage = `url("${safeImage(artUrl).replace(/"/g, '')}")`;
     $('#npTitle').textContent = t.title;
     $('#npArtist').textContent = t.artist;
+    if (npMode === 'comments') commentsUI().then((m) => m.show(t));
     if ($('#npMiniArt')) $('#npMiniArt').src = t.cover || artUrl;
     if ($('#npMiniTitle')) $('#npMiniTitle').textContent = t.title;
     if ($('#npMiniArtist')) $('#npMiniArtist').textContent = t.artist;
@@ -4015,3 +4017,19 @@ setTimeout(() => { try { warmLiked(25); } catch { /* not ready */ } }, 9000);
   document.addEventListener('touchend', end, {passive: true});
   document.addEventListener('touchcancel', end, {passive: true});
 })();
+
+// 4.4: Comments in Now Playing (Spot+ only; see js/song-comments.js for how they're stored and kept safe).
+// Loaded the first time the tab opens, so start-up stays as fast as before.
+var commentsMod = null;
+function commentsUI() {
+  return commentsMod || (commentsMod = import('./comments-ui.js').then((m) => {
+    m.init(document.getElementById('npComments'), {
+      toast: (msg) => toast(msg),
+      openSheet: (o) => openSheet(o),
+      position: () => player.position(),
+      seek: (sec) => player.seek(sec),
+      onCount: (n) => { const el = document.getElementById('npCommentsCount'); if (el) el.textContent = n ? String(n > 999 ? '999+' : n) : ''; },
+    });
+    return m;
+  }));
+}

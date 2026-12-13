@@ -2,6 +2,16 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.4.0 — Comments on every song
+_2026-12-13_
+
+- New Comments tab in Now Playing: talk about any song with everyone else on Spot+. Sort by top or newest, reply, like with the heart or a double tap, and see the reply count like on Instagram.
+- Add a photo or a GIF to a comment. Photos get filters before you post (Pop, Warm, Cool, Mono, Fade, Vintage, Night). GIFs post as they are, up to 8 MB.
+- Pin a comment to a moment in the song: tap the time next to the box. Tapping that time on someone’s comment jumps the song there.
+- Quick emoji row for one-tap reactions.
+- Safety: photos are redrawn on your phone before upload, so location and camera details are removed. Strong words are masked, comments with slurs are hidden unless you choose to see them, and you can report or block anyone. A reported comment is hidden for you at once and for everyone after 3 reports; a reported photo is blurred until you tap it. Posting is limited to one comment every 8 seconds, and only photos stored on Spot+’s media hosts can load, so a comment can’t track you with an outside link.
+- Comments are Spot+ only: people on the official Spotify app don’t see them.
+
 ## 4.3.0 — Four new looks
 _2026-12-13_
 
