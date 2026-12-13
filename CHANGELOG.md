@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 3.9.3 — One look for Now Playing
+_2026-12-12_
+
+- The song title, artist and lyric line on Now Playing now use the same type style as the buttons at the bottom (bold instead of extra-heavy, normal spacing), so the whole screen looks like one design.
+
 ## 3.9.2 — Spot+ Relay
 _2026-12-12_
 

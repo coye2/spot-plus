@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '3.9.3', date: '2026-12-12', title: 'One look for Now Playing', items: [
+    'The song title, artist and lyric line on Now Playing now use the same type style as the buttons at the bottom (bold instead of extra-heavy, normal spacing), so the whole screen looks like one design.',
+  ]},
   {version: '3.9.2', date: '2026-12-12', title: 'Spot+ Relay', items: [
     'The YouTube relay is now called Spot+ Relay everywhere: in Now Playing, playback details, Settings and messages.',
   ]},

@@ -124,3 +124,7 @@
 .np.has-canvas:not(.living)::before { content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, #0006 0%, #0000 14%, #0000 38%, #000b 64%, #000e 100%); }
 .np.has-canvas .np-canvas { z-index: 0; }
 .np.has-canvas .np-top, .np.has-canvas .np-body, .np.has-canvas .np-foot { z-index: 2; }
+/* One look for the whole player (owner's friend, Dec 12): the title, artist and lyric line use the same Inter
+   styling as the labels at the bottom — bold, not extra-heavy, with normal letter spacing. */
+.np #npTitle, .np .np-lyric-line, .nlc-lines p, .nlc-head b { font-family: var(--sp-font, Inter, system-ui, sans-serif); font-weight: 700; letter-spacing: 0; }
+.np #npArtist { font-family: var(--sp-font, Inter, system-ui, sans-serif); font-weight: 500; letter-spacing: 0; }
