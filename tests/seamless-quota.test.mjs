@@ -94,3 +94,20 @@ test('a new stream that is full for a moment waits and retries instead of failin
   await st.appendWithRoom(new Uint8Array(100));
   assert.equal(st.bufferedEnd(), 100);
 });
+
+test('the playing song waits for the music to catch up instead of giving up when memory is full', async () => {
+  const {st, logs} = stream(100, 0);
+  await st.appendWithRoom(new Uint8Array(90));
+  st.segments = [{start: 0, end: 90}]; st.cur = 0;
+  let now = 0;
+  st.rawTime = () => now;
+  const timer = setInterval(() => { now += 10; }, 100);        // the music moves on
+  try {
+    const realSet = globalThis.setTimeout;
+    globalThis.setTimeout = (fn, ms, ...a) => realSet(fn, Math.min(ms, 50), ...a);  // fast clock for the 2 s waits
+    try { await st.appendWithRoom(new Uint8Array(40), {pace: true}); } finally { globalThis.setTimeout = realSet; }
+    assert.equal(st.bufferedEnd(), 130, 'the rest of the song went in');
+    assert.ok(st.sb.removed.length >= 1, 'heard audio was freed first');
+  } finally { clearInterval(timer); }
+  assert.ok(Array.isArray(logs));
+});

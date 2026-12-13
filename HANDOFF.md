@@ -1,5 +1,11 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.1.1 (2026-12-13): queue openings, paced appends
+- From the 4.1.0 report: saved openings start in 29–38 ms (15/19 starts under 0.5 s), but lock-screen skips to cold songs took 850–950 ms, and "the cure" (297 s) hit QuotaExceeded 1 s in, fell back, then stalled screen-off (NETWORK_STARVATION).
+- player.js `load`: 1.5 s after each load, `warmIntros(upcomingTracks(6), {front: true})`. intro-warm session cap 40 → 80.
+- seamless-stream.js `appendWithRoom(bytes, {pace})`: for the playing song's own stream (`segments[cur] === seg`), when still full after the quick retries, `paceAppend` waits (2 s steps, up to 10 min) while >8 s is buffered ahead, frees heard audio minus 15 s, and appends then. Queued songs keep the fast "no room" path.
+- Test added in tests/seamless-quota.test.mjs.
+
 ## 4.1.0 (2026-12-13) — Vinyl, Neon, and Minimal
 - Settings → Appearance selects any registered interface. Themes shows five live previews. Shared mobile rules live in css/ui-shared.css; each new style has its own sheet. Fraunces and Oswald are bundled with their OFL licenses.
 - Checked the production build in Chromium at 390×844 in both modes with a local WAV. Audio time advanced on the same element through picker switches. Checked lyrics, library, search, Settings, cover controls, and reduced-motion record behavior. Physical iPhone performance remains unverified. No audio or worker changes.

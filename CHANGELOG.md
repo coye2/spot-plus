@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.1.1 — Instant skips from the lock screen
+_2026-12-13_
+
+- The next songs in your queue now save their opening too, so skipping from the lock screen or headphones starts at once instead of after about a second.
+- Fixed: on iPhone, a long song could fill the audio memory a second after starting. Spot+ gave up on the stream and the song stalled with the screen off. It now waits for the music to catch up, frees what you’ve heard, and keeps going.
+
 ## 4.1.0 — Three new ways to see your music
 _2026-12-13_
 

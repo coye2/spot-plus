@@ -327,7 +327,7 @@ export class SeamlessStream {
       let at = 0;
       for (const p of parts) { buf.set(p, at); at += p.byteLength; }
       parts = []; size = 0;
-      await this.appendWithRoom(buf);
+      await this.appendWithRoom(buf, {pace: this.segments[this.cur] === seg});
       if (gen === this.generation) seg.end = Math.max(seg.end, this.bufferedEnd());
     };
     let got = first.byteLength;
@@ -431,7 +431,7 @@ export class SeamlessStream {
   }
 
   /** Append; if memory is full, remove the audio already played (right now, not after this task) and try once more. */
-  async appendWithRoom(bytes) {
+  async appendWithRoom(bytes, {pace = false} = {}) {
     try {
       await this.whenIdle(() => this.sb.appendBuffer(bytes));
     } catch (e) {
@@ -445,12 +445,42 @@ export class SeamlessStream {
       // stream can be "full" for a second (2026-12-12 report). Wait and retry instead of falling back (2.6 s+).
       for (let tries = keepFrom > 1 ? 1 : 3; ; tries--) {
         try { await this.whenIdle(() => this.sb.appendBuffer(bytes)); return; } catch (again) {
-          if (!isQuota(again) || tries <= 1 || !this.sb) throw again;
+          if (!isQuota(again) || !this.sb) throw again;
+          if (tries <= 1 && pace) { await this.paceAppend(bytes, again); return; }
+          if (tries <= 1) throw again;
           await new Promise((r) => setTimeout(r, 350));
           if (!this.sb) throw again;
         }
       }
     }
+  }
+
+  /**
+   * Still full, but there is plenty of song buffered ahead of the playhead (a long song, or iOS's small audio memory):
+   * the download is simply ahead of the music. Wait for the music to catch up, free what was heard, and append then,
+   * instead of abandoning the stream (2026-12-13 report: "the cure", 297 s, fell back and stalled with the screen off).
+   * Gives up only when little is left to play and there is still no room.
+   */
+  async paceAppend(bytes, quotaError) {
+    const sb = this.sb;
+    const ahead = () => this.bufferedEnd() - (this.media ? this.rawTime() : 0);
+    let waited = 0;
+    while (this.sb === sb && ahead() > 8 && waited < 600000) {
+      await new Promise((r) => setTimeout(r, 2000));
+      waited += 2000;
+      if (this.sb !== sb) return;
+      const heardTo = (this.media ? this.rawTime() : 0) - 15;
+      try {
+        if (heardTo > 1) await this.whenIdle(() => this.sb.remove(0, heardTo));
+        await this.whenIdle(() => this.sb.appendBuffer(bytes));
+        if (waited >= 4000) this.hooks.log?.(`gapless: memory full, waited ${Math.round(waited / 1000)} s for the music to catch up`);
+        return;
+      } catch (again) {
+        if (!isQuota(again)) throw again;
+      }
+    }
+    if (this.sb !== sb) return;
+    throw quotaError;
   }
 
   /** Keep the previous song (for a quick restart) and drop anything older; `hard` drops the previous one too. */

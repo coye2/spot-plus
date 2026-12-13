@@ -21,6 +21,7 @@ import { YouTubeEmbedPlayer } from './yt-embed.js';
 import * as sponsor from './sponsorblock.js';
 import { telemetry } from './playback-telemetry.js';
 import { getIntro, saveIntro, dropIntro, joinPieces, loadIntros } from './intro-cache.js';
+import { warmIntros } from './intro-warm.js';
 import { bufferEngine, classifyFailure, inspectSeek } from './buffer-engine.js';
 import { predictUpcoming, SkipTracker, ActivationTracker } from './predictive-pipeline.js';
 import { router, isVerifiedEquivalent } from './source-router.js';
@@ -1355,6 +1356,8 @@ async function load(opts = {}) {
     cold: !warmed && !bgSource && !t.local,
   });
   logPlayback(`load "${t.title}" by ${t.artist || '?'} (${opts.keepSkip ? 'retry' : opts.trigger || 'play'}${inBackground ? ', screen off' : ''}${prebuf ? ', from memory' : bgSource ? ', link ready' : warmed ? ', preloaded' : t.local ? ', local' : ', cold'})`);
+  // Spot+ 4.0.1: save the openings of the next songs in the queue, so skipping (even from the lock screen) starts at once.
+  if (!opts.keepSkip) setTimeout(() => { try { warmIntros(upcomingTracks(6), {front: true, limit: 6}); } catch { /* queue changed */ } }, 1500);
 
   // Always cancel any earlier in-flight crossfade before starting a new transition or skip.
   cancelActiveCrossfade();

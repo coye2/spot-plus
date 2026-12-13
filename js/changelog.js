@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.1.1', date: '2026-12-13', title: 'Instant skips from the lock screen', items: [
+    'The next songs in your queue now save their opening too, so skipping from the lock screen or headphones starts at once instead of after about a second.',
+    'Fixed: on iPhone, a long song could fill the audio memory a second after starting. Spot+ gave up on the stream and the song stalled with the screen off. It now waits for the music to catch up, frees what you’ve heard, and keeps going.',
+  ]},
   {version: '4.1.0', date: '2026-12-13', title: 'Three new ways to see your music', items: [
     'Choose Vinyl, Neon, or Minimal in Settings → Appearance. Open Themes to preview all five layouts while your music keeps playing.',
     'Vinyl spins your cover on a record. Neon lights up with colors from the artwork. Minimal gives your music more space with larger controls and flat surfaces.',

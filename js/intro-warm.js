@@ -8,7 +8,7 @@ import { prefersAac } from './playback-policy.js';
 import * as api from './api.js';
 import * as store from './store.js';
 
-const SESSION_CAP = 40;
+const SESSION_CAP = 80;
 const GAP_MS = 2500;
 let spent = 0;
 let running = false;
