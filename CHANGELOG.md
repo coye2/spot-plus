@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.10.0 — Instant skips, screen off too
+_2026-12-13_
+
+- Skipping from the lock screen now starts instantly much more often: Spot+ keeps saving the openings of your next songs while the screen is off, which is exactly when you skip from the lock screen. Before, it waited until you opened the app.
+- The next 10 songs in your queue get their openings saved (was 6), and adding songs to the queue saves theirs right away.
+
 ## 4.9.0 — More songs found
 _2026-12-13_
 

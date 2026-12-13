@@ -8,12 +8,13 @@ import { prefersAac } from './playback-policy.js';
 import * as api from './api.js';
 import * as store from './store.js';
 
-const SESSION_CAP = 80;
+const SESSION_CAP = 150;
 const GAP_MS = 2500;
 let spent = 0;
 let running = false;
 const wanted = []; // tracks waiting, most important first
 const tried = new Set();
+const urgent = new Set(); // ids from the play queue: saved even with the screen off
 
 function allowed() {
   const c = globalThis.navigator?.connection;
@@ -57,8 +58,10 @@ async function pump() {
   try {
     await loadIntros();
     while (wanted.length && allowed()) {
-      if (globalThis.document?.hidden) { await new Promise((r) => setTimeout(r, 15000)); continue; }
+      // Screen off: keep saving the queue's next songs (lock-screen skips need them most); browsing extras wait.
+      if (globalThis.document?.hidden && !urgent.has(wanted[0]?.id)) { await new Promise((r) => setTimeout(r, 15000)); continue; }
       const t = wanted.shift();
+      urgent.delete(t?.id);
       if (!usable(t)) continue;
       await warmOne(t);
       await new Promise((r) => setTimeout(r, GAP_MS));
@@ -75,7 +78,7 @@ export function warmIntros(tracks, {front = false, limit = 8} = {}) {
   if (!pick.length) return;
   const ids = new Set(pick.map((t) => t.id));
   for (let i = wanted.length - 1; i >= 0; i--) if (ids.has(wanted[i].id)) wanted.splice(i, 1);
-  if (front) wanted.unshift(...pick); else wanted.push(...pick);
+  if (front) { wanted.unshift(...pick); for (const t of pick) urgent.add(t.id); } else wanted.push(...pick);
   pump();
 }
 

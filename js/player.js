@@ -1368,7 +1368,7 @@ async function load(opts = {}) {
   });
   logPlayback(`load "${t.title}" by ${t.artist || '?'} (${opts.keepSkip ? 'retry' : opts.trigger || 'play'}${inBackground ? ', screen off' : ''}${prebuf ? ', from memory' : bgSource ? ', link ready' : warmed ? ', preloaded' : t.local ? ', local' : ', cold'})`);
   // Spot+ 4.0.1: save the openings of the next songs in the queue, so skipping (even from the lock screen) starts at once.
-  if (!opts.keepSkip) setTimeout(() => { try { warmIntros(upcomingTracks(6), {front: true, limit: 6}); } catch { /* queue changed */ } }, 1500);
+  if (!opts.keepSkip) setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 1500);
 
   // Always cancel any earlier in-flight crossfade before starting a new transition or skip.
   cancelActiveCrossfade();
@@ -2581,6 +2581,7 @@ export function playNext(t) {
   state.queue.splice(state.index + 1, 0, track);
   if (state.original) state.original.push(track);
   emit('state'); save(); prefetch();
+  setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 800);
 }
 export function addToQueue(tracks) {
   const arr = (Array.isArray(tracks) ? tracks : [tracks]).map(store.slim);
@@ -2589,6 +2590,7 @@ export function addToQueue(tracks) {
   state.queue.push(...arr);
   if (state.original) state.original.push(...arr);
   emit('state'); save(); prefetch();
+  setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 800);
 }
 export function removeAt(i) {
   if (i === state.index || i < 0 || i >= state.queue.length) return;

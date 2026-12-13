@@ -1,5 +1,9 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.10.0 (2026-12-13): Instant skips, screen off too
+- intro-warm.js: pump used to sleep while document.hidden, so lock-screen skips found no saved opening. Now queue items (warmIntros front:true -> urgent set) keep warming while hidden; browsing extras (liked songs, opened lists) still wait. Session cap 80 -> 150.
+- player.js: load warms upcomingTracks(10) (was 6); playNext/addToQueue also warm the next 10 after 800 ms.
+
 ## 4.9.0 (2026-12-13): More songs found
 - audio-selection.js buildMatchQueries: after primary / official audio / raw, adds '<title> <artist>', '<artist> <title> lyrics', '<title> <artist> audio' and '<artist> <album> <title>' (album from track.album), brackets stripped.
 - api.js bridgeMatches: previously only queries[0..1] ever ran. Now, if still no matches, tries queries[2..5] one at a time until best() returns something. Only costs time for songs that would otherwise fail.

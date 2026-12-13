@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.10.0', date: '2026-12-13', title: 'Instant skips, screen off too', items: [
+    'Skipping from the lock screen now starts instantly much more often: Spot+ keeps saving the openings of your next songs while the screen is off, which is exactly when you skip from the lock screen. Before, it waited until you opened the app.',
+    'The next 10 songs in your queue get their openings saved (was 6), and adding songs to the queue saves theirs right away.',
+  ]},
   {version: '4.9.0', date: '2026-12-13', title: 'More songs found', items: [
     'Niche songs play more often: when the usual searches find nothing, Spot+ now also looks for lyric videos, uploads titled the other way round (song then artist), and the song under its album name.',
     "Fixed: going Back to a song that can't play no longer bounces you between it and the next song. Spot+ stays on it and tells you it isn't available right now.",
