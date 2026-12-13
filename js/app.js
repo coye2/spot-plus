@@ -65,7 +65,8 @@ import {COMPANION_INSTALL_URL,connectionDevice,setupHtml,spotifyConnectionURLs,h
 let accountDevice=connectionDevice(navigator.userAgent,navigator.platform,navigator.maxTouchPoints);
 import {validateAccountSnapshot,isAccountMessage,ACCOUNT_FILE_LIMIT,accountReadNotice} from './spotify-account.js';
 import {decodeLibraryText,isLibraryText} from './spotify-reader.js';
-await photo.loadPhoto();
+// iOS can leave IndexedDB hanging; never hold start-up for the profile photo longer than 1.5 s (4.8.0).
+await Promise.race([photo.loadPhoto().catch(()=>''),new Promise(r=>setTimeout(r,1500))]);
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];

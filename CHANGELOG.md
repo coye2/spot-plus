@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.8.0 — Starts every time
+_2026-12-13_
+
+- Fixed: Spot+ could open to a blank Home with no icons on iPhone and stay that way. iPhone sometimes never finishes opening the app's saved-data storage; Spot+ waited for it forever. It now waits at most a couple of seconds and opens anyway, then loads your account copy when it's ready.
+- Saved data in an old or damaged format can no longer stop Spot+ from starting: it's ignored and the default is used instead.
+
 ## 4.7.3 — Never stuck on a blank screen
 _2026-12-13_
 

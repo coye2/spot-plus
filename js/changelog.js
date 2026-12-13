@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.8.0', date: '2026-12-13', title: 'Starts every time', items: [
+    "Fixed: Spot+ could open to a blank Home with no icons on iPhone and stay that way. iPhone sometimes never finishes opening the app's saved-data storage; Spot+ waited for it forever. It now waits at most a couple of seconds and opens anyway, then loads your account copy when it's ready.",
+    "Saved data in an old or damaged format can no longer stop Spot+ from starting: it's ignored and the default is used instead.",
+  ]},
   {version: '4.7.3', date: '2026-12-13', title: 'Never stuck on a blank screen', items: [
     'If Spot+ can’t start, it now says so on screen with what went wrong and a Reset and reload button, instead of a blank Home. Reset downloads a fresh copy of the app and keeps your library, playlists, settings and downloads.',
     'When an update arrives, open copies of Spot+ reload into it right away.',

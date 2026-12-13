@@ -1,5 +1,11 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.8.0 (2026-12-13): Starts every time
+- Likely cause of the user's blank start-up: iOS WebKit sometimes never completes indexedDB.open in home-screen apps; store.ready() (awaited by gate.js and app.js top level) and app.js's await photo.loadPhoto() both used IndexedDB with no timeout, so app.js never ran (shell drawn, no icons, nothing tappable).
+- store.ready() now memoizes loadSaved() and races it with 2.5 s; loadSaved emits 'spotifyAccount' when it finishes late. photo.loadPhoto raced with 1.5 s.
+- store read()/readHot(): values whose shape doesn't match the default (array vs object vs primitive) fall back to the default.
+- tests/startup-resilience.test.mjs: hung IndexedDB + wrong-shape saved data.
+
 ## 4.7.3 (2026-12-13): on-screen start-up error + reset
 - The user's iPhone stayed blank on 4.7.1 (4.7.2's Pages deploy took >5 min). 4.7.1 starts fine fresh and from its SW cache in Chromium, so the crash depends on that phone's data; the error was never visible.
 - js/shell.js: records start-up errors; 10 s without `spotplus-ready` shows a full-screen "Spot+ couldn't start" with the errors and a "Reset and reload" button (clears spotplus-shell caches + unregisters the SW + reloads; never localStorage/IndexedDB). Auto-repair once still runs on a matching error or at 30 s.

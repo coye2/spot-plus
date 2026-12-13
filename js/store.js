@@ -14,7 +14,8 @@ function readHot(key, def) {
     if (raw == null) { hotCache.delete(key); return def; }
     const hit = hotCache.get(key);
     if (hit && hit.raw === raw) return hit.value;
-    const value = JSON.parse(raw);
+    let value = JSON.parse(raw);
+    if (!sameShape(value, def)) value = def;
     hotCache.set(key, { raw, value });
     return value;
   } catch {
@@ -22,8 +23,11 @@ function readHot(key, def) {
     return def;
   }
 }
+// A saved value of the wrong shape (an old format, a half-written save) falls back to the default, so one bad
+// record can never stop Spot+ from starting (4.8.0).
+const sameShape = (v, def) => def == null || (Array.isArray(def) ? Array.isArray(v) : typeof def === 'object' ? v != null && typeof v === 'object' && !Array.isArray(v) : typeof v === typeof def);
 function read(key, def) {
-  try { const v = localStorage.getItem(P + key); return v == null ? def : JSON.parse(v); } catch { return def; }
+  try { const v = localStorage.getItem(P + key); if (v == null) return def; const val = JSON.parse(v); return sameShape(val, def) ? val : def; } catch { return def; }
 }
 function write(key, value, silent = false) {
   let raw;
@@ -270,7 +274,14 @@ function idb(){
 function idbRun(mode,fn){
   return idb().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction('kv',mode),req=fn(tx.objectStore('kv'));tx.oncomplete=()=>resolve(req?.result);tx.onerror=tx.onabort=()=>reject(tx.error||new Error('aborted'));}));
 }
-export async function ready(){
+// iOS home-screen apps sometimes never finish opening IndexedDB (after an update or after iOS closed the app).
+// Start-up waits at most 2.5 s for it; after that Spot+ opens anyway and picks up the account copy when it arrives.
+let readyPromise=null;
+export function ready(){
+  if(!readyPromise)readyPromise=loadSaved();
+  return Promise.race([readyPromise,new Promise(r=>setTimeout(r,2500))]);
+}
+async function loadSaved(){
   if(!useIdb)return;
   try{
     const saved=await idbRun('readonly',kv=>kv.get('spotifyAccount')),legacy=read('spotifyAccount',null);
@@ -278,6 +289,7 @@ export async function ready(){
     if(!saved&&legacy)await idbRun('readwrite',kv=>kv.put(legacy,'spotifyAccount'));
     if(legacy)localStorage.removeItem(P+'spotifyAccount');
     syncedCache=await idbRun('readonly',kv=>kv.get('syncedStats'))||null;
+    emit('spotifyAccount');
   }catch{useIdb=false;accountCache=null;}
 }
 export const getSpotifyAccount=()=>useIdb?accountCache:read('spotifyAccount',null);
