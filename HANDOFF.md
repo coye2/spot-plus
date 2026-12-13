@@ -1,5 +1,10 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.7.2 (2026-12-13): self-repair on broken start-up
+- User saw a blank Home with no nav icons on iPhone. Live files were correct; in WebKit tests, launches that got a cut-off module crashed with "i.ready is not a function" (gate.js store namespace) or "Importing binding name 'normalizeFolders' is not found". Cause: a module in the cache incomplete/empty; the SW used cache.addAll with no completeness check and shell files are served cache-first, so a bad copy persists.
+- sw.js install: fetch each shell file, require ok + non-empty + Content-Length match (when not compressed), then put; any failure rejects install (old version stays).
+- js/shell.js (deferred classic, runs before the gate.js module): before `spotplus-ready`, a start-up error matching module/link failures, or 30 s without start, deletes `spotplus-shell*` caches, unregisters the SW and reloads once (sessionStorage guard 2 min). Records `spotplus.lastRepair` in localStorage. Tested in Chromium: healthy = no repair; emptied folders.js = repair + one reload.
+
 ## 4.7.0 (2026-12-13): Jukebox and Media
 - css/ui-jukebox.css (old-iTunes-like: metal bars, LCD status in .np-info, striped rows via nth-child(even), blue selection) and css/ui-media.css (old Windows Media Player-like: gloss bars, curved .np-ctrls bar, orb play button). Registered in ui-engine, ui-shared, index.html, sw.js. Original names only. Checked at 390x844.
 

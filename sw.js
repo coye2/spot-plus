@@ -1,6 +1,6 @@
 // Spot+ service worker: offline app shell, cached cover art, and HTTP Range support for cached audio.
 // v40 includes version 2 account snapshots and incomplete-collection preservation.
-const SHELL_CACHE = 'spotplus-shell-v471';
+const SHELL_CACHE = 'spotplus-shell-v472';
 const IMG_CACHE = 'spotplus-img-v1';
 const AUDIO_CACHE = 'spotplus-audio-v1';
 const KEEP = [SHELL_CACHE, IMG_CACHE, AUDIO_CACHE, 'spotplus-live-voice-v1'];
@@ -80,7 +80,17 @@ async function serveCachedAudioRange(req) {
 self.addEventListener('install', (e) => {
   // A new shell must bypass the browser's still-fresh copies from the old release.
   const fresh = SHELL.map(path => new Request(new URL(path,self.location.href),{cache:'reload'}));
-  e.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(fresh)).then(() => self.skipWaiting()));
+  // 4.7.2: check every file arrived whole before keeping it, so a download cut off on a weak connection can't leave a
+  // broken app in the offline copy (a failed install just keeps the previous version until next time).
+  e.waitUntil(caches.open(SHELL_CACHE).then((c) => Promise.all(fresh.map(async (r) => {
+    const res = await fetch(r);
+    if (!res.ok) throw new Error(`install: ${res.status} ${r.url}`);
+    const body = await res.clone().arrayBuffer();
+    const want = Number(res.headers.get('content-length'));
+    const gz = /gzip|br|deflate/.test(res.headers.get('content-encoding') || '');
+    if (!body.byteLength || (want && !gz && body.byteLength !== want)) throw new Error(`install: incomplete ${r.url}`);
+    await c.put(r, res);
+  }))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

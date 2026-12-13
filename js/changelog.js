@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.7.2', date: '2026-12-13', title: 'Fixes itself if an update breaks', items: [
+    'Fixed: if a file of an update arrived cut off (a weak connection while the update downloaded), Spot+ could open to a blank Home with no icons and stay that way. Spot+ now checks every file is whole before keeping it for offline use.',
+    'If Spot+ still can’t start, it now clears its offline copy and reloads once by itself. Your library, playlists, settings and downloads are never touched.',
+  ]},
   {version: '4.7.1', date: '2026-12-13', title: 'Media fits the screen', items: [
     'Fixed: in the Media look, the tabs under the controls were cut off at the bottom of shorter iPhones. The control bar is slimmer and the cover never takes more than about 40% of the screen height.',
   ]},

@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.7.2 — Fixes itself if an update breaks
+_2026-12-13_
+
+- Fixed: if a file of an update arrived cut off (a weak connection while the update downloaded), Spot+ could open to a blank Home with no icons and stay that way. Spot+ now checks every file is whole before keeping it for offline use.
+- If Spot+ still can’t start, it now clears its offline copy and reloads once by itself. Your library, playlists, settings and downloads are never touched.
+
 ## 4.7.1 — Media fits the screen
 _2026-12-13_
 

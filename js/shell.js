@@ -34,6 +34,26 @@ const hideSplash = () => {
 // Show the splash for at least ~1.6s so it reads as a proper launch screen, but never longer than 3s.
 const shownAt = performance.now(), MIN_SPLASH = 1600;
 const deadline = setTimeout(hideSplash, 3000);
+// 4.7.2: self-repair. If start-up crashes because a file in the offline copy is broken (cut off or from another
+// version: "x.ready is not a function", "Importing binding name ... is not found"), or the app hasn't started after
+// 30 s, throw away the offline copy (never the library, settings or downloads) and reload once.
+let started = false;
+const repair = (why) => {
+  if (started) return;
+  let last = 0; try { last = Number(sessionStorage.getItem('spotplus.repairAt')) || 0; } catch {}
+  if (Date.now() - last < 120000) return; // tried already: don't loop
+  try { sessionStorage.setItem('spotplus.repairAt', String(Date.now())); localStorage.setItem('spotplus.lastRepair', JSON.stringify({at: Date.now(), why: String(why).slice(0, 200)})); } catch {}
+  const wipe = Promise.all([
+    globalThis.caches ? caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('spotplus-shell')).map((k) => caches.delete(k)))) : null,
+    navigator.serviceWorker?.getRegistrations?.().then((rs) => Promise.all(rs.map((r) => r.unregister()))),
+  ]).catch(() => {});
+  Promise.race([wipe, new Promise((r) => setTimeout(r, 2500))]).then(() => location.reload());
+};
+const startupError = (msg) => /is not a function|is not found|does not provide an export|dynamically imported module|Importing a module script failed|Unexpected (end|token)|is not defined/i.test(msg);
+window.addEventListener('error', (e) => { if (!started && startupError(e.message || '')) repair(e.message); });
+window.addEventListener('unhandledrejection', (e) => { const m = String(e.reason?.message || e.reason || ''); if (!started && startupError(m)) repair(m); });
+setTimeout(() => repair('did not start in 30 s'), 30000);
+window.addEventListener('spotplus-ready', () => { started = true; }, { once: true });
 window.addEventListener('spotplus-ready', () => { clearTimeout(deadline); setTimeout(hideSplash, Math.max(140, MIN_SPLASH - (performance.now() - shownAt))); }, { once: true });
 
 const pane = document.getElementById('main');
