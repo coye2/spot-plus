@@ -1,0 +1,32 @@
+/* Radio (4.6, Pandora-style): a calm blue gradient behind a soft card, rounded white controls, a thin seek bar
+   and friendly type. Built for leaning back and letting a station play. */
+body[data-ui=radio] {--paper:#0d1b3a;--panel:#16274d;--ink:#fff;--secondary:#b7c4e3;--rule:#233863;--mark:#3d7bff;--play-ink:#fff}
+body[data-ui=radio][data-mode=light] {--paper:#eef3ff;--panel:#fff;--ink:#0f1c3a;--secondary:#56658a;--rule:#d9e2f6;--mark:#2563eb;--play-ink:#fff}
+body[data-ui=radio] main {background:var(--paper)!important}
+body[data-ui=radio] #np {background:linear-gradient(165deg,#3d7bff 0%,#1a3f9c 38%,#0d1b3a 75%)!important}
+body[data-ui=radio][data-mode=light] #np {background:linear-gradient(165deg,#8fb3ff 0%,#dce7ff 45%,#eef3ff 80%)!important}
+body[data-ui=radio] :is(h1,h2,.sheet-title,.mobile-top>span,#npTitle) {font-family:ui-rounded,'SF Pro Rounded',var(--sp-font)!important;font-weight:700!important}
+body[data-ui=radio] #np[data-mode=art] #npArt {border-radius:24px!important;box-shadow:0 20px 40px -14px #0009!important}
+body[data-ui=radio] #np .np-seek input {accent-color:var(--ink)}
+body[data-ui=radio] #np .np-ctrls .icon {background:#ffffff1f!important;color:var(--ink)!important;border-radius:50%!important}
+body[data-ui=radio][data-mode=light] #np .np-ctrls .icon {background:#ffffffb3!important}
+body[data-ui=radio] #np .icon.play.huge {background:#fff!important;color:#1a3f9c!important;box-shadow:0 10px 24px -8px #0008!important}
+body[data-ui=radio] #np .np-ctrls .icon.on {color:#9fc0ff!important}
+body[data-ui=radio][data-mode=light] #np .np-ctrls .icon.on {color:var(--mark)!important}
+body[data-ui=radio] #np .np-tabs button {border-radius:999px;background:#ffffff1f}
+body[data-ui=radio] #np .np-tabs button.on {background:#fff!important;color:#1a3f9c!important}
+body[data-ui=radio] :is(.tcover,.library-art,.card img,.quick-item img,#barArt) {border-radius:12px!important}
+body[data-ui=radio] :is(.trow,.library-item) {border-bottom:0}
+body[data-ui=radio] .trow.playing {background:color-mix(in srgb,var(--mark) 18%,transparent);border-radius:14px}
+body[data-ui=radio] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:22px;border:0!important;background:var(--panel)!important}
+body[data-ui=radio] .chip {border-radius:999px!important;background:var(--panel);border:0}
+body[data-ui=radio] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:var(--mark)!important;color:#fff!important}
+body[data-ui=radio] .searchbox {border-radius:999px;border:0!important;background:var(--panel)!important}
+body[data-ui=radio] #bar.bar {border-radius:20px;border:0!important;background:linear-gradient(90deg,#1a3f9c,#3d7bff)!important}
+body[data-ui=radio] #bar.bar :is(.bar-title,.icon) {color:#fff!important}
+body[data-ui=radio] #bar.bar .bar-artist {color:#d5e1ff!important}
+body[data-ui=radio] #bar .icon.play {background:#fff!important;color:#1a3f9c!important}
+body[data-ui=radio] .nav {background:var(--paper)!important;border-top:1px solid var(--rule)}
+body[data-ui=radio] .nav a.on {color:var(--mark)}
+.ui-mini-radio {background:linear-gradient(165deg,#3d7bff,#1a3f9c 45%,#0d1b3a);color:#fff}
+.ui-mini-radio i {border-radius:14px}

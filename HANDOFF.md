@@ -1,5 +1,8 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
 
+## 4.6.0 (2026-12-13): Pulse, Atlas, Radio
+- css/ui-pulse.css (Deezer-like; CSS equalizer on `.trow.playing .tdur::after`), css/ui-atlas.css (Amazon Music-like), css/ui-radio.css (Pandora-like). Registered in ui-engine UI_STYLES, ui-shared.css selector list, index.html and sw.js. Original names only, no brand names or logos. Checked by screenshots at 390x844.
+
 ## 4.5.0 (2026-12-13): Glass, Stream, Hi-Fi and Wave styles
 - Asked for: Apple Music, YouTube Music, Tidal and SoundCloud style UIs. Built as styles in their spirit with neutral names (no brand names, logos or icons anywhere in the app): css/ui-glass.css, css/ui-stream.css, css/ui-hifi.css, css/ui-wave.css; registered in js/ui-engine.js, ui-shared.css list, index.html, sw.js.
 - Glass re-enables `#np .np-bg` (blurred cover) that ui-shared hides for the other styles. Wave masks the seek `input[type=range]` with an SVG waveform and fills it with `--p` (set by app.js on input/time).

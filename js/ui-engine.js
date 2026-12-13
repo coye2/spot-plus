@@ -24,6 +24,9 @@ export const UI_STYLES = Object.freeze({
   stream: { id: 'stream', name: 'Stream', tagline: 'Near-black with pill chips, a white round play button and the song’s color fading in from the top.' },
   hifi: { id: 'hifi', name: 'Hi-Fi', tagline: 'Pure black, square covers, hairlines and one cool cyan accent.' },
   wave: { id: 'wave', name: 'Wave', tagline: 'Scrub a waveform instead of a bar, with a warm orange accent.' },
+  pulse: { id: 'pulse', name: 'Pulse', tagline: 'Violet-black, rounded, with a little dancing equalizer on the song that’s playing.' },
+  atlas: { id: 'atlas', name: 'Atlas', tagline: 'Deep navy, a bright cyan accent and the song’s color pooled under the cover.' },
+  radio: { id: 'radio', name: 'Radio', tagline: 'A calm blue gradient, soft rounded controls, made for letting a station play.' },
 });
 
 export const PLAYER_BACKGROUNDS = Object.freeze([

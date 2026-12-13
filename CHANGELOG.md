@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.6.0 — Three more looks
+_2026-12-13_
+
+- Pulse: violet-black and rounded, with a purple accent and a little dancing equalizer on the song that’s playing, like the French streaming app.
+- Atlas: deep navy with a bright cyan accent and the song’s color pooled under the cover, like the big online store’s music app.
+- Radio: a calm blue gradient, soft rounded controls and a blue mini player, made for letting a station play, like the classic internet radio app.
+- All in Settings → Appearance → Interface Style, with dark and light versions.
+
 ## 4.5.0 — Looks like your other music apps
 _2026-12-13_
 

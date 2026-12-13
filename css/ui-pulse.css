@@ -1,0 +1,32 @@
+/* Pulse (4.6, Deezer-style): dark violet-black, a purple accent, rounded everything, and a little animated
+   equalizer next to the song that's playing. */
+body[data-ui=pulse] {--paper:#0f0d13;--panel:#1d1a24;--ink:#fff;--secondary:#b3aec0;--rule:#2b2735;--mark:#a238ff;--play-ink:#fff}
+body[data-ui=pulse][data-mode=light] {--paper:#fff;--panel:#f5f2fa;--ink:#191722;--secondary:#6b6577;--rule:#ebe6f2;--mark:#8a1fe8;--play-ink:#fff}
+body[data-ui=pulse] main {background:var(--paper)!important}
+body[data-ui=pulse] #np {background:radial-gradient(90% 50% at 50% 0%,color-mix(in srgb,var(--mark) 28%,transparent),transparent 70%),var(--paper)!important}
+body[data-ui=pulse] :is(h1,h2,.sheet-title,.mobile-top>span,#npTitle) {font-weight:800!important;letter-spacing:-.02em}
+body[data-ui=pulse] #np[data-mode=art] #npArt {border-radius:20px!important;box-shadow:0 18px 40px -14px var(--mark)!important}
+body[data-ui=pulse] #np .np-seek input {accent-color:var(--mark)}
+body[data-ui=pulse] #np .np-ctrls .icon {background:transparent!important;color:var(--ink)!important}
+body[data-ui=pulse] #np .icon.play.huge {background:var(--mark)!important;color:#fff!important;border-radius:50%!important;box-shadow:0 10px 26px -6px var(--mark)!important}
+body[data-ui=pulse] #np .np-ctrls .icon.on {color:var(--mark)!important}
+body[data-ui=pulse] #np .np-tabs button {border-radius:999px;background:var(--panel)}
+body[data-ui=pulse] #np .np-tabs button.on {background:var(--mark)!important;color:#fff!important}
+body[data-ui=pulse] :is(.tcover,.library-art,.card img,.quick-item img,#barArt) {border-radius:10px!important}
+body[data-ui=pulse] :is(.trow,.library-item) {border-bottom:0}
+body[data-ui=pulse] .trow.playing .ttitle {color:var(--mark)!important}
+body[data-ui=pulse] .trow.playing .tdur {font-size:0}
+body[data-ui=pulse] .trow.playing .tdur::after {content:"";display:inline-block;width:16px;height:14px;background:linear-gradient(var(--mark),var(--mark)) 0 100%/3px 60% no-repeat,linear-gradient(var(--mark),var(--mark)) 6px 100%/3px 100% no-repeat,linear-gradient(var(--mark),var(--mark)) 12px 100%/3px 40% no-repeat;animation:pulse-eq .9s ease-in-out infinite alternate}
+@keyframes pulse-eq {to{background-size:3px 100%,3px 35%,3px 90%}}
+body[data-ui=pulse][data-anim=reduced] .trow.playing .tdur::after {animation:none}
+body[data-ui=pulse] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:18px;border:0!important;background:var(--panel)!important}
+body[data-ui=pulse] .chip {border-radius:999px!important;background:var(--panel);border:0}
+body[data-ui=pulse] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:var(--mark)!important;color:#fff!important}
+body[data-ui=pulse] .searchbox {border-radius:999px;border:0!important;background:var(--panel)!important}
+body[data-ui=pulse] #bar.bar {border-radius:16px;border:0!important;background:var(--panel)!important}
+body[data-ui=pulse] .bar #barProg {background:var(--mark)}
+body[data-ui=pulse] #bar .icon.play {background:var(--mark)!important;color:#fff!important}
+body[data-ui=pulse] .nav {background:var(--paper)!important;border-top:1px solid var(--rule)}
+body[data-ui=pulse] .nav a.on {color:var(--mark)}
+.ui-mini-pulse {background:radial-gradient(90% 60% at 50% 0%,#a238ff55,transparent 70%),#0f0d13;color:#a238ff}
+.ui-mini-pulse i {border-radius:12px}

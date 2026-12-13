@@ -1,0 +1,29 @@
+/* Atlas (4.6, Amazon Music-style): deep navy-black, a bright cyan accent, a wide cover with the song's color
+   pooled underneath, and big bold headers. */
+body[data-ui=atlas] {--paper:#050a12;--panel:#111a26;--ink:#fff;--secondary:#a3b0c2;--rule:#1c2836;--mark:#25d1da;--play-ink:#050a12}
+body[data-ui=atlas][data-mode=light] {--paper:#f6f9fc;--panel:#fff;--ink:#0b1622;--secondary:#56657a;--rule:#dfe6ee;--mark:#0a8f99;--play-ink:#fff}
+body[data-ui=atlas] main {background:var(--paper)!important}
+body[data-ui=atlas] #np {background:linear-gradient(180deg,var(--paper) 0 30%,color-mix(in srgb,var(--song-color,#1b4a7a) 40%,var(--paper)) 62%,var(--paper))!important}
+body[data-ui=atlas] :is(h1,h2,.sheet-title,.mobile-top>span,#npTitle) {font-weight:800!important;letter-spacing:-.015em}
+body[data-ui=atlas] #np[data-mode=art] #npArt {border-radius:6px!important;box-shadow:0 26px 50px -18px #000c!important}
+body[data-ui=atlas] #np #npArtist {color:var(--secondary)!important}
+body[data-ui=atlas] #np .np-seek input {accent-color:var(--mark)}
+body[data-ui=atlas] #np .np-ctrls .icon {background:transparent!important;color:var(--ink)!important}
+body[data-ui=atlas] #np .icon.play.huge {background:var(--mark)!important;color:var(--play-ink)!important;border-radius:50%!important;box-shadow:none!important}
+body[data-ui=atlas] #np .np-ctrls .icon.on {color:var(--mark)!important}
+body[data-ui=atlas] #np .np-tabs button {border-radius:6px;background:var(--panel)}
+body[data-ui=atlas] #np .np-tabs button.on {background:var(--ink)!important;color:var(--paper)!important}
+body[data-ui=atlas] :is(.tcover,.library-art,.card img,.quick-item img,#barArt) {border-radius:4px!important}
+body[data-ui=atlas] :is(.trow,.library-item) {border-bottom:1px solid var(--rule)}
+body[data-ui=atlas] .trow.playing .ttitle {color:var(--mark)!important}
+body[data-ui=atlas] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:10px;border:1px solid var(--rule)!important;background:var(--panel)!important}
+body[data-ui=atlas] .chip {border-radius:6px!important;background:var(--panel);border:1px solid var(--rule)}
+body[data-ui=atlas] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:var(--mark)!important;color:var(--play-ink)!important;border-color:var(--mark)}
+body[data-ui=atlas] .searchbox {border-radius:8px;background:var(--panel)!important}
+body[data-ui=atlas] #bar.bar {border-radius:0;border:0!important;border-top:2px solid var(--mark)!important;background:var(--panel)!important}
+body[data-ui=atlas] .bar #barProg {background:var(--mark)}
+body[data-ui=atlas] #bar .icon.play {background:transparent!important;color:var(--ink)!important}
+body[data-ui=atlas] .nav {background:var(--paper)!important;border-top:1px solid var(--rule)}
+body[data-ui=atlas] .nav a.on {color:var(--mark)}
+.ui-mini-atlas {background:linear-gradient(180deg,#050a12 40%,#1b4a7a);color:#25d1da}
+.ui-mini-atlas i {border-radius:4px}

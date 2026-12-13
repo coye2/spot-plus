@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.6.0', date: '2026-12-13', title: 'Three more looks', items: [
+    'Pulse: violet-black and rounded, with a purple accent and a little dancing equalizer on the song that’s playing, like the French streaming app.',
+    'Atlas: deep navy with a bright cyan accent and the song’s color pooled under the cover, like the big online store’s music app.',
+    'Radio: a calm blue gradient, soft rounded controls and a blue mini player, made for letting a station play, like the classic internet radio app.',
+    'All in Settings → Appearance → Interface Style, with dark and light versions.',
+  ]},
   {version: '4.5.0', date: '2026-12-13', title: 'Looks like your other music apps', items: [
     'Glass: the cover’s colors blurred behind Now Playing, a big rounded cover that shrinks a little when paused, plain white controls and fading lyrics, like the big iPhone music app.',
     'Stream: near-black, pill-shaped chips, a white round play button and the song’s color fading in from the top, like the video site’s music app.',
