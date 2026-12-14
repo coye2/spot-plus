@@ -110,9 +110,10 @@ test('buildMatchQueries normalizes stylized names and provides clean official-au
 });
 
 test('quality compares compatible codecs instead of blindly preferring Opus', () => {
-  const list = [{ url: 'https://a/1', mime: 'audio/webm', codec: 'opus', bitrate: 64000 }, { url: 'https://a/2', mime: 'audio/mp4', bitrate: 256000 }, { url: 'https://a/3', mime: 'video/mp4', bitrate: 999000 }];
+  const list = [{ url: 'https://a/1', mime: 'audio/webm', codec: 'opus', bitrate: 64000 }, { url: 'https://a/2', mime: 'audio/mp4', bitrate: 256000 }, { url: 'https://a/4', mime: 'audio/mp4', bitrate: 128000 }, { url: 'https://a/3', mime: 'video/mp4', bitrate: 999000 }];
   assert.equal(chooseAudioFormat(list).bitrate, 256000);
   assert.equal(chooseAudioFormat(list, { quality: 'low' }).bitrate, 64000);
+  assert.equal(chooseAudioFormat(list, { quality: 'standard' }).bitrate, 128000);
   assert.equal(chooseAudioFormat(list, { canPlay: (m) => !m.includes('webm') }).bitrate, 256000);
 });
 

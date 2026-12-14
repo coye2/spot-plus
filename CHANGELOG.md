@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.0.0 — Sonic Engine
+_2026-12-14_
+
+- Pure Audio bypasses the equalizer, headphone correction, and sound effects. The settings stay saved for when you turn it off.
+- Streaming quality adds Automatic, Highest available, and Standard. These are lossy streams. Automatic and Highest available use the same file as High.
+- Playback details shows the path from the source to the browser, and says Unknown when the phone does not report something.
+- A loud equalizer turns the preamp down so the boost is less likely to distort. You can save and open that sound setup as a file.
+
 ## 4.16.4 — The status bar matches the page
 _2026-12-14_
 

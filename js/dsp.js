@@ -31,6 +31,11 @@ export const EQ_PRESETS = Object.freeze({
   lateNight: { label: 'Late Night', gains: [3.5, 2.5, 1, 0.5, 0, 0, 0.5, 1.5, 2, 1.5] },
   treble: { label: 'Air & Detail', gains: [0, 0, 0, 0, 0, 0.5, 1.5, 3, 4.5, 5] },
   loudness: { label: 'Loudness', gains: [4.5, 3, 0.5, -1, -1.5, -1, 0, 1.5, 3.5, 4] },
+  balanced: { label: 'Balanced', gains: [1.5, 1, 0.5, 0, 0, 0.5, 1, 1.5, 1.5, 1] },
+  warm: { label: 'Warm', gains: [3, 2.5, 1.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5] },
+  podcast: { label: 'Podcast', gains: [-2, -1, 0, 1.5, 3, 3.5, 2.5, 1, -1, -2] },
+  smallSpeaker: { label: 'Small Speaker', gains: [2, 3, 2, 1, 0, 0.5, 1.5, 2, 1, 0] },
+  metal: { label: 'Metal', gains: [4, 3, 1, -1, -1.5, 0, 2, 3.5, 4, 3] },
 });
 
 export const DSP_DEFAULTS = Object.freeze({
@@ -51,6 +56,7 @@ export const DSP_DEFAULTS = Object.freeze({
   crossfeedEnabled: false,
   crossfeedLevel: 35,       // 0..100%
   balance: 0,               // -1 (L) .. 0 .. +1 (R)
+  pureAudio: false,         // bypass processing; the saved settings stay
 });
 
 const clamp = (v, lo, hi, fallback) => {
@@ -91,7 +97,22 @@ export function normalizeDSP(raw = {}) {
     crossfeedEnabled: !!raw.crossfeedEnabled,
     crossfeedLevel: clamp(raw.crossfeedLevel, 0, 100, 35),
     balance: clamp(raw.balance, -1, 1, 0),
+    pureAudio: !!raw.pureAudio,
   };
+}
+
+/** How far the preamp should drop so stacked boosts are less likely to clip. */
+export function plannedHeadroom(s = state, autoPreamp = 0) {
+  const idle = { peakDb: 0, compensationDb: 0, preampDb: 0, active: false };
+  if (!s || s.pureAudio || !isDSPActive(s)) return idle;
+  let peakDb = 0;
+  if (s.eqEnabled) for (const b of s.bands) peakDb = Math.max(peakDb, Number(b.gain) || 0);
+  peakDb = Math.max(peakDb, Number(s.bassEnhanceDb) || 0);
+  const compensationDb = peakDb > 3 ? -((peakDb - 3) * 0.55) : 0;
+  const normOffset = s.loudnessNorm ? -2 : 0;
+  const preampDb = Math.max(-18, Math.min(6, s.preampDb + autoPreamp + normOffset + compensationDb));
+  const round = (n) => Math.round(n * 10) / 10;
+  return { peakDb: round(peakDb), compensationDb: round(compensationDb), preampDb: round(preampDb), active: true };
 }
 
 export function isDSPActive(s = state) {
@@ -313,21 +334,12 @@ export function applyDSPChain(s = state) {
   const { ctx } = chain;
   const t = ctx.currentTime;
   const ramp = (param, val) => param?.setTargetAtTime?.(val, t, 0.025);
-  const active = isDSPActive(s);
+  const active = !s.pureAudio && isDSPActive(s);
 
   // AutoEq profile lookup
   const autoProfile = active && s.autoEqEnabled && s.autoEqId ? findProfile(s.autoEqId) : null;
-  const autoPreamp = autoProfile ? autoProfile.preamp : 0;
-
-  // Prevent clipping: compute automatic headroom if total positive EQ gain is high
-  let maxBoost = 0;
-  if (active && s.eqEnabled) {
-    for (const b of s.bands) maxBoost = Math.max(maxBoost, b.gain);
-  }
-  const normOffset = active && s.loudnessNorm ? -2.0 : 0;
-  const safetyHeadroom = active && maxBoost > 3 ? -(maxBoost - 3) * 0.55 : 0;
-  const totalPreampDb = active ? Math.max(-18, Math.min(6, s.preampDb + autoPreamp + normOffset + safetyHeadroom)) : 0;
-  ramp(chain.preamp.gain, dbToGain(totalPreampDb));
+  const plan = plannedHeadroom(s, autoProfile ? autoProfile.preamp : 0);
+  ramp(chain.preamp.gain, dbToGain(plan.preampDb));
 
   // Sub-bass enhancement
   ramp(chain.bassEnhance.gain, active ? s.bassEnhanceDb : 0);

@@ -1,6 +1,6 @@
 // Spot+ service worker: offline app shell, cached cover art, and HTTP Range support for cached audio.
 // v40 includes version 2 account snapshots and incomplete-collection preservation.
-const SHELL_CACHE = 'spotplus-shell-v4164';
+const SHELL_CACHE = 'spotplus-shell-v5000';
 const IMG_CACHE = 'spotplus-img-v1';
 const AUDIO_CACHE = 'spotplus-audio-v1';
 const KEEP = [SHELL_CACHE, IMG_CACHE, AUDIO_CACHE, 'spotplus-live-voice-v1'];
@@ -8,7 +8,7 @@ const SHELL = [
   './js/gate.js', './js/maintenance.js', './js/automix.js', './js/connectivity.js', './js/feature-flags.js', './js/request-scheduler.js',
   './js/vehicle/drive-bridge.js', './js/vehicle/gateway-pairing.js', './js/vehicle/microbridge-protocol.js', './js/vehicle/microbridge-client.js',
   './js/playback/spotify-capabilities.js', './js/playback/spotify-auth.js', './js/playback/spotify-device.js', './js/playback/spotify-provider.js',
-  './js/ui-engine.js', './js/interface-rules.js', './js/theme-pack.js', './js/cover-flow.js', './js/autoeq.js', './js/dsp.js', './js/lyrics-engine.js', './js/lyrics-lookup.js', './js/ios-launch-fix.js', './js/moments.js', './js/moments-engine.js', './js/moments-social.js', './js/moments-director.js', './css/moments.css', './js/visualizer.js', './js/audio-studio-ui.js', './css/spotplus-ui.css',
+  './js/ui-engine.js', './js/interface-rules.js', './js/theme-pack.js', './js/cover-flow.js', './js/autoeq.js', './js/dsp.js', './js/sonic.js', './js/lyrics-engine.js', './js/lyrics-lookup.js', './js/ios-launch-fix.js', './js/moments.js', './js/moments-engine.js', './js/moments-social.js', './js/moments-director.js', './css/moments.css', './js/visualizer.js', './js/audio-studio-ui.js', './css/spotplus-ui.css',
   './css/ui-shared.css', './css/ui-vinyl.css', './css/ui-neon.css', './css/ui-minimal.css', './css/ui-amp.css', './css/ui-pocket.css', './css/ui-tape.css', './css/ui-aero.css', './css/ui-glass.css', './css/ui-stream.css', './css/ui-hifi.css', './css/ui-wave.css', './css/ui-pulse.css', './css/ui-atlas.css', './css/ui-radio.css', './css/ui-jukebox.css', './css/ui-media.css', './css/ui-infinity.css', './css/ui-controls.css', './fonts/vt323.woff2', './fonts/permanent-marker.woff2', './fonts/oswald.woff2', './fonts/fraunces.woff2', './css/now-dj.css', './css/settings.css',
   './js/playback-telemetry.js', './js/source-router.js', './js/memory-engine.js', './js/buffer-engine.js', './js/predictive-pipeline.js',
   './js/profile-photo.js', './js/backgrounds.js', './js/background-catalog.js', './css/backgrounds.css',

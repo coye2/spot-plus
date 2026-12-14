@@ -373,7 +373,12 @@ export function chooseAudioFormat(formats, { quality = 'high', canPlay = () => t
   );
   const effective = f => (Number(f.bitrate) || 0) * (/opus/.test(f.mime + ' ' + f.codec) ? 1.15 : 1);
   list.sort((a, b) => effective(b) - effective(a));
-  return (quality === 'low' ? list.at(-1) : list[0]) || null;
+  if (quality === 'low') return list.at(-1) || null;
+  if (quality === 'standard') {
+    const mid = list.filter((f) => { const b = Number(f.bitrate) || 0; return b >= 64000 && b <= 160000; });
+    return mid[0] || list.at(-1) || list[0] || null;
+  }
+  return list[0] || null;
 }
 
 // A bounded race expands to additional servers only when earlier ones fail.
@@ -391,7 +396,8 @@ export function raceAudioSources(sources, attempt, { signal, concurrency = 4, qu
         const source = sources[cursor++]; active++;
         Promise.resolve().then(() => attempt(source)).then(value => {
           if (finished || !value) return;
-          if (quality === 'low' || value.bitrate >= 96000 || value.lossless) win(value);
+          const mid = quality === 'standard' && value.bitrate >= 96000 && value.bitrate <= 160000;
+          if (quality === 'low' || mid || ((quality !== 'standard') && (value.bitrate >= 96000 || value.lossless))) win(value);
           else {
             if (!fallback || value.bitrate > fallback.bitrate) fallback = value;
             if (!qualityTimer) qualityTimer = setTimeout(() => win(fallback), qualityWait);

@@ -19,6 +19,7 @@ import { introCount } from './intro-cache.js';
 import * as notify from './notify.js';
 import * as fx from './fx.js';
 import * as dsp from './dsp.js';
+import { QUALITY_MODES, signalStages, exportAudioPack, importAudioPack } from './sonic.js';
 import * as autoeq from './autoeq.js';
 import * as uiEngine from './ui-engine.js';
 import { matchRule, RULE_PRESETS } from './interface-rules.js';
@@ -216,6 +217,7 @@ function showPlaybackDetails() {
     row('Format', [String(src.mime || '').split(';')[0], src.bitrate ? Math.round(src.bitrate / 1000) + ' kbps' : ''].filter(Boolean).join(' · ')),
     row('Audio session', session.supported ? session.type : ''),
     row('Audio engine', ctxState && ctxState !== 'uninitialized' ? ctxState : ''),
+    ...signalStages({ source: src, dsp: dsp.getDSP(), audioContext: ctxState, session }).map((stage) => row(stage.name, `${stage.state === 'unknown' ? 'Unknown' : stage.state === 'reported' ? 'Reported' : stage.state === 'on' ? 'On' : 'Off'} · ${stage.detail}`)),
     row('Recording', src.videoId ? `YouTube ${src.videoId}` : src.catalogId || ''),
     row('Upload', [src.title, src.channel].filter(Boolean).join(' — ')),
     row('Why this upload', src.why || ''),
@@ -1124,7 +1126,11 @@ async function viewSettings() {
     <label class="field"><span>Crossfade<small>${player.crossfadeSupported ? 'Blend songs into each other.' : 'Not supported in this browser.'}</small></span>${sel('automix', [['0', 'Off'], ['3', '3 s'], ['6', '6 s'], ['9', '9 s'], ['12', '12 s']])}</label>
     ${short('smartRadio', 'Smart Radio', 'Keep playing similar songs when your queue ends.')}
     ${short('showExplicit', 'Allow explicit content')}
-    <label class="field"><span>Streaming quality</span>${sel('quality', [['high', 'High'], ['low', 'Data saver']])}</label>
+    <label class="field"><span>Streaming quality<small>These are lossy streams. Highest available is the best file the source has, not a lossless master. Automatic uses that same file.</small></span>${sel('quality', QUALITY_MODES.map((m) => [m.id, m.label]))}</label>
+    <label class="field"><span>Pure Audio<small>Bypasses the equalizer, headphone correction, and sound effects. Your settings stay saved. The phone can still change the sound.</small></span><input type="checkbox" role="switch" id="pureAudio" ${dsp.getDSP().pureAudio ? 'checked' : ''}></label>
+    ${row('Save sound setup', {act: 'audio-export', detail: 'A file of the equalizer and effects'})}
+    ${row('Open sound setup', {act: 'audio-import'})}
+    <input id="audioPackFile" type="file" accept="application/json,.json" hidden>
     ${row('Equalizer &amp; sound', {act: 'np-fx'})}
     ${row('Sleep timer', {act: 'sleep-timer'})}
   </section>
@@ -1941,6 +1947,8 @@ async function handleAct(act, el) {
       break;
     }
     case 'np-fx': fxSheet(); break;
+    case 'audio-export': downloadJson(exportAudioPack(dsp.getDSP()), 'spotplus-sound.json'); break;
+    case 'audio-import': document.getElementById('audioPackFile')?.click(); break;
     case 'dsp-tab': audioStudioState.tab = el.dataset.tab || 'eq'; fxSheet(true); break;
     case 'eq-select-band': audioStudioState.selectedBand = Number(el.dataset.band) || 0; fxSheet(true); break;
     case 'eq-preset': dsp.applyEQPreset(el.dataset.preset); fxSheet(true); break;
@@ -2286,6 +2294,7 @@ document.addEventListener('change', async (e) => {
     t.disabled=true;const status=$('#rewindImportStatus');
     try{const n=await importRewind([...t.files],message=>{status.textContent=message;});await route({keepScroll:true});toast(`Added ${n.toLocaleString()} listens. Duplicates skipped.`);}catch(error){status.textContent=error.message;t.disabled=false;t.value='';}return;
   }
+  if (t.id === 'pureAudio') { dsp.setDSP({ pureAudio: !!t.checked }); toast(t.checked ? 'Pure Audio on' : 'Pure Audio off'); return; }
   if (t.dataset.setting) { try { const val = t.type==='checkbox'?t.checked:(t.type==='range'||t.type==='number'?Number(t.value):t.value.trim()); store.setSettings({ [t.dataset.setting]: val }); if(['automix','mixStyle','mixCurve'].includes(t.dataset.setting)){const m=automix.normalizeMixSettings(store.getSettings());player.setAutoMix(m.seconds,m.preferredStyle,m.curve);mixBadge();} if(t.dataset.setting==='downloadLiked'){ if(val) setTimeout(keepFavourites,1500); setTimeout(()=>{ route({keepScroll:true}).catch?.(()=>{}); },0); } applyPreferences(); toast('Saved'); } catch(err) { toast(err.message); } }
   if (['importFile','welcomeBackup'].includes(t.id) && t.files[0]) {
     try { if(t.id==='welcomeBackup')dismissWelcome();if(t.files[0].size>30*1024*1024)throw new Error('Choose a Spot+ backup smaller than 30 MB.');const result=store.importData(JSON.parse(await t.files[0].text()));toast(result.spotifyAccount==='different-account-kept'?'Backup imported. Your current Spotify account copy was kept; the backup belongs to another account.':result.spotifyAccount==='newer-copy-kept'?'Backup imported. Your newer Spotify library copy was kept.':'Backup imported');if(result.redownload?.length)setTimeout(()=>openSheet({head:`<div class="sheet-title">Download your ${result.redownload.length} songs again?</div><p class="muted pad">Downloaded songs stay on the phone they were saved on, so Spot+ fetches them again. Best on Wi-Fi.</p>`,items:[{icon:I.download,label:`Download ${plural(result.redownload.length,'song')}`,sub:'You can keep using Spot+ while it works',fn:()=>downloadTracks(result.redownload)},{icon:I.close,label:'Not now',sub:'Find them later in Downloaded music',fn:()=>{}}]}),600); }
@@ -4133,6 +4142,14 @@ document.getElementById('np')?.addEventListener('click', (e) => {
   document.getElementById('np')?.classList.toggle('show-chrome');
 });
 document.addEventListener('change', async (e) => {
+  if (e.target?.id === 'audioPackFile') {
+    const sound = e.target.files?.[0];
+    e.target.value = '';
+    if (!sound) return;
+    try { dsp.setDSP(importAudioPack(await sound.text())); toast('Sound setup applied'); if (document.querySelector('.settings-page')) viewSettings(); }
+    catch (err) { toast(err.message || 'Could not read that sound file'); }
+    return;
+  }
   if (e.target?.id !== 'themePackFile') return;
   const file = e.target.files?.[0];
   e.target.value = '';

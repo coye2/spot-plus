@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.0.0', date: '2026-12-14', title: 'Sonic Engine', items: [
+    'Pure Audio bypasses the equalizer, headphone correction, and sound effects. The settings stay saved for when you turn it off.',
+    'Streaming quality adds Automatic, Highest available, and Standard. These are lossy streams. Automatic and Highest available use the same file as High.',
+    'Playback details shows the path from the source to the browser, and says Unknown when the phone does not report something.',
+    'A loud equalizer turns the preamp down so the boost is less likely to distort. You can save and open that sound setup as a file.',
+  ]},
   {version: '4.16.4', date: '2026-12-14', title: 'The status bar matches the page', items: [
     'The top bar uses the color at the top of the page, on every interface. Pocket’s status bar is the shell color.',
     'That color is saved, so the next time the app opens the top is already right.',

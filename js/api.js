@@ -17,6 +17,7 @@ import { telemetry } from './playback-telemetry.js';
 import { isFeatureEnabled } from './feature-flags.js';
 import { scheduler } from './request-scheduler.js';
 import { selectPreconnectOrigins } from './playback-optimizer.js';
+import { resolveStreamQuality } from './sonic.js';
 
 scheduler.onShed = () => telemetry.recordShedRequest();
 
@@ -536,13 +537,12 @@ export const soundcloudReady = () => scOff <= Date.now();
 export const RELAY_ENDPOINT = 'https://spot-plus-canvas.pwr97pnmkn.workers.dev/yta';
 const RELAY_BASE = 'https://spot-plus-canvas.pwr97pnmkn.workers.dev/yta';
 let relayOff = 0;
-/** Spotube-style quality: Opus 160 kbps where it plays, AAC 128 kbps on iPhone/Safari, or the data-saver tier. */
+/** Opus about 160 kbps where it plays, AAC about 128 kbps on iPhone/Safari, or the data-saver tier. */
 export function relayFormat(quality = getSettings().quality, ua = globalThis.navigator?.userAgent || '') {
   const apple = appleMobile() || (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Android|Edg/.test(ua));
   let opus = false;
   try { opus = !apple && !!globalThis.document?.createElement('audio').canPlayType('audio/webm; codecs="opus"'); } catch { opus = false; }
-  if (quality === 'low') return opus ? 'low-opus' : 'low';
-  return opus ? 'opus' : 'aac';
+  return resolveStreamQuality(quality, { apple, opus }).format;
 }
 const RELAY_BITRATE = {opus: 160000, aac: 128000, low: 48000, 'low-opus': 50000};
 // Circuit breaker: YouTube sometimes flags the Spot+ server and refuses every lookup for a while (each refusal
