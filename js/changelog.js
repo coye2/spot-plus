@@ -8,6 +8,9 @@ export const CHANGELOG = [
     'Time capsule shows a year from listening history on this device. Spot+ Doctor lists what this browser reports, and the copied report leaves out your name and account.',
     'The equalizer has a 5-band view, low pass and high pass, and an A/B comparison. Speed presets sit on the existing speed control. The center vocal cut is labeled as a stereo cut, not separated stems.',
   ]},
+  {version: '5.0.1', date: '2026-12-14', title: 'A cleaner launch screen', items: [
+    'The Spot+ symbol now sits directly on your theme with no black square. Its color adjusts to stay readable.',
+  ]},
   {version: '5.0.0', date: '2026-12-14', title: 'Sonic Engine', items: [
     'Pure Audio bypasses the equalizer, headphone correction, and sound effects. The settings stay saved for when you turn it off.',
     'Streaming quality adds Automatic, Highest available, and Standard. These are lossy streams. Automatic and Highest available use the same file as High.',

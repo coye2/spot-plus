@@ -51,7 +51,7 @@ These were requested and are not implemented. They are not hidden behind a butto
 | Version before this work | 4.16.4, shell `spotplus-shell-v4164` |
 | Automated tests before this work | 537 tests, 533 passed, 4 skipped |
 | Automated tests after 5.0.0 | 542 tests, 538 passed, 4 skipped, about 38 s |
-| Automated tests after 5.1.0 | 549 tests, 545 passed, 4 skipped, about 38 s |
+| Automated tests after 5.1.0 | 551 tests, 547 passed, 4 skipped, about 42 s. Includes the 5.0.1 splash tests. |
 | Where it was run | Linux container, Node test runner, Chromium at 390×844 for the status-bar work |
 | Cold start, 120-minute memory, stall rate, relay cost | Not measured on a phone. Not invented. |
 

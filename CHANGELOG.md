@@ -11,6 +11,11 @@ _2026-12-14_
 - Time capsule shows a year from listening history on this device. Spot+ Doctor lists what this browser reports, and the copied report leaves out your name and account.
 - The equalizer has a 5-band view, low pass and high pass, and an A/B comparison. Speed presets sit on the existing speed control. The center vocal cut is labeled as a stereo cut, not separated stems.
 
+## 5.0.1 — A cleaner launch screen
+_2026-12-14_
+
+- The Spot+ symbol now sits directly on your theme with no black square. Its color adjusts to stay readable.
+
 ## 5.0.0 — Sonic Engine
 _2026-12-14_
 
