@@ -20,6 +20,11 @@ import * as notify from './notify.js';
 import * as fx from './fx.js';
 import * as dsp from './dsp.js';
 import { QUALITY_MODES, signalStages, exportAudioPack, importAudioPack } from './sonic.js';
+import {
+  HOME_MODULES, LISTENING_PROFILES, listeningProfile, detectAudioCaps, normalizeHomeLayout,
+  moveHomeModule, toggleHomeModule, planJourney, playlistHealth, duplicateQueueIndexes,
+  capsuleYears, timeCapsule, noteFor, saveNote, readAb, writeAbSlot, buildDoctorReport,
+} from './resonance.js';
 import * as autoeq from './autoeq.js';
 import * as uiEngine from './ui-engine.js';
 import { matchRule, RULE_PRESETS } from './interface-rules.js';
@@ -217,7 +222,7 @@ function showPlaybackDetails() {
     row('Format', [String(src.mime || '').split(';')[0], src.bitrate ? Math.round(src.bitrate / 1000) + ' kbps' : ''].filter(Boolean).join(' · ')),
     row('Audio session', session.supported ? session.type : ''),
     row('Audio engine', ctxState && ctxState !== 'uninitialized' ? ctxState : ''),
-    ...signalStages({ source: src, dsp: dsp.getDSP(), audioContext: ctxState, session }).map((stage) => row(stage.name, `${stage.state === 'unknown' ? 'Unknown' : stage.state === 'reported' ? 'Reported' : stage.state === 'on' ? 'On' : 'Off'} · ${stage.detail}`)),
+    ...signalStages({ source: src, dsp: dsp.getDSP(), audioContext: ctxState, session, sampleRate: fx.getOutputSampleRate?.() || 0 }).map((stage) => row(stage.name, `${stage.state === 'unknown' ? 'Unknown' : stage.state === 'reported' ? 'Reported' : stage.state === 'on' ? 'On' : 'Off'} · ${stage.detail}`)),
     row('Recording', src.videoId ? `YouTube ${src.videoId}` : src.catalogId || ''),
     row('Upload', [src.title, src.channel].filter(Boolean).join(' — ')),
     row('Why this upload', src.why || ''),
@@ -697,16 +702,21 @@ async function viewHome() {
   const linked=cachedLinks(),mfy=madeForYou(linked).map(p=>`<a class="card" href="#/linked/${p.id}">${img(p.cover)}<div class="ctitle">${esc(p.name)}</div><div class="csub">From your Spotify</div></a>`),pub=(linked?.profile?.playlists||[]).map(p=>`<a class="card" href="#/linked/${p.id}">${img(p.cover)}<div class="ctitle">${esc(p.name)}</div><div class="csub">Your playlist</div></a>`);
   ensureFeed();
   const fm=feedMixes(),seasonal=(feed?.seasonal||[]).slice(0,1).map(s=>shelf(s.title,s.playlists.map(playlistCard))).join('');
-  return toolbar + shortcuts + requestBar + shelf('Made for you', [...fm.filter(m=>m.id!=='discover-weekly').map(mixCard), ...mixCards(), ...fm.filter(m=>m.id==='discover-weekly').map(mixCard), rewindCard, ...mfy]) + `<div data-home-section="recent">${shelf('Jump back in', recent.slice(0, 12).map((t, i) => trackCard(t, rk, i)))}</div>` + shelf('Your Spotify playlists', pub)
-    + shelf('Release Radar: new from your artists', (feed?.releaseRadar||[]).map(albumCard))
-    + seasonal
-    + shelf('Your top artists', (feed?.people?.yours||[]).map(artistCard))
-    + (feed?.people?.because||[]).map(b=>shelf(`Because you listen to ${b.seed.name}`, b.artists.map(artistCard))).join('')
-    + shelf('Trending songs', d.tracks.slice(0,12).map((t,i)=>trackCard(t,tk,i)))
-    + shelf('Popular artists', d.artists.slice(0,12).map(artistCard))
-    + shelf('New releases', d.releases.slice(0,12).map(albumCard))
-    + shelf('Popular albums', d.albums.slice(0,12).map(albumCard))
-    + shelf('Playlists to explore', d.playlists.slice(0,12).map(playlistCard));
+  const parts = {
+    made: shelf('Made for you', [...fm.filter(m=>m.id!=='discover-weekly').map(mixCard), ...mixCards(), ...fm.filter(m=>m.id==='discover-weekly').map(mixCard), rewindCard, ...mfy]),
+    recent: shelf('Jump back in', recent.slice(0, 12).map((t, i) => trackCard(t, rk, i))),
+    spotify: shelf('Your Spotify playlists', pub),
+    radar: shelf('Release Radar: new from your artists', (feed?.releaseRadar||[]).map(albumCard)) + seasonal,
+    artists: shelf('Your top artists', (feed?.people?.yours||[]).map(artistCard)) + (feed?.people?.because||[]).map(b=>shelf(`Because you listen to ${b.seed.name}`, b.artists.map(artistCard))).join(''),
+    trending: shelf('Trending songs', d.tracks.slice(0,12).map((t,i)=>trackCard(t,tk,i))),
+    popularArtists: shelf('Popular artists', d.artists.slice(0,12).map(artistCard)),
+    releases: shelf('New releases', d.releases.slice(0,12).map(albumCard)),
+    albums: shelf('Popular albums', d.albums.slice(0,12).map(albumCard)),
+    explore: shelf('Playlists to explore', d.playlists.slice(0,12).map(playlistCard)),
+  };
+  const homeLayout = normalizeHomeLayout(store.getSettings().homeLayout);
+  const homeBody = homeLayout.order.filter((id) => !homeLayout.hidden.includes(id)).map((id) => parts[id] || '').join('');
+  return toolbar + shortcuts + requestBar + homeBody;
 }
 
 let searchTimer = 0, searchTok = 0;
@@ -1028,6 +1038,7 @@ function viewMy(id) {
       <button class="btn icon-only" data-act="cover-pl" data-id="${p.id}" aria-label="${own?'Change or remove cover photo':'Add a cover photo'}">${I.image}</button>
       <button class="btn icon-only" data-act="rename-pl" data-id="${p.id}" aria-label="Rename">${I.edit}</button>
       <button class="btn icon-only" data-act="delete-pl" data-id="${p.id}" aria-label="Delete">${I.trash}</button>
+      <button class="btn" data-act="pl-health" data-id="${p.id}">Check</button>
       <button class="btn icon-only" data-act="playlist-menu" data-kind="my" data-id="${p.id}" data-key="${k}" aria-label="More options for ${esc(p.name)}">${I.more}</button>`)
     + (p.tracks.length ? trackRows(p.tracks, k) : '<p class="muted pad">Empty for now. Use ⋯ on any song → “Add to playlist”.</p>');
 }
@@ -1108,6 +1119,9 @@ async function viewSettings() {
 
   return `<div class="settings-page settings-v2">
   <h1 class="settings-top">Settings</h1>
+  <section class="set-group" data-settings-find>
+    <label class="field"><span>Find a setting<small>Filters this page.</small></span><input id="settingsQ" type="search" placeholder="Quality, downloads, journey" aria-label="Find a setting"></label>
+  </section>
 
   <section class="set-group set-profile">
     <button type="button" class="avatar" data-act="profile-photo-change" aria-label="Change profile photo">${esc((profileName()[0] || 'S').toUpperCase())}</button>
@@ -1130,6 +1144,10 @@ async function viewSettings() {
     <label class="field"><span>Pure Audio<small>Bypasses the equalizer, headphone correction, and sound effects. Your settings stay saved. The phone can still change the sound.</small></span><input type="checkbox" role="switch" id="pureAudio" ${dsp.getDSP().pureAudio ? 'checked' : ''}></label>
     ${row('Save sound setup', {act: 'audio-export', detail: 'A file of the equalizer and effects'})}
     ${row('Open sound setup', {act: 'audio-import'})}
+    ${row('Listening profiles', {href: '#/profiles', detail: 'Everyday, Pure Audio, night, podcast'})}
+    ${row('Journey', {href: '#/journey', detail: 'A session from songs on this device'})}
+    ${row('Time capsule', {href: '#/capsule', detail: 'A year from your listening history'})}
+    ${row('Home layout', {href: '#/home-layout', detail: 'Show, hide, and reorder Home'})}
     <input id="audioPackFile" type="file" accept="application/json,.json" hidden>
     ${row('Equalizer &amp; sound', {act: 'np-fx'})}
     ${row('Sleep timer', {act: 'sleep-timer'})}
@@ -1174,6 +1192,7 @@ async function viewSettings() {
 
   <section class="set-group"><h2>About</h2>
     <div class="set-pair"><span>Spot+ ${esc(APP_VERSION)}<small>${isStandalone() ? 'Installed on this device' : 'Running in the browser'}</small></span><div class="set-pair-btns">${isStandalone() ? '' : '<button class="btn small" data-act="open-landing">Install</button>'}<button class="btn small primary" data-act="check-update">Check for updates</button></div></div>
+    ${row('Spot+ Doctor', {href: '#/doctor', detail: 'What this browser can play, and a report you can copy'})}
     ${row('What’s new', {act: 'changelog'})}
     ${row('Playback check', {href: '#/playback-check', detail: pcheck.isRunning() ? 'Running now. Tap to see how it’s going.' : 'Lock your phone and listen; Spot+ scores every start, gap and stall.'})}
     ${row('Copy playback report', {act: 'playback-report', detail: 'A song stopped or started slowly? Copy this and send it to the developer.'})}
@@ -1221,6 +1240,93 @@ async function viewSettings() {
   </div>`;
 }
 
+function viewProfiles() {
+  const current = store.getSettings().listeningProfile || '';
+  const cards = LISTENING_PROFILES.map((p) => `<button type="button" class="set-row" data-act="apply-profile" data-profile="${p.id}"><span>${esc(p.label)}<small>${current === p.id ? 'In use. ' : ''}${esc(p.detail)}</small></span></button>`).join('');
+  return `<div class="settings-page"><h1 class="settings-top">Listening profiles</h1><p class="settings-note">A profile changes when you tap it. It does not change by itself.</p><section class="set-group">${cards}</section></div>`;
+}
+
+function viewJourney() {
+  const plays = store.getPlays();
+  const pool = [];
+  const seen = new Set();
+  for (const t of [...store.getLikes(), ...store.getRecent(), ...Object.values(plays).map((p) => p.t)]) {
+    if (!t?.id || seen.has(String(t.id))) continue;
+    seen.add(String(t.id));
+    pool.push(t);
+  }
+  const s = store.getSettings();
+  const minutes = [20, 45, 90].includes(Number(s.journeyMinutes)) ? Number(s.journeyMinutes) : 45;
+  const familiarity = ['0', '0.5', '1'].includes(String(s.journeyFamiliarity)) ? String(s.journeyFamiliarity) : '1';
+  const plan = planJourney({ tracks: pool, plays, minutes, familiarity });
+  const k = reg(plan.tracks, { name: 'Journey' });
+  const sel = (name, value, opts) => `<select data-setting="${name}">${opts.map(([v, l]) => `<option value="${v}"${String(value) === String(v) ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  return `<div class="settings-page"><h1 class="settings-top">Journey</h1>
+    <p class="settings-note">${esc(plan.reason)} Nothing here is a measured mood or tempo.</p>
+    <section class="set-group">
+      <label class="field"><span>Length</span>${sel('journeyMinutes', minutes, [['20', '20 min'], ['45', '45 min'], ['90', '90 min']])}</label>
+      <label class="field"><span>Familiarity<small>Uses play counts saved on this device.</small></span>${sel('journeyFamiliarity', familiarity, [['1', 'More familiar'], ['0.5', 'A mix'], ['0', 'Less familiar']])}</label>
+    </section>
+    ${plan.tracks.length ? `<div class="row-btns"><button class="btn primary" data-act="play-all" data-key="${k}">Play this journey</button></div>${plan.assumed ? '<p class="settings-note">Some songs have no saved length, so the total is approximate.</p>' : ''}${trackRows(plan.tracks, k)}` : '<p class="muted pad">Play or like a few songs first.</p>'}
+  </div>`;
+}
+
+async function viewCapsule(year) {
+  let records = [];
+  try { records = await readHistory(); } catch { records = []; }
+  const years = capsuleYears(records);
+  const picked = years.includes(Number(year)) ? Number(year) : years[0];
+  const cap = picked ? timeCapsule(records, picked) : { tracks: [], entries: 0 };
+  const chips = years.map((y) => `<a class="chip${y === picked ? ' on' : ''}" href="#/capsule/${y}">${y}</a>`).join('');
+  const rows = cap.tracks.map((t) => `<a class="trow" href="#/search/${encodeURIComponent(`${t.title} ${t.artist}`)}"><div class="tmeta"><div class="ttitle">${esc(t.title)}</div><div class="tsub">${esc(t.artist)} · ${t.plays} ${t.plays === 1 ? 'play' : 'plays'}</div></div></a>`).join('');
+  return `<div class="settings-page"><h1 class="settings-top">Time capsule</h1>
+    <p class="settings-note">Plays of at least 30 seconds from history on this device. A year with none is left out. Tap a song to search for it. This does not guess which recording you meant.</p>
+    <div class="chips">${chips}</div>
+    ${picked ? `<p class="settings-note">${cap.entries} plays in ${picked}.</p>${rows || '<p class="muted pad">Nothing long enough in that year.</p>'}` : '<p class="muted pad">No listening history yet. Import it from Rewind, or listen in Spot+.</p>'}
+  </div>`;
+}
+
+function viewHomeLayout() {
+  const layout = normalizeHomeLayout(store.getSettings().homeLayout);
+  const hidden = new Set(layout.hidden);
+  const rows = layout.order.map((id) => {
+    const mod = HOME_MODULES.find((m) => m.id === id);
+    return `<div class="set-pair"><span>${esc(mod?.label || id)}${hidden.has(id) ? '<small>Hidden</small>' : ''}</span><div class="set-pair-btns"><button type="button" class="btn small" data-act="home-move" data-id="${id}" data-dir="-1">Up</button><button type="button" class="btn small" data-act="home-move" data-id="${id}" data-dir="1">Down</button><button type="button" class="btn small" data-act="home-hide" data-id="${id}">${hidden.has(id) ? 'Show' : 'Hide'}</button></div></div>`;
+  }).join('');
+  return `<div class="settings-page"><h1 class="settings-top">Home</h1><p class="settings-note">At least one section stays visible. Playback is not affected.</p><section class="set-group">${rows}<button type="button" class="btn small" data-act="home-reset">Reset</button></section></div>`;
+}
+
+async function viewDoctor() {
+  const caps = detectAudioCaps();
+  let estimate = null;
+  try { estimate = await navigator.storage?.estimate?.(); } catch { estimate = null; }
+  const report = buildDoctorReport({ version: APP_VERSION, caps, settings: store.getSettings(), dspState: dsp.getDSP(), storage: estimate });
+  const yn = (v) => v ? 'Yes' : 'No';
+  const formats = Object.entries(caps.formats).map(([name, support]) => `<div class="set-pair"><span>${esc(name)}</span><b>${esc(support)}</b></div>`).join('');
+  const mb = estimate ? `${Math.round((estimate.usage || 0) / 1048576)} MB used` : 'Unknown';
+  return `<div class="settings-page"><h1 class="settings-top">Spot+ Doctor</h1>
+    <p class="settings-note">Spot+ ${esc(APP_VERSION)}. A blank answer means this browser did not say. The speaker and headphone model are not listed, because the browser does not expose them.</p>
+    <section class="set-group"><h2>Playback</h2>
+      <div class="set-pair"><span>Web Audio</span><b>${yn(caps.webAudio)}</b></div>
+      <div class="set-pair"><span>Audio worklet</span><b>${yn(caps.audioWorklet)}</b></div>
+      <div class="set-pair"><span>Media Source</span><b>${yn(caps.mediaSource)}</b></div>
+      <div class="set-pair"><span>WebCodecs</span><b>${yn(caps.webCodecs)}</b></div>
+      <div class="set-pair"><span>Storage</span><b>${esc(mb)}</b></div>
+    </section>
+    <section class="set-group"><h2>Formats this browser reports</h2>${formats}<p class="settings-note">probably and maybe come from the browser. unknown means it could not be asked.</p></section>
+    <button type="button" class="btn" data-act="doctor-export">Copy a report</button>
+    <pre class="settings-note" id="doctorReport">${esc(JSON.stringify(report, null, 2))}</pre>
+  </div>`;
+}
+
+function filterSettings(q) {
+  const query = String(q || '').trim().toLowerCase();
+  document.querySelectorAll('.settings-page .set-group').forEach((group) => {
+    if (group.hasAttribute('data-settings-find')) { group.hidden = false; return; }
+    group.hidden = !!query && !group.textContent.toLowerCase().includes(query);
+  });
+}
+
 /* ---------------- Router ---------------- */
 const routes = [
   [/^#\/?(home)?$/, viewHome],
@@ -1242,6 +1348,11 @@ const routes = [
   [/^#\/moments$/, viewMoments],
   [/^#\/moments\/new$/, viewMomentNew],
   [/^#\/settings$/, viewSettings],
+  [/^#\/profiles$/, viewProfiles],
+  [/^#\/journey$/, viewJourney],
+  [/^#\/capsule(?:\/(\d{4}))?$/, viewCapsule],
+  [/^#\/home-layout$/, viewHomeLayout],
+  [/^#\/doctor$/, viewDoctor],
   [/^#\/account$/, viewAccount],
   [/^#\/playback-check$/, viewPlaybackCheck],
   [/^#\/profile$/, viewProfile],
@@ -1687,6 +1798,12 @@ function trackSheet(t, meta = {}) {
       { icon: I.queue, label: 'Add to queue', fn: () => { player.addToQueue(t); toast('Added to queue'); } },
       { icon: liked ? I.heartFill : I.heart, label: liked ? 'Remove from Liked Songs' : 'Add to Liked Songs', fn: () => toast(store.toggleLike(t) ? 'Added to Liked Songs' : 'Removed from Liked Songs') },
       { icon: I.plus, label: 'Add to playlist…', fn: () => playlistPicker([t]) },
+      { icon: I.edit, label: noteFor(t.id) ? 'Edit private note' : 'Add a private note', sub: 'Stays on this device', fn: async () => {
+        const text = await ask({ title: 'Private note', message: 'Only this device keeps it. It is not posted.', value: noteFor(t.id), placeholder: 'A memory about this song', ok: 'Save', allowEmpty: true });
+        if (text == null) return;
+        saveNote(t.id, text);
+        toast(text ? 'Note saved on this device' : 'Note removed');
+      } },
       !t.local && { icon: I.share, label: 'Share', fn: () => setTimeout(() => songShareSheet(t), 0) },
       /^[A-Za-z0-9]{22}$/.test(t.spotifyId||'') && {icon:I.arrow,label:'Open Spotify player',fn:()=>go('#/spotify/track/'+t.spotifyId)},
       !t.local && { icon: I.mix, label: 'Start song mix', fn: () => startRadio(t) },
@@ -1949,6 +2066,63 @@ async function handleAct(act, el) {
     case 'np-fx': fxSheet(); break;
     case 'audio-export': downloadJson(exportAudioPack(dsp.getDSP()), 'spotplus-sound.json'); break;
     case 'audio-import': document.getElementById('audioPackFile')?.click(); break;
+    case 'apply-profile': {
+      const profile = listeningProfile(el.dataset.profile);
+      if (!profile) break;
+      store.setSettings({ ...profile.settings, listeningProfile: profile.id });
+      if (profile.preset) dsp.applyEQPreset(profile.preset);
+      if (profile.dsp && Object.keys(profile.dsp).length) dsp.setDSP(profile.dsp);
+      applyPreferences();
+      toast(profile.label);
+      if (location.hash.startsWith('#/profiles')) route({ keepScroll: true });
+      break;
+    }
+    case 'ab-save': {
+      try { writeAbSlot(el.dataset.slot, dsp.getDSP()); toast(`Saved ${String(el.dataset.slot || '').toUpperCase()}`); }
+      catch (err) { toast(err.message || 'Could not save that side'); }
+      break;
+    }
+    case 'ab-hear': {
+      const saved = readAb()[el.dataset.slot];
+      if (!saved) { toast('Save that side first'); break; }
+      dsp.setDSP(saved);
+      fxSheet(true);
+      toast(`Hearing ${String(el.dataset.slot || '').toUpperCase()}`);
+      break;
+    }
+    case 'eq-bands': audioStudioState.simple = el.dataset.mode === '5'; fxSheet(true); break;
+    case 'fx-speed': fx.set({ speed: Number(el.dataset.speed) }); fxSheet(true); break;
+    case 'pl-health': {
+      const list = store.getPlaylist(el.dataset.id);
+      if (!list) break;
+      const health = playlistHealth(list.tracks);
+      const names = health.duplicates.slice(0, 8).map((d) => `${d.title} — ${d.artist}`).join('\n');
+      openSheet({
+        head: '<div class="sheet-title">Playlist check</div>',
+        body: `<p>${health.count} songs. ${health.duplicates.length} repeat the same title and artist. ${health.explicit} marked explicit. ${health.missingDuration} have no length.</p>${names ? `<pre class="settings-note">${esc(names)}</pre>` : ''}<p class="settings-note">Nothing was removed. This does not check whether a song will play.</p>`,
+      });
+      break;
+    }
+    case 'home-move': {
+      store.setSettings({ homeLayout: moveHomeModule(store.getSettings().homeLayout, el.dataset.id, Number(el.dataset.dir)) });
+      route({ keepScroll: true });
+      break;
+    }
+    case 'home-hide': {
+      store.setSettings({ homeLayout: toggleHomeModule(store.getSettings().homeLayout, el.dataset.id) });
+      route({ keepScroll: true });
+      break;
+    }
+    case 'home-reset': store.setSettings({ homeLayout: null }); route({ keepScroll: true }); break;
+    case 'doctor-export': {
+      let estimate = null;
+      try { estimate = await navigator.storage?.estimate?.(); } catch { estimate = null; }
+      const report = buildDoctorReport({ version: APP_VERSION, caps: detectAudioCaps(), settings: store.getSettings(), dspState: dsp.getDSP(), storage: estimate });
+      const text = JSON.stringify(report, null, 2);
+      try { await navigator.clipboard.writeText(text); toast('Report copied. It leaves out your name and account.'); }
+      catch { downloadJson(report, 'spotplus-doctor.json'); }
+      break;
+    }
     case 'dsp-tab': audioStudioState.tab = el.dataset.tab || 'eq'; fxSheet(true); break;
     case 'eq-select-band': audioStudioState.selectedBand = Number(el.dataset.band) || 0; fxSheet(true); break;
     case 'eq-preset': dsp.applyEQPreset(el.dataset.preset); fxSheet(true); break;
@@ -2295,7 +2469,7 @@ document.addEventListener('change', async (e) => {
     try{const n=await importRewind([...t.files],message=>{status.textContent=message;});await route({keepScroll:true});toast(`Added ${n.toLocaleString()} listens. Duplicates skipped.`);}catch(error){status.textContent=error.message;t.disabled=false;t.value='';}return;
   }
   if (t.id === 'pureAudio') { dsp.setDSP({ pureAudio: !!t.checked }); toast(t.checked ? 'Pure Audio on' : 'Pure Audio off'); return; }
-  if (t.dataset.setting) { try { const val = t.type==='checkbox'?t.checked:(t.type==='range'||t.type==='number'?Number(t.value):t.value.trim()); store.setSettings({ [t.dataset.setting]: val }); if(['automix','mixStyle','mixCurve'].includes(t.dataset.setting)){const m=automix.normalizeMixSettings(store.getSettings());player.setAutoMix(m.seconds,m.preferredStyle,m.curve);mixBadge();} if(t.dataset.setting==='downloadLiked'){ if(val) setTimeout(keepFavourites,1500); setTimeout(()=>{ route({keepScroll:true}).catch?.(()=>{}); },0); } applyPreferences(); toast('Saved'); } catch(err) { toast(err.message); } }
+  if (t.dataset.setting) { try { const val = t.type==='checkbox'?t.checked:(t.type==='range'||t.type==='number'?Number(t.value):t.value.trim()); store.setSettings({ [t.dataset.setting]: val }); if(['automix','mixStyle','mixCurve'].includes(t.dataset.setting)){const m=automix.normalizeMixSettings(store.getSettings());player.setAutoMix(m.seconds,m.preferredStyle,m.curve);mixBadge();} if(t.dataset.setting==='downloadLiked'){ if(val) setTimeout(keepFavourites,1500); setTimeout(()=>{ route({keepScroll:true}).catch?.(()=>{}); },0); } if(t.dataset.setting==='journeyMinutes'||t.dataset.setting==='journeyFamiliarity'){ route({keepScroll:true}); } applyPreferences(); toast('Saved'); } catch(err) { toast(err.message); } }
   if (['importFile','welcomeBackup'].includes(t.id) && t.files[0]) {
     try { if(t.id==='welcomeBackup')dismissWelcome();if(t.files[0].size>30*1024*1024)throw new Error('Choose a Spot+ backup smaller than 30 MB.');const result=store.importData(JSON.parse(await t.files[0].text()));toast(result.spotifyAccount==='different-account-kept'?'Backup imported. Your current Spotify account copy was kept; the backup belongs to another account.':result.spotifyAccount==='newer-copy-kept'?'Backup imported. Your newer Spotify library copy was kept.':'Backup imported');if(result.redownload?.length)setTimeout(()=>openSheet({head:`<div class="sheet-title">Download your ${result.redownload.length} songs again?</div><p class="muted pad">Downloaded songs stay on the phone they were saved on, so Spot+ fetches them again. Best on Wi-Fi.</p>`,items:[{icon:I.download,label:`Download ${plural(result.redownload.length,'song')}`,sub:'You can keep using Spot+ while it works',fn:()=>downloadTracks(result.redownload)},{icon:I.close,label:'Not now',sub:'Find them later in Downloaded music',fn:()=>{}}]}),600); }
     catch (err) { toast(`Import failed: ${err.message}`); }
@@ -2763,22 +2937,23 @@ player.on('state',()=>{
 let lastCanvasSample=0;
 player.on('time',()=>{if(!npOpen||!canvasPreference||document.hidden)return;if(np.dataset.canvasState==='deferred'||np.dataset.canvasState==='waiting')syncCanvas();const now=Date.now();if(np.classList.contains('has-canvas')&&now-lastCanvasSample>=2000){lastCanvasSample=now;playerColors.sampleVideo($('#npCanvas'));}});
 document.addEventListener('visibilitychange',()=>syncCanvas());
-function qRow(t, idx, cur) {
+function qRow(t, idx, cur, dups = new Set()) {
   return `<div class="trow${cur ? ' playing' : ''}" data-act="q-jump" data-qi="${idx}">${img(t.cover, 'tcover')}
-    <div class="tmeta"><div class="ttitle">${esc(t.title)}</div><div class="tsub">${esc(t.artist)}</div></div>
+    <div class="tmeta"><div class="ttitle">${esc(t.title)}</div><div class="tsub">${esc(t.artist)}${dups.has(idx) ? ' · Also in the queue' : ''}</div></div>
     <button class="sr-only" data-act="q-jump" data-qi="${idx}" aria-label="Play ${esc(t.title)}">Play</button>${cur ? '' : `<div class="q-actions"><button class="icon" data-act="q-up" data-qi="${idx}" aria-label="Move ${esc(t.title)} up" ${idx<=player.state.index+1?'disabled':''}>${I.up}</button><button class="icon" data-act="q-down" data-qi="${idx}" aria-label="Move ${esc(t.title)} down" ${idx===player.state.queue.length-1?'disabled':''}>${I.down}</button><button class="icon" data-act="q-remove" data-qi="${idx}" aria-label="Remove ${esc(t.title)} from queue">${I.close}</button></div>`}</div>`;
 }
 let queueSignature='';
 function renderQueue() {
   const { queue, index } = player.state;
   const up = queue.slice(index + 1, index + 151);
+  const dups = duplicateQueueIndexes(queue);
   // Re-rendering recreates every cover image (a visible blink), so only rebuild on change.
   const signature=index+'|'+queue.slice(index,index+151).map(t=>t.id).join(',')+'|'+player.current()?.id;
   if(signature===queueSignature&&$('#npQueue').childElementCount)return;
   queueSignature=signature;
-  $('#npQueue').innerHTML = `<div class="q-head">Now playing</div>${queue[index] ? qRow(queue[index], index, true) : ''}
+  $('#npQueue').innerHTML = `<div class="q-head">Now playing</div>${queue[index] ? qRow(queue[index], index, true, dups) : ''}
     <div class="q-head">Up next <span class="q-head-actions"><button class="link snake-link" data-act="snake">🐍 Play Snake</button>${up.length ? '<button class="link" data-act="q-clear">Clear</button>' : ''}</span></div>
-    ${up.length ? up.map((t, j) => qRow(t, index + 1 + j, false)).join('') : '<p class="muted pad">Nothing queued.</p>'}`;
+    ${up.length ? up.map((t, j) => qRow(t, index + 1 + j, false, dups)).join('') : '<p class="muted pad">Nothing queued.</p>'}`;
 }
 
 let lyr = { id: null, lines: null, translations: null, active: -1, word: -1 };
@@ -2798,7 +2973,7 @@ async function renderActiveLyricsBody() {
   const transLabel = transMode === 'off' ? 'Translate' : transMode === 'bilingual' ? 'Bilingual' : 'Translated';
   const delayLabel = ui.lyricsDelayMs ? `${ui.lyricsDelayMs > 0 ? '+' : ''}${ui.lyricsDelayMs}ms` : 'Sync 0ms';
   const toolbar = `<div class="ly-toolbar">
-    <button class="chip${fx.get().vocals>0?' on':''}" data-act="sing-along">${I.mic||''}<span>${fx.get().vocals>0?'Singing':'Sing along'}</span></button>
+    <button class="chip${fx.get().vocals>0?' on':''}" data-act="sing-along" title="Turns down the center of a stereo mix. It does not pull the vocal out by itself.">${I.mic||''}<span>${fx.get().vocals>0?'Singing':'Sing along'}</span></button>
     <button class="chip${transMode!=='off'?' on':''}" data-act="ly-translate">${transLabel}</button>
     <button class="chip${ui.lyricsDelayMs?' on':''}" data-act="ly-delay">${delayLabel}</button>
     <button class="chip" data-act="ly-size">Aa</button>
@@ -3194,23 +3369,25 @@ function deviceMenu(){
 }
 /* ---------------- Audio, Parametric EQ, AutoEq & DSP Studio ---------------- */
 const fxFmt={vocals:v=>v>0?'−'+Math.round(v*100)+'%':'Off',speed:v=>Number(v).toFixed(2).replace(/0$/,'')+'×',pitch:v=>(v>0?'+':'')+v+' st',reverb:v=>Math.round(v*100)+'%',bass:v=>(v>0?'+':'')+v+' dB'};
-const audioStudioState={tab:'eq',selectedBand:0,autoEqQuery:'',autoEqForm:''};
+const audioStudioState={tab:'eq',selectedBand:0,autoEqQuery:'',autoEqForm:'',simple:false};
 function buildFxBody(){
   const s=fx.get(),slider=(key,label,min,max,step)=>`<label class="fx-slider"><span>${label}<b id="fxv-${key}">${fxFmt[key](s[key])}</b></span><input type="range" data-fx="${key}" min="${min}" max="${max}" step="${step}" value="${s[key]}" aria-label="${label}"></label>`;
   const chip=(act,attr,label,on)=>`<button class="chip${on?' on':''}" data-act="${act}" ${attr}>${esc(label)}</button>`;
   return `<div class="fx">
     <div class="fx-presets">${Object.entries(fx.PRESETS).map(([k,p])=>chip('fx-preset',`data-preset="${k}"`,p.label,s.preset===k)).join('')}</div>
     ${slider('speed','Speed',0.5,1.5,0.01)}
+    <div class="fx-row">${[0.75, 1, 1.25, 1.5].map((v) => chip('fx-speed', `data-speed="${v}"`, `${v}×`, Math.abs(s.speed - v) < 0.001)).join('')}</div>
     ${slider('pitch','Pitch',-12,12,1)}
     <div class="fx-row">${chip('fx-toggle','data-key="keepPitch"',s.keepPitch?'Speed keeps pitch':'Speed changes pitch (vinyl)',!s.keepPitch)}</div>
     ${slider('reverb','Reverb',0,1,0.01)}
     <div class="fx-row">${Object.entries(fx.ROOMS).map(([k,room])=>chip('fx-room',`data-room="${k}"`,room.label,s.room===k)).join('')}</div>
     ${slider('bass','Bass',-6,12,1)}
-    ${slider('vocals','Vocal remover',0,1,0.05)}
+    ${slider('vocals','Center vocal cut',0,1,0.05)}
+    <p class="settings-note">Turns down the center of a stereo song. It does not separate the vocal from the instruments.</p>
     <div class="fx-row">${chip('fx-toggle','data-key="eightD"','8D audio',s.eightD)}${chip('fx-toggle','data-key="lofi"','Lo-fi',s.lofi)}</div></div>`;
 }
 function fxSheet(refresh=false){
-  const body=renderAudioStudio({...audioStudioState,fxBodyHtml:buildFxBody()});
+  const body=renderAudioStudio({...audioStudioState,simpleEq:audioStudioState.simple,fxBodyHtml:buildFxBody()});
   if(refresh&&!sheet.hidden&&$('#sheetPanel .dsp-studio')){
     const curTab=$('#sheetPanel .dsp-studio').dataset.dspActiveTab;
     if(curTab==='fx'&&audioStudioState.tab==='fx'&&$('#sheetPanel .fx')){syncFx();return;}
@@ -3235,6 +3412,16 @@ document.addEventListener('input',e=>{
   if(e.target.id==='autoEqSearch'){
     audioStudioState.autoEqQuery=e.target.value;
     fxSheet(true);
+    return;
+  }
+  if(e.target.id==='settingsQ'){filterSettings(e.target.value);return;}
+  if(e.target.dataset?.eqPair!==undefined){
+    const pair=Number(e.target.dataset.eqPair),val=Number(e.target.value);
+    const bands=dsp.setPairGain(dsp.getDSP().bands,pair,val);
+    dsp.setDSP({enabled:true,eqEnabled:true,eqPreset:'custom',bands});
+    const lbl=$(`#eqPair-${pair}`);if(lbl)lbl.textContent=`${val>0?'+':''}${val.toFixed(1)}`;
+    const curveBox=$('#sheetPanel .eq-curve-box');
+    if(curveBox)curveBox.outerHTML=renderEQCurveSVG(dsp.getDSP());
     return;
   }
   if(e.target.dataset?.eqGain!==undefined){

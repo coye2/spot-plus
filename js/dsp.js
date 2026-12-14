@@ -64,13 +64,30 @@ const clamp = (v, lo, hi, fallback) => {
   return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
 };
 
+export const FIVE_LABELS = Object.freeze(['32 Hz', '125 Hz', '500 Hz', '2 kHz', '8 kHz']);
+
+/** Five sliders, each one shared by a pair of the ten bands. */
+export function pairGains(bands) {
+  const list = normalizeBands(bands);
+  return [0, 1, 2, 3, 4].map((i) => Math.round(((list[i * 2].gain + list[i * 2 + 1].gain) / 2) * 2) / 2);
+}
+
+export function setPairGain(bands, pair, gain) {
+  const list = normalizeBands(bands).map((b) => ({ ...b }));
+  const i = Math.max(0, Math.min(4, pair | 0));
+  const g = clamp(gain, -12, 12, 0);
+  list[i * 2].gain = g;
+  list[i * 2 + 1].gain = g;
+  return list;
+}
+
 export function normalizeBands(bands) {
   const base = defaultBands();
   if (!Array.isArray(bands) || !bands.length) return base;
   return base.map((def, i) => {
     const b = bands[i] || def;
     return {
-      type: ['lowshelf', 'peaking', 'highshelf'].includes(b.type) ? b.type : def.type,
+      type: ['lowshelf', 'peaking', 'highshelf', 'lowpass', 'highpass'].includes(b.type) ? b.type : def.type,
       freq: clamp(b.freq, 20, 20000, def.freq),
       gain: clamp(b.gain, -12, 12, 0),
       q: clamp(b.q, 0.25, 10, def.q),
@@ -106,7 +123,10 @@ export function plannedHeadroom(s = state, autoPreamp = 0) {
   const idle = { peakDb: 0, compensationDb: 0, preampDb: 0, active: false };
   if (!s || s.pureAudio || !isDSPActive(s)) return idle;
   let peakDb = 0;
-  if (s.eqEnabled) for (const b of s.bands) peakDb = Math.max(peakDb, Number(b.gain) || 0);
+  if (s.eqEnabled) for (const b of s.bands) {
+    if (b.type === 'lowpass' || b.type === 'highpass') continue;
+    peakDb = Math.max(peakDb, Number(b.gain) || 0);
+  }
   peakDb = Math.max(peakDb, Number(s.bassEnhanceDb) || 0);
   const compensationDb = peakDb > 3 ? -((peakDb - 3) * 0.55) : 0;
   const normOffset = s.loudnessNorm ? -2 : 0;
@@ -170,7 +190,7 @@ export function deleteUserEQPreset(id, storage = globalThis.localStorage) {
 export function computeEQCurve(bands = [], autoEqBands = [], points = 48) {
   const minLog = Math.log10(20);
   const maxLog = Math.log10(20000);
-  const all = [...(bands || []), ...(autoEqBands || [])].filter((b) => Math.abs(Number(b?.gain) || 0) > 0.01);
+  const all = [...(bands || []), ...(autoEqBands || [])].filter((b) => b?.type === 'lowpass' || b?.type === 'highpass' || Math.abs(Number(b?.gain) || 0) > 0.01);
   const out = [];
   for (let i = 0; i < points; i++) {
     const f = Math.pow(10, minLog + (i / (points - 1)) * (maxLog - minLog));
@@ -185,6 +205,12 @@ export function computeEQCurve(bands = [], autoEqBands = [], points = 48) {
       } else if (b.type === 'highshelf') {
         const ratio = fc / f;
         db += g / (1 + Math.pow(ratio, 2 * Math.max(0.5, q)));
+      } else if (b.type === 'lowpass') {
+        const oct = Math.log2(Math.max(f, 1) / fc);
+        if (oct > 0) db += Math.max(-24, -12 * oct);
+      } else if (b.type === 'highpass') {
+        const oct = Math.log2(fc / Math.max(f, 1));
+        if (oct > 0) db += Math.max(-24, -12 * oct);
       } else {
         const oct = Math.log2(f / fc);
         const bw = 1 / q;
@@ -347,10 +373,14 @@ export function applyDSPChain(s = state) {
   // 10-band Parametric EQ
   chain.eqFilters.forEach((f, idx) => {
     const b = s.bands[idx] || defaultBands()[idx];
-    if (f.type !== b.type) f.type = b.type;
-    ramp(f.frequency, b.freq);
-    ramp(f.Q, b.q);
-    ramp(f.gain, active && s.eqEnabled ? b.gain : 0);
+    const use = active && s.eqEnabled;
+    const fallback = idx === 0 ? 'lowshelf' : idx === EQ_FREQUENCIES.length - 1 ? 'highshelf' : 'peaking';
+    const type = use ? b.type : fallback;
+    if (f.type !== type) f.type = type;
+    ramp(f.frequency, use ? b.freq : EQ_FREQUENCIES[idx]);
+    ramp(f.Q, use ? b.q : (idx === 0 || idx === EQ_FREQUENCIES.length - 1 ? 0.71 : 1.41));
+    const shaped = type === 'lowpass' || type === 'highpass';
+    ramp(f.gain, use && !shaped ? b.gain : 0);
   });
 
   // AutoEq parametric bank

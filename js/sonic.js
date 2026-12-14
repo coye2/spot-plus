@@ -54,7 +54,7 @@ export function resolveStreamQuality(quality, { apple = false, opus = false } = 
  * Stages from the current song outward. "reported" means the source said so.
  * "unknown" means the browser did not expose it. Never invent hardware.
  */
-export function signalStages({ source = null, dsp = null, audioContext = '', session = null } = {}) {
+export function signalStages({ source = null, dsp = null, audioContext = '', session = null, sampleRate = 0 } = {}) {
   const sound = dsp || getDSP();
   const plan = plannedHeadroom(sound);
   const processingOn = !sound.pureAudio && plan.active;
@@ -91,7 +91,7 @@ export function signalStages({ source = null, dsp = null, audioContext = '', ses
         audioContext && audioContext !== 'uninitialized' ? `Audio engine ${audioContext}.` : 'Audio engine not started.',
         session?.gaplessArmed ? 'Gapless handoff is armed.' : '',
         session?.bufferHeadroomSec > 0 ? `${session.bufferHeadroomSec} s buffered ahead.` : '',
-        'Output sample rate and the speaker are not exposed.',
+        sampleRate > 0 ? `Processing sample rate ${Math.round(sampleRate)} Hz. The speaker rate is not exposed.` : 'Output sample rate and the speaker are not exposed.',
       ].filter(Boolean).join(' '),
     },
   ];

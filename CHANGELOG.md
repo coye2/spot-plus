@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.1.0 — Listening tools
+_2026-12-14_
+
+- Journey builds a session from songs already on this device, ordered by how often you have played them. It does not invent a mood or a tempo.
+- Listening profiles switch quality, motion, or a saved equalizer when you tap one. They do not switch by themselves.
+- Home can hide and reorder its sections. A playlist check lists repeated titles without removing them.
+- Time capsule shows a year from listening history on this device. Spot+ Doctor lists what this browser reports, and the copied report leaves out your name and account.
+- The equalizer has a 5-band view, low pass and high pass, and an A/B comparison. Speed presets sit on the existing speed control. The center vocal cut is labeled as a stereo cut, not separated stems.
+
 ## 5.0.0 — Sonic Engine
 _2026-12-14_
 

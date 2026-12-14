@@ -41,7 +41,7 @@ export function renderEQCurveSVG(state) {
   </div>`;
 }
 
-export function renderAudioStudio({ tab = 'eq', selectedBand = 0, autoEqQuery = '', autoEqForm = '', fxBodyHtml = '' } = {}) {
+export function renderAudioStudio({ tab = 'eq', selectedBand = 0, autoEqQuery = '', autoEqForm = '', fxBodyHtml = '', simpleEq = false } = {}) {
   const s = dsp.getDSP();
   const activeTab = ['eq', 'headphones', 'dsp', 'fx'].includes(tab) ? tab : 'eq';
   const activeProfile = s.autoEqId ? autoeq.findProfile(s.autoEqId) : null;
@@ -70,20 +70,32 @@ export function renderAudioStudio({ tab = 'eq', selectedBand = 0, autoEqQuery = 
       </div>
       ${renderEQCurveSVG(s)}
       <div class="fx-presets">${presetChips}</div>
+      <div class="row-btns">
+        <button type="button" class="btn small" data-act="eq-bands" data-mode="${simpleEq ? '10' : '5'}">${simpleEq ? '10 bands' : '5 bands'}</button>
+      </div>
       <div class="eq-sliders">
-        ${s.bands.map((b, i) => `
+        ${simpleEq
+          ? dsp.pairGains(s.bands).map((gain, i) => `
+          <div class="eq-band">
+            <span class="eq-band-gain" id="eqPair-${i}">${gain > 0 ? '+' : ''}${gain.toFixed(1)}</span>
+            <input type="range" min="-12" max="12" step="0.5" value="${gain}" data-eq-pair="${i}" aria-label="${dsp.FIVE_LABELS[i]} gain">
+            <span class="eq-band-freq">${dsp.FIVE_LABELS[i]}</span>
+          </div>`).join('')
+          : s.bands.map((b, i) => `
           <div class="eq-band${i === bandIdx ? ' selected' : ''}" data-act="eq-select-band" data-band="${i}">
             <span class="eq-band-gain" id="eqGain-${i}">${b.gain > 0 ? '+' : ''}${b.gain.toFixed(1)}</span>
             <input type="range" min="-12" max="12" step="0.5" value="${b.gain}" data-eq-gain="${i}" aria-label="${fmtFreq(b.freq)} Hz gain">
             <span class="eq-band-freq">${fmtFreq(b.freq)}</span>
           </div>`).join('')}
       </div>
-      <div class="eq-band-editor">
+      ${simpleEq ? '' : `<div class="eq-band-editor">
         <label>Filter type
           <select data-eq-prop="type" data-band="${bandIdx}">
-            <option value="lowshelf"${sel.type === 'lowshelf' ? ' selected' : ''}>Low Shelf</option>
-            <option value="peaking"${sel.type === 'peaking' ? ' selected' : ''}>Peaking</option>
-            <option value="highshelf"${sel.type === 'highshelf' ? ' selected' : ''}>High Shelf</option>
+            <option value="lowshelf"${sel.type === 'lowshelf' ? ' selected' : ''}>Low shelf</option>
+            <option value="peaking"${sel.type === 'peaking' ? ' selected' : ''}>Peak</option>
+            <option value="highshelf"${sel.type === 'highshelf' ? ' selected' : ''}>High shelf</option>
+            <option value="lowpass"${sel.type === 'lowpass' ? ' selected' : ''}>Low pass</option>
+            <option value="highpass"${sel.type === 'highpass' ? ' selected' : ''}>High pass</option>
           </select>
         </label>
         <label>Freq (Hz)
@@ -92,11 +104,16 @@ export function renderAudioStudio({ tab = 'eq', selectedBand = 0, autoEqQuery = 
         <label>Q factor
           <input type="number" min="0.25" max="10" step="0.1" value="${sel.q.toFixed(2)}" data-eq-prop="q" data-band="${bandIdx}">
         </label>
-      </div>
+      </div>`}
       <div class="row-btns">
         <button type="button" class="btn small" data-act="eq-save-preset">Save preset</button>
         <button type="button" class="btn small" data-act="eq-reset">Reset flat</button>
-      </div>`;
+        <button type="button" class="btn small" data-act="ab-save" data-slot="a">Save A</button>
+        <button type="button" class="btn small" data-act="ab-hear" data-slot="a">Hear A</button>
+        <button type="button" class="btn small" data-act="ab-save" data-slot="b">Save B</button>
+        <button type="button" class="btn small" data-act="ab-hear" data-slot="b">Hear B</button>
+      </div>
+      <p class="settings-note">A and B keep two setups so you can compare them. Hearing one replaces the live setup. Pure Audio still bypasses both. Low pass and high pass ignore the gain slider.</p>`;
   } else if (activeTab === 'headphones') {
     const matches = autoeq.searchProfiles(autoEqQuery, { form: autoEqForm, limit: 40 });
     const forms = ['', 'Over-ear', 'TWS', 'IEM', 'On-ear', 'Earbud'];
@@ -139,10 +156,10 @@ export function renderAudioStudio({ tab = 'eq', selectedBand = 0, autoEqQuery = 
         <input type="checkbox" role="switch" data-dsp-toggle="enabled" ${s.enabled ? 'checked' : ''} aria-label="Enable Audio DSP Engine">
       </div>
       <div class="dsp-card">
-        <div class="dsp-card-head"><div><b>Output & Loudness</b><small>Preamp gain, loudness leveling & true-peak safety limiter</small></div></div>
+        <div class="dsp-card-head"><div><b>Output & Loudness</b><small>Preamp gain, loudness leveling, and a limiter</small></div></div>
         ${slider('preampDb', 'Master Preamp', -12, 6, 0.5, fmtDb)}
         <label class="field"><span>Loudness normalization<small>Evens out quiet and loud tracks smoothly.</small></span><input type="checkbox" role="switch" data-dsp-toggle="loudnessNorm" ${s.loudnessNorm ? 'checked' : ''}></label>
-        <label class="field"><span>True-peak safety limiter<small>Prevents distortion when EQ or bass boost is high.</small></span><input type="checkbox" role="switch" data-dsp-toggle="limiterEnabled" ${s.limiterEnabled ? 'checked' : ''}></label>
+        <label class="field"><span>Limiter<small>Turns the level down when the equalizer or bass boost gets loud. This is not a measured true-peak meter.</small></span><input type="checkbox" role="switch" data-dsp-toggle="limiterEnabled" ${s.limiterEnabled ? 'checked' : ''}></label>
       </div>
       <div class="dsp-card">
         <div class="dsp-card-head"><div><b>Dynamics Compressor</b><small>Tightens dynamic range for noisy environments or late-night listening</small></div><input type="checkbox" role="switch" data-dsp-toggle="compressorEnabled" ${s.compressorEnabled ? 'checked' : ''} aria-label="Enable Dynamics Compressor"></div>

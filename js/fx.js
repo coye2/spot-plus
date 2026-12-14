@@ -186,7 +186,7 @@ function build() {
   analyser.smoothingTimeConstant = 0.78;
   pan.connect(dspChain.input);
   dspChain.output.connect(out).connect(analyser).connect(masterGate).connect(ctx.destination);
-  // With every effect & DSP off, sound skips processing completely (bit-for-bit the original) while still feeding the analyser tap.
+  // With every effect and DSP off, the element plays without this graph. The browser can still resample.
   const bypass = ctx.createGain(); input.connect(bypass).connect(analyser); bypass.gain.value = 1; out.gain.value = 0;
   nodes = {bypass, input, bass, lofi, dryVox, wetVox, midHighGain, dry, wet, convs: [convA, convB], gains: [gainA, gainB], active: 0, pan, depth, out, dspChain, analyser, masterGate, room: null, pitch: null};
   // Only load pitch AudioWorklet when pitch shifting is actually requested (zero overhead & zero buffer-loop risk otherwise).
@@ -459,6 +459,8 @@ export const resume = () => {
   if (hasAnyPlayingCaptured()) syncPlaybackState(true);
 };
 export const getAudioContextState = () => ctx?.state || 'uninitialized';
+/** The Web Audio processing rate, once the engine has started. Not the speaker's rate. */
+export const getOutputSampleRate = () => (ctx && Number.isFinite(ctx.sampleRate) ? ctx.sampleRate : 0);
 
 // Keep Web Audio routing synchronized whenever EQ / AutoEq / DSP settings change live.
 dsp.onDSPChange(() => {
