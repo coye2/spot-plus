@@ -174,11 +174,11 @@ body[data-ui=pocket] :is(.chip, .mode-switch button):is(.on, [aria-pressed=true]
   color: #fff !important;
   box-shadow: none !important;
 }
-body[data-ui=pocket][data-pocket=gold] :is(.chip, .mode-switch button):is(.on, [aria-pressed=true], [aria-selected=true]) {
+body[data-ui=pocket]:is([data-pocket=gold],[data-pocket=yellow],[data-pocket=rose]) :is(.chip, .mode-switch button):is(.on, [aria-pressed=true], [aria-selected=true]) {
   background: var(--shell-foot) !important;
   color: var(--screen-ink) !important;
 }
-body[data-ui=pocket][data-pocket=gold][data-chrome=clear][data-scene=on] :is(.chip.on, .chip[aria-pressed=true], #bar.bar.on) {
+body[data-ui=pocket]:is([data-pocket=gold],[data-pocket=yellow],[data-pocket=rose])[data-chrome=clear][data-scene=on] :is(.chip.on, .chip[aria-pressed=true], #bar.bar.on) {
   background: var(--shell-foot) !important;
   color: var(--screen-ink) !important;
 }

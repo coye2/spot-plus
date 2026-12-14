@@ -2019,9 +2019,16 @@ async function handleAct(act, el) {
       applyPreferences();
       const family = uiEngine.UI_STYLES[style]?.skin || style;
       $$('.ui-style-card').forEach((c) => {
-        const on = c.dataset.style === style || c.dataset.family === family;
+        const fam = c.dataset.family;
+        const on = c.dataset.style === style || fam === family;
         c.classList.toggle('selected', on);
         c.setAttribute('aria-pressed', String(on));
+        if (fam) {
+          const preview = c.querySelector('.ui-mini-preview');
+          if (preview) preview.className = `ui-mini-preview ui-mini-player ui-mini-${fam}${on && style !== fam ? ` ui-mini-${style}` : ''}`;
+          const title = c.querySelector('strong');
+          if (title) title.textContent = on ? uiEngine.UI_STYLES[style].name : uiEngine.UI_STYLES[fam].name;
+        }
         const badge = c.querySelector('.ui-style-badge');
         if (badge) badge.textContent = on ? 'Active' : (c.dataset.style === 'spotplus' ? 'Liquid Glass' : 'Classic');
       });
@@ -3849,19 +3856,22 @@ async function viewBackgrounds(category = "") {
   await scene.loadCatalog();
   return scene.page({ category, settings: store.getSettings(), uploads: scene.listUploads(), esc });
 }
-function collectionGallery(ui, checkMark){
+function renderStyleCard(s, ui, checkMark) {
   const active = uiEngine.UI_STYLES[ui.uiStyle];
+  const finishes = [{ id: s.id, swatch: s.swatch, name: s.name }, ...Object.values(uiEngine.UI_STYLES).filter((f) => f.skin === s.id && f.color)];
+  const hasFinishes = finishes.length > 1;
+  const on = hasFinishes ? (ui.uiStyle === s.id || active?.skin === s.id) : ui.uiStyle === s.id;
+  const previewClass = `ui-mini-preview ui-mini-player ui-mini-${s.id}${hasFinishes && on && ui.uiStyle !== s.id ? ` ui-mini-${ui.uiStyle}` : ''}`;
+  const label = hasFinishes && on && active?.name ? active.name : s.name;
+  const card = `<button type="button" class="ui-style-card${on?' selected':''}" data-act="ui-style" data-style="${s.id}"${hasFinishes?` data-family="${s.id}"`:''} aria-pressed="${on}"><div class="${previewClass}" aria-hidden="true"><i></i><b></b><span></span></div><div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${esc(label)}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div><small>${esc(s.tagline)}</small></div></button>`;
+  if (!hasFinishes) return card;
+  const dots = `<div class="ui-finish">${finishes.map((f) => `<button type="button" class="ui-finish-dot${ui.uiStyle===f.id?' on':''}" data-act="ui-style" data-style="${f.id}" style="--dot:${f.swatch}" title="${esc(f.name)}" aria-label="${esc(f.name)}" aria-pressed="${ui.uiStyle===f.id}"></button>`).join('')}</div>`;
+  return `<div class="ui-family${finishes.length > 5 ? ' ui-family-rich' : ''}">${card}${dots}</div>`;
+}
+function collectionGallery(ui, checkMark){
   const bases = Object.values(uiEngine.UI_STYLES).filter((s) => s.collection && !s.color);
   const groups = ['Retro', 'Modern'];
-  const dots = (id) => {
-    const family = [{ id, swatch: uiEngine.UI_STYLES[id].swatch, name: uiEngine.UI_STYLES[id].name }, ...Object.values(uiEngine.UI_STYLES).filter((s) => s.skin === id && s.color)];
-    if (family.length < 2) return '';
-    return `<div class="ui-finish">${family.map((s) => `<button type="button" class="ui-finish-dot${ui.uiStyle===s.id?' on':''}" data-act="ui-style" data-style="${s.id}" style="--dot:${s.swatch}" aria-label="${esc(s.name)}" aria-pressed="${ui.uiStyle===s.id}"></button>`).join('')}</div>`;
-  };
-  return `<div class="ui-collection"><p class="ui-collection-note">These players keep your song going. Finishes are the same layout in another material.</p>${groups.map((group) => `<h2>${group}</h2><div class="ui-style-cards">${bases.filter((s) => s.collection===group).map((s) => {
-    const on = ui.uiStyle===s.id || active?.skin===s.id;
-    return `<div class="ui-family"><button type="button" class="ui-style-card${on?' selected':''}" data-act="ui-style" data-style="${s.id}" data-family="${s.id}" aria-pressed="${on}"><div class="ui-mini-preview ui-mini-player ui-mini-${s.id}" aria-hidden="true"><i></i><b></b><span></span></div><div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${esc(s.name)}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div><small>${esc(s.tagline)}</small></div></button>${dots(s.id)}</div>`;
-  }).join('')}</div>`).join('')}<div class="ui-pack-row"><a class="btn" href="#/flow">Album flow</a><button type="button" class="btn" data-act="drive-toggle" aria-pressed="${store.getSettings().drivingMode?'true':'false'}">Driving layout</button><button type="button" class="btn" data-act="immersive-toggle" aria-pressed="${store.getSettings().immersive?'true':'false'}">Quieter player</button><button type="button" class="btn" data-act="theme-export">Export theme</button><button type="button" class="btn" data-act="theme-import">Import theme</button><input id="themePackFile" type="file" accept="application/json,.json" hidden></div><p class="ui-collection-note">Automatic look. It changes the interface when that condition becomes true and does not restart the song. Off leaves your choice alone.</p><div class="ui-rule-row">${[['off','Off'],['night-paper','Paper at night'],['wide-desk','Desk on a wide screen'],['phone-stick','Stick on a phone']].map(([id,label])=>`<button type="button" class="btn" data-act="interface-rule" data-rule="${id}">${label}</button>`).join('')}</div></div>`;
+  return `<div class="ui-collection"><p class="ui-collection-note">These players keep your song going. Finishes are the same layout in another material.</p>${groups.map((group) => `<h2>${group}</h2><div class="ui-style-cards">${bases.filter((s) => s.collection===group).map((s) => renderStyleCard(s, ui, checkMark)).join('')}</div>`).join('')}<div class="ui-pack-row"><a class="btn" href="#/flow">Album flow</a><button type="button" class="btn" data-act="drive-toggle" aria-pressed="${store.getSettings().drivingMode?'true':'false'}">Driving layout</button><button type="button" class="btn" data-act="immersive-toggle" aria-pressed="${store.getSettings().immersive?'true':'false'}">Quieter player</button><button type="button" class="btn" data-act="theme-export">Export theme</button><button type="button" class="btn" data-act="theme-import">Import theme</button><input id="themePackFile" type="file" accept="application/json,.json" hidden></div><p class="ui-collection-note">Automatic look. It changes the interface when that condition becomes true and does not restart the song. Off leaves your choice alone.</p><div class="ui-rule-row">${[['off','Off'],['night-paper','Paper at night'],['wide-desk','Desk on a wide screen'],['phone-stick','Stick on a phone']].map(([id,label])=>`<button type="button" class="btn" data-act="interface-rule" data-rule="${id}">${label}</button>`).join('')}</div></div>`;
 }
 function viewCoverFlow(){
   const albums = coverAlbums(store.getRecent());
@@ -3916,12 +3926,7 @@ function viewThemes(){
           <small>Liquid Glass floating bar, fluid player, and spring motion.</small>
         </div>
       </button>
-      ${Object.values(uiEngine.UI_STYLES).filter((s) => !s.collection && !['original', 'spotplus'].includes(s.id)).map(({id, name, tagline}) => `
-        <button type="button" class="ui-style-card${ui.uiStyle===id?' selected':''}" data-act="ui-style" data-style="${id}" aria-pressed="${ui.uiStyle===id}">
-          <div class="ui-mini-preview ui-mini-player ui-mini-${id}" aria-hidden="true"><i></i><b></b><span></span></div>
-          <div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${name}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div>
-            <small>${tagline}</small></div>
-        </button>`).join('')}
+      ${Object.values(uiEngine.UI_STYLES).filter((s) => !s.collection && !s.color && !['original', 'spotplus'].includes(s.id)).map((s) => renderStyleCard(s, ui, checkMark)).join('')}
     </div>
     ${collectionGallery(ui, checkMark)}
   </section>`;
