@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.16.1 — Covers stay in their frames
+_2026-12-14_
+
+- Album art on the new players stays inside its frame. It no longer spills over the header or the line being sung.
+- Stick’s buttons sit on a darker pad so they stay visible on silver and pink.
+- Carry keeps the shell color behind the song title, so the silver player stays readable.
+
 ## 4.16.0 — A collection of players
 _2026-12-14_
 

@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.16.1', date: '2026-12-14', title: 'Covers stay in their frames', items: [
+    'Album art on the new players stays inside its frame. It no longer spills over the header or the line being sung.',
+    'Stick’s buttons sit on a darker pad so they stay visible on silver and pink.',
+    'Carry keeps the shell color behind the song title, so the silver player stays readable.',
+  ]},
   {version: '4.16.0', date: '2026-12-14', title: 'A collection of players', items: [
     'Sixteen new interfaces in Themes, with material finishes. Switching does not restart the song.',
     'Album flow shows the albums from listening already on this device, a few covers at a time.',
