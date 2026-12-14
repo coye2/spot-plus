@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 4.15.0 (2026-12-14): Release finish
+Shared chrome, not a new skin. Search suggestions hide the duplicate recent-search chips while the list is open. Spot+ sheets are a solid mix of the surface so the tab bar does not read through the notes. Library and folder search inputs are their own pill (they had no outer field). Header and home profile controls are 44px. Horizontal chip rows, DJ hints and shelves fade at the clipped edge. Selected Pocket chips use the solid shell foot (the screen-bar gradient is too light at the top for one text color). Gold uses dark screen ink, including over a wallpaper. The floating dock no longer underlines the selected tab. Shell spotplus-shell-v4150.
+
 ## 4.14.3 (2026-12-14): Pocket glass
 Colored Pocket surfaces (What’s new, search, cards, chips) are a tint of the shell. The 4.14.2 lift was 86% white, so the notes sheet was a white panel with light text, including over a wallpaper. Clear + scene uses the same tint as frosted glass. Shell spotplus-shell-v4143.
 

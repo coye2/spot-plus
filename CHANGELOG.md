@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.15.0 — Finish across the app
+_2026-12-14_
+
+- Search suggestions no longer repeat the same recent searches underneath the list.
+- Notes and other sheets stay readable. The tab bar does not show through them.
+- Search in Your Library is a field you can see, and filter rows fade instead of cutting off a word.
+- The profile button is easier to tap. On a colored Pocket player, the selected filter uses that color. Gold keeps dark text.
+
 ## 4.14.3 — Notes in the Pocket color
 _2026-12-14_
 

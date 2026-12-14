@@ -104,3 +104,120 @@ body[data-ui] .nav :is(button,a).on {color:var(--text);text-decoration:underline
 body[data-ui] #np .np-top::after {pointer-events:none}
 body[data-ui] #np #npLyrics .ly:not(.on) {color:var(--secondary,#eee)!important;opacity:1;filter:none}
 body[data-ui] #np #npLyrics .ly-plain {color:var(--ink,#fff)}
+
+/* Release finish. Shared across skins; each skin keeps its own shapes and colors. */
+
+/* The suggestion list sits on top of the same recent searches. Hide that copy
+   while the list is open so the chips do not peek out under the panel. */
+body[data-ui] .searchbox:has(> .suggest:not([hidden])) ~ #results :is(.sec-head, .recent-searches) {
+  visibility: hidden;
+}
+body[data-ui]:not([data-ui=pocket]) .suggest {
+  background: var(--bg2, #181818) !important;
+  color: var(--text);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .48), 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+}
+body[data-ui] .suggest-item {min-height: 44px}
+
+/* One painted field for library search. The input has no outer pill of its own.
+   The shared reset lists an id inside :is() and three :not()s, so this has to match that weight. */
+body[data-ui] .list-tools :is(#pageLibraryQ, #folderQ):not([type=range]):not([type=checkbox]):not([type=color]) {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none !important;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--line, var(--rule, transparent)) !important;
+  background: var(--bg3, var(--panel, #211d2e)) !important;
+  background-color: var(--bg3, var(--panel, #211d2e)) !important;
+  color: var(--text, var(--ink)) !important;
+}
+#pageLibraryQ::placeholder, #folderQ::placeholder {
+  color: color-mix(in srgb, var(--text) 58%, transparent);
+}
+
+/* Header and home profile controls meet the same 44px target as the other buttons. */
+body[data-ui] :is(.mobile-top .avatar, .home-profile) {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 16px;
+}
+body[data-ui] .search-clear {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px;
+}
+
+/* A filled selection does not also need an inner stroke.
+   The shared ring rule's :is() counts the button, so this has to win with !important. */
+body[data-ui] .chip:is(.on, [aria-pressed=true], [aria-selected=true]) {box-shadow: none !important}
+/* Colored Pocket players: the selected filter is that player's bar, not a plain ink pill.
+   Gold's bar is light, so the label stays dark. */
+body[data-ui=pocket] .list-tools :is(#pageLibraryQ, #folderQ):not([type=range]):not([type=checkbox]):not([type=color]) {
+  background: var(--lift) !important;
+  background-color: var(--lift) !important;
+  color: var(--lift-ink) !important;
+  border-color: color-mix(in srgb, var(--lift-ink) 18%, transparent) !important;
+}
+body[data-ui=pocket] :is(#pageLibraryQ, #folderQ)::placeholder {
+  color: color-mix(in srgb, var(--lift-ink) 62%, transparent);
+}
+/* The screen bar is a light-to-dark gradient, so one text color cannot sit on it.
+   The selected filter uses the solid foot of the shell instead. Gold's foot is light. */
+body[data-ui=pocket] :is(.chip, .mode-switch button):is(.on, [aria-pressed=true], [aria-selected=true]) {
+  background: var(--shell-foot) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+body[data-ui=pocket][data-pocket=gold] :is(.chip, .mode-switch button):is(.on, [aria-pressed=true], [aria-selected=true]) {
+  background: var(--shell-foot) !important;
+  color: var(--screen-ink) !important;
+}
+body[data-ui=pocket][data-pocket=gold][data-chrome=clear][data-scene=on] :is(.chip.on, .chip[aria-pressed=true], #bar.bar.on) {
+  background: var(--shell-foot) !important;
+  color: var(--screen-ink) !important;
+}
+
+/* Sheets you can read. Liquid glass was showing the tab bar through the notes. */
+body[data-ui=spotplus] :is(.sheet-panel, dialog) {
+  background: color-mix(in srgb, var(--bg2) 97%, var(--text)) !important;
+  color: var(--text);
+}
+body[data-ui] .grab {
+  width: 36px;
+  height: 5px;
+  margin: 8px auto 12px;
+  background: color-mix(in srgb, var(--text) 32%, transparent);
+}
+body[data-ui] .sheet-close {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  top: 8px;
+  right: 8px;
+  border-radius: 50%;
+  place-items: center;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+body[data-ui] .sheet-close:not([hidden]) {display: grid}
+body[data-ui] .sheet-title {padding-right: 52px}
+body[data-ui] .sheet-panel {padding-bottom: calc(22px + env(safe-area-inset-bottom))}
+
+/* The floating dock is the selected state. An underline on top of the pill looks unfinished. */
+body:is([data-ui=spotplus], [data-ui=pocket]) .nav :is(button, a).on {text-decoration: none}
+
+/* Scrolling rows fade the clipped edge instead of cutting a word in half. */
+@media (max-width: 767px) {
+  body[data-ui] :is(.chips, .dj-hints, .shelf, .disco-chips) {
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 40px), transparent);
+  }
+  body[data-ui=spotplus] main {padding-bottom: calc(var(--sb, 0px) + 128px)}
+  body[data-ui=spotplus].has-bar main {padding-bottom: calc(var(--sb, 0px) + 196px)}
+}

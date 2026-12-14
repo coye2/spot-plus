@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.15.0', date: '2026-12-14', title: 'Finish across the app', items: [
+    'Search suggestions no longer repeat the same recent searches underneath the list.',
+    'Notes and other sheets stay readable. The tab bar does not show through them.',
+    'Search in Your Library is a field you can see, and filter rows fade instead of cutting off a word.',
+    'The profile button is easier to tap. On a colored Pocket player, the selected filter uses that color. Gold keeps dark text.',
+  ]},
   {version: '4.14.3', date: '2026-12-14', title: 'Notes in the Pocket color', items: [
     'What’s new, search and cards on a colored Pocket player are a tint of that color, including over a wallpaper.',
   ]},
