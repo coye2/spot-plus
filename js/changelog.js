@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.16.3', date: '2026-12-14', title: 'The screen blends past the bars', items: [
+    'The status bar and the home indicator use the same color as the page on every interface, including Pocket.',
+    'The tab bar no longer fades to black.',
+  ]},
   {version: '4.16.2', date: '2026-12-14', title: 'Covers sit in from the edge', items: [
     'Song lists keep the album art in from the side of the screen, on every interface.',
     'A loop on Now Playing sits under the header with space on both sides, instead of running to the edge of the phone.',

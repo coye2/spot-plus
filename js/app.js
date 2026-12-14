@@ -6,7 +6,7 @@ import { rankSearch } from './search-rank.js';
 import {CanvasPlayer,canvasEnabled,setCanvasEnabled,findVisualLoop} from './canvas.js';
 import {audioHasHeadroom} from './playback-policy.js';
 import {IntentPrewarmGuard} from './playback-optimizer.js';
-import {PlayerColors,syncChrome} from './player-colors.js';
+import {PlayerColors} from './player-colors.js';
 import {getTrackStats,matchPlayCount,hydrateStatistics} from './spotify-stats.js';
 import {rewindView,importRewind,filters as rewindFilters,hydrateRewind,warmRewind,openRewindStory} from './rewind.js';
 import {ListeningMeter,saveHistory,readHistory,clearHistory} from './listening-history.js';
@@ -2478,14 +2478,36 @@ const np = $('#np');
 let npOpen = false;
 let npMode = 'art';
 let currentSongPalette={color:'#1b5e46',surface:'#103829',deep:'#06150f'};
-function syncStatusColor(){
-  const mobile=matchMedia(MOBILE_QUERY).matches,p=themes.palette(store.getSettings()),nowPlaying=npOpen&&mobile;
-  syncChrome(nowPlaying?currentSongPalette.surface:p.canvas);
-  // iOS 26 Home Screen apps leave a strip at the bottom that the page can't draw into;
-  // iOS fills it from the page background, so keep that matching the bottom of the screen.
-  const edge=nowPlaying?(currentSongPalette.deep||p.canvas):p.canvas;
-  document.documentElement.style.setProperty('--edge',edge);
+function paintedHex(el){
+  if(!el)return '';
+  const bg=getComputedStyle(el).backgroundColor||'';
+  const m=bg.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/);
+  if(!m)return '';
+  const alpha=m[4]===undefined?1:Number(m[4]);
+  if(alpha<0.85)return '';
+  return '#'+[m[1],m[2],m[3]].map(n=>Math.round(Number(n)).toString(16).padStart(2,'0')).join('');
 }
+function syncStatusColor(){
+  const mobile=matchMedia(MOBILE_QUERY).matches;
+  const ui=document.body.dataset.ui||'';
+  const theme=themes.palette(store.getSettings()).canvas;
+  // The page already paints the status area. The strip iOS cannot draw into, and
+  // the browser theme color, follow that paint. A song color mixed toward black
+  // was leaving black bars on shells that are not black.
+  const page=paintedHex(document.body)||theme;
+  let top=paintedHex(document.querySelector('.mobile-top'))||page;
+  let bottom=paintedHex(document.querySelector('.nav'))||page;
+  if(ui==='spotplus'){top=page;bottom=page;}
+  if(npOpen&&mobile&&(ui==='spotplus'||ui==='original'||!ui)){
+    top=currentSongPalette.color||page;
+    bottom=currentSongPalette.deep||currentSongPalette.surface||top;
+  }
+  document.documentElement.style.setProperty('--chrome-color',top);
+  document.documentElement.style.setProperty('--edge',bottom);
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta&&/^#[0-9a-fA-F]{6}$/.test(top))meta.setAttribute('content',top);
+}
+themes.onThemeApplied(()=>syncStatusColor());
 const playerColors=new PlayerColors(p=>{
   currentSongPalette=p;
   for(const node of [np,bar])for(const [key,value]of Object.entries(p))node.style.setProperty('--song-'+key,value);

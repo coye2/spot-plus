@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.16.3 — The screen blends past the bars
+_2026-12-14_
+
+- The status bar and the home indicator use the same color as the page on every interface, including Pocket.
+- The tab bar no longer fades to black.
+
 ## 4.16.2 — Covers sit in from the edge
 _2026-12-14_
 

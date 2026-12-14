@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 4.16.3 (2026-12-14): Screen edges match the page
+The top status strip and the bottom home-indicator strip follow the interface. Pocket uses the shell (head at the top, foot at the bottom). Other skins use their page color. Spot+ and Original keep the theme color, and follow the song only while Now Playing is open. The phone tab bar is the page surface instead of a fade to black. Checked in Chromium at 390×844. Shell spotplus-shell-v4163.
+
 ## 4.16.2 (2026-12-14): Cover inset
 Track rows on every interface pad the thumbnail in from the screen edge (about 36px at a 390-wide phone, was about 22px). A Now Playing loop no longer fills the bezel: the canvas sits under the header, centered, with space on both sides. Pocket keeps a smaller frame so the wheel still fits. Checked in Chromium at 390×844 on Pocket, Spot+ UI, Vinyl, Stick and Original. Shell spotplus-shell-v4162.
 

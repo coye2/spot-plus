@@ -108,12 +108,12 @@ export function applyTheme(settings){
   const chrome=settings.themeMode==='clear'?'clear':'solid';
   document.body.dataset.chrome=chrome;root.dataset.chrome=chrome;
   root.style.colorScheme=p.mode;root.dataset.mode=p.mode;
-  root.style.setProperty('--chrome-color',p.canvas);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',p.canvas);
   try{localStorage.setItem('spotplus.chrome',JSON.stringify({mode:p.mode,canvas:p.canvas,chrome}));}catch{ /* Private mode. */ }
   return p;
 }
-if(typeof matchMedia==='function')matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(lastSettings?.themeMode==='system')applyTheme(lastSettings);});
+let onTheme=null;
+export function onThemeApplied(fn){onTheme=fn;}
+if(typeof matchMedia==='function')matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(lastSettings?.themeMode==='system'){applyTheme(lastSettings);onTheme?.();}});
 export function normalizeTheme(data){
   if(!data||data.app!=='spotplus-theme')throw new Error('Choose a Spot+ theme file.');
   const p=data.settings||{},colors={};
