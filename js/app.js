@@ -21,6 +21,9 @@ import * as fx from './fx.js';
 import * as dsp from './dsp.js';
 import * as autoeq from './autoeq.js';
 import * as uiEngine from './ui-engine.js';
+import { matchRule, RULE_PRESETS } from './interface-rules.js';
+import { exportPack, importPack } from './theme-pack.js';
+import { coverAlbums, mountCoverFlow } from './cover-flow.js';
 import * as lyricsEngine from './lyrics-engine.js';
 import { MusicVisualizer } from './visualizer.js';
 import { renderAudioStudio, renderEQCurveSVG } from './audio-studio-ui.js';
@@ -1258,6 +1261,7 @@ const routes = [
   [/^#\/spotify-account\/playlist\/([a-zA-Z0-9]{22})$/, viewSpotifyAccountList],
   [/^#\/spotify\/(playlist|album|artist|track)\/([a-zA-Z0-9]{22})$/, viewSpotifyCollection],
   [/^#\/themes$/, viewThemes],
+  [/^#\/flow$/, viewCoverFlow],
   [/^#\/backgrounds(?:\/([A-Za-z0-9-]+))?$/, viewBackgrounds],
   [/^#\/linked\/([A-Za-z0-9]{22})$/, viewLinked],
   [/^#\/jam$/, viewJam],
@@ -1888,14 +1892,52 @@ async function handleAct(act, el) {
       const style = uiEngine.normalizeUISettings({uiStyle: el.dataset.style}).uiStyle;
       store.setSettings({ uiStyle: style });
       applyPreferences();
+      const family = uiEngine.UI_STYLES[style]?.skin || style;
       $$('.ui-style-card').forEach((c) => {
-        const on = c.dataset.style === style;
+        const on = c.dataset.style === style || c.dataset.family === family;
         c.classList.toggle('selected', on);
         c.setAttribute('aria-pressed', String(on));
         const badge = c.querySelector('.ui-style-badge');
         if (badge) badge.textContent = on ? 'Active' : (c.dataset.style === 'spotplus' ? 'Liquid Glass' : 'Classic');
       });
+      $$('.ui-finish-dot').forEach((d) => {
+        const on = d.dataset.style === style;
+        d.classList.toggle('on', on);
+        d.setAttribute('aria-pressed', String(on));
+      });
       toast(uiEngine.UI_STYLES[style].name + ' active');
+      break;
+    }
+    case 'drive-toggle': {
+      const on = !store.getSettings().drivingMode;
+      store.setSettings({ drivingMode: on });
+      applyPreferences();
+      el.setAttribute('aria-pressed', String(on));
+      toast(on ? 'Driving layout on. This is not CarPlay or Android Auto.' : 'Driving layout off');
+      break;
+    }
+    case 'immersive-toggle': {
+      const on = !store.getSettings().immersive;
+      store.setSettings({ immersive: on });
+      applyPreferences();
+      el.setAttribute('aria-pressed', String(on));
+      toast(on ? 'Quieter player on. Tap the cover to show the controls.' : 'Quieter player off');
+      break;
+    }
+    case 'theme-export': {
+      const s = store.getSettings();
+      downloadJson(exportPack(s, Object.keys(uiEngine.UI_STYLES)), 'spotplus-theme.json');
+      break;
+    }
+    case 'theme-import':
+      document.getElementById('themePackFile')?.click();
+      break;
+    case 'interface-rule': {
+      const rules = RULE_PRESETS[el.dataset.rule] || [];
+      store.setSettings({ interfaceRules: rules });
+      ruleContext = '';
+      applyInterfaceRule();
+      toast(rules.length ? 'Automatic look on' : 'Automatic look off');
       break;
     }
     case 'np-fx': fxSheet(); break;
@@ -2464,6 +2506,7 @@ function openNP(mode) {
     document.body.classList.add('has-panel');
     if(matchMedia(MOBILE_QUERY).matches){$('.app').inert=true;np.setAttribute('role','dialog');np.setAttribute('aria-modal','true');np.focus();}
     if(matchMedia(MOBILE_QUERY).matches)history.pushState({ np: 1 }, '');
+    np.classList.add('show-chrome');
   }
   setNPMode(mode || 'art');
   syncNP();
@@ -2898,6 +2941,8 @@ function applyPreferences(){
   document.body.dataset.density=s.density;delete document.body.dataset.accent;document.body.dataset.motion=s.motion;document.body.dataset.textSize=s.textSize;
   const palette=themes.applyTheme(s);
   uiEngine.applyUIEngine(s);
+  if (s.drivingMode) document.body.dataset.drive = 'on'; else delete document.body.dataset.drive;
+  if (s.immersive) document.body.dataset.immersive = 'on'; else delete document.body.dataset.immersive;
   if(typeof syncStatusColor==='function')queueMicrotask(()=>syncStatusColor());
   syncStatusColor();
   if(typeof syncVisualizer==='function')syncVisualizer();
@@ -3562,6 +3607,26 @@ async function viewBackgrounds(category = "") {
   await scene.loadCatalog();
   return scene.page({ category, settings: store.getSettings(), uploads: scene.listUploads(), esc });
 }
+function collectionGallery(ui, checkMark){
+  const active = uiEngine.UI_STYLES[ui.uiStyle];
+  const bases = Object.values(uiEngine.UI_STYLES).filter((s) => s.collection && !s.color);
+  const groups = ['Retro', 'Modern'];
+  const dots = (id) => {
+    const family = [{ id, swatch: uiEngine.UI_STYLES[id].swatch, name: uiEngine.UI_STYLES[id].name }, ...Object.values(uiEngine.UI_STYLES).filter((s) => s.skin === id && s.color)];
+    if (family.length < 2) return '';
+    return `<div class="ui-finish">${family.map((s) => `<button type="button" class="ui-finish-dot${ui.uiStyle===s.id?' on':''}" data-act="ui-style" data-style="${s.id}" style="--dot:${s.swatch}" aria-label="${esc(s.name)}" aria-pressed="${ui.uiStyle===s.id}"></button>`).join('')}</div>`;
+  };
+  return `<div class="ui-collection"><p class="ui-collection-note">These players keep your song going. Finishes are the same layout in another material.</p>${groups.map((group) => `<h2>${group}</h2><div class="ui-style-cards">${bases.filter((s) => s.collection===group).map((s) => {
+    const on = ui.uiStyle===s.id || active?.skin===s.id;
+    return `<div class="ui-family"><button type="button" class="ui-style-card${on?' selected':''}" data-act="ui-style" data-style="${s.id}" data-family="${s.id}" aria-pressed="${on}"><div class="ui-mini-preview ui-mini-player ui-mini-${s.id}" aria-hidden="true"><i></i><b></b><span></span></div><div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${esc(s.name)}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div><small>${esc(s.tagline)}</small></div></button>${dots(s.id)}</div>`;
+  }).join('')}</div>`).join('')}<div class="ui-pack-row"><a class="btn" href="#/flow">Album flow</a><button type="button" class="btn" data-act="drive-toggle" aria-pressed="${store.getSettings().drivingMode?'true':'false'}">Driving layout</button><button type="button" class="btn" data-act="immersive-toggle" aria-pressed="${store.getSettings().immersive?'true':'false'}">Quieter player</button><button type="button" class="btn" data-act="theme-export">Export theme</button><button type="button" class="btn" data-act="theme-import">Import theme</button><input id="themePackFile" type="file" accept="application/json,.json" hidden></div><p class="ui-collection-note">Automatic look. It changes the interface when that condition becomes true and does not restart the song. Off leaves your choice alone.</p><div class="ui-rule-row">${[['off','Off'],['night-paper','Paper at night'],['wide-desk','Desk on a wide screen'],['phone-stick','Stick on a phone']].map(([id,label])=>`<button type="button" class="btn" data-act="interface-rule" data-rule="${id}">${label}</button>`).join('')}</div></div>`;
+}
+function viewCoverFlow(){
+  const albums = coverAlbums(store.getRecent());
+  setTimeout(() => mountCoverFlow(document.getElementById('flow'), albums, { onOpen: (item) => { if (item.href) go(item.href); } }), 0);
+  if (!albums.length) return `<h1>Album flow</h1><p class="empty">Play a few songs and their albums show up here, from listening already saved on this device.</p>`;
+  return `<h1>Album flow</h1><p class="ui-collection-note">Drag, or use the arrows and the keyboard. Only the nearby covers are drawn.</p><div id="flow" class="flow" tabindex="0"><div class="flow-nav"><button type="button" data-flow="prev" aria-label="Previous album">Prev</button><button type="button" data-flow="next" aria-label="Next album">Next</button></div><div class="flow-stage"></div><div class="flow-meta"><b data-flow="title"></b><span data-flow="artist"></span></div></div>`;
+}
 function viewThemes(){
   const s=store.getSettings(),p=themes.palette(s),ui=uiEngine.normalizeUISettings(s);
   if(!themeUndo)themeUndo={...themeSettings(s),density:s.density,textSize:s.textSize,motion:s.motion,uiStyle:ui.uiStyle};
@@ -3609,13 +3674,14 @@ function viewThemes(){
           <small>Liquid Glass floating bar, fluid player, and spring motion.</small>
         </div>
       </button>
-      ${Object.values(uiEngine.UI_STYLES).filter(({id}) => !['original', 'spotplus'].includes(id)).map(({id, name, tagline}) => `
+      ${Object.values(uiEngine.UI_STYLES).filter((s) => !s.collection && !['original', 'spotplus'].includes(s.id)).map(({id, name, tagline}) => `
         <button type="button" class="ui-style-card${ui.uiStyle===id?' selected':''}" data-act="ui-style" data-style="${id}" aria-pressed="${ui.uiStyle===id}">
           <div class="ui-mini-preview ui-mini-player ui-mini-${id}" aria-hidden="true"><i></i><b></b><span></span></div>
           <div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${name}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div>
             <small>${tagline}</small></div>
         </button>`).join('')}
     </div>
+    ${collectionGallery(ui, checkMark)}
   </section>`;
   const uiCustomSection=`<section class="box sp-custom-box">
     <div class="sp-custom-head">
@@ -3998,6 +4064,50 @@ addEventListener('spotplus-limit',(e)=>{
 
 // Spot+ 4.0: once the app has settled, save the openings of the newest liked songs (iPhone, gently).
 setTimeout(() => { try { warmLiked(25); } catch { /* not ready */ } }, 9000);
+
+let ruleContext = '';
+function applyInterfaceRule() {
+  const s = store.getSettings();
+  const rules = Array.isArray(s.interfaceRules) ? s.interfaceRules : [];
+  if (!rules.length) return;
+  const hour = new Date().getHours();
+  const ctx = {
+    hour,
+    narrow: matchMedia('(max-width:767px)').matches,
+    wide: matchMedia('(min-width:1100px)').matches,
+    landscape: matchMedia('(orientation: landscape)').matches,
+    dark: matchMedia('(prefers-color-scheme: dark)').matches,
+  };
+  const key = `${hour >= 22 || hour < 6 ? 'night' : 'day'}|${ctx.narrow}|${ctx.wide}|${ctx.landscape}|${ctx.dark}`;
+  if (key === ruleContext) return;
+  ruleContext = key;
+  const style = matchRule(rules, ctx);
+  if (style && style !== s.uiStyle && uiEngine.UI_STYLES[style]) {
+    store.setSettings({ uiStyle: style });
+    applyPreferences();
+  }
+}
+setTimeout(applyInterfaceRule, 1500);
+setInterval(applyInterfaceRule, 600000);
+document.getElementById('np')?.addEventListener('click', (e) => {
+  if (document.body.dataset.immersive !== 'on') return;
+  if (e.target.closest('button, a, input, label')) return;
+  document.getElementById('np')?.classList.toggle('show-chrome');
+});
+document.addEventListener('change', async (e) => {
+  if (e.target?.id !== 'themePackFile') return;
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const pack = importPack(await file.text(), Object.keys(uiEngine.UI_STYLES));
+    store.setSettings(pack);
+    ruleContext = '';
+    applyPreferences();
+    applyInterfaceRule();
+    toast('Theme applied');
+  } catch (err) { toast(err.message || 'Could not read that theme'); }
+});
 
 /* Swipe a song right to add it to the queue (4.2, like Spotify). Only a clearly sideways drag counts, so scrolling
    the list is never affected; the row slides with the finger over a queue mark and springs back when released. */

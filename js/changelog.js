@@ -1,6 +1,14 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.16.0', date: '2026-12-14', title: 'A collection of players', items: [
+    'Sixteen new interfaces in Themes, with material finishes. Switching does not restart the song.',
+    'Album flow shows the albums from listening already on this device, a few covers at a time.',
+    'An automatic look can switch to Paper at night, Desk on a wide screen, or Stick on a phone. Off leaves your choice alone.',
+    'A quieter full-screen player, and a larger driving layout. The driving layout is not CarPlay or Android Auto.',
+    'Retro bars, a ring, pixel bars and level meters use the same live audio analysis. If the browser cannot read the audio, they stay quiet.',
+    'Export and import a theme file. The file is data only and cannot contain a script.',
+  ]},
   {version: '4.15.0', date: '2026-12-14', title: 'Finish across the app', items: [
     'Search suggestions no longer repeat the same recent searches underneath the list.',
     'Notes and other sheets stay readable. The tab bar does not show through them.',

@@ -2,6 +2,16 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.16.0 — A collection of players
+_2026-12-14_
+
+- Sixteen new interfaces in Themes, with material finishes. Switching does not restart the song.
+- Album flow shows the albums from listening already on this device, a few covers at a time.
+- An automatic look can switch to Paper at night, Desk on a wide screen, or Stick on a phone. Off leaves your choice alone.
+- A quieter full-screen player, and a larger driving layout. The driving layout is not CarPlay or Android Auto.
+- Retro bars, a ring, pixel bars and level meters use the same live audio analysis. If the browser cannot read the audio, they stay quiet.
+- Export and import a theme file. The file is data only and cannot contain a script.
+
 ## 4.15.0 — Finish across the app
 _2026-12-14_
 

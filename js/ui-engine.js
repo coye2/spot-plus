@@ -35,6 +35,42 @@ export const UI_STYLES = Object.freeze({
   radio: { id: 'radio', name: 'Radio', tagline: 'A calm blue gradient, soft rounded controls, made for letting a station play.' },
   jukebox: { id: 'jukebox', name: 'Jukebox', tagline: 'A 2000s desktop music library: brushed metal, a grey status display and blue striped lists.' },
   media: { id: 'media', name: 'Media', tagline: 'A 2000s desktop media player: glossy black and blue with a glowing round play button.' },
+  carry: { id: 'carry', name: 'Carry', tagline: 'A portable cassette player: a small window, metal keys and spinning reels.', collection: 'Retro', swatch: '#2c3036' },
+  'carry-silver': { id: 'carry-silver', name: 'Carry Silver', tagline: 'Carry in brushed silver.', skin: 'carry', color: 'silver', collection: 'Retro', swatch: '#d5d8de' },
+  'carry-blue': { id: 'carry-blue', name: 'Carry Blue', tagline: 'Carry in blue plastic.', skin: 'carry', color: 'blue', collection: 'Retro', swatch: '#2f6fed' },
+  'carry-red': { id: 'carry-red', name: 'Carry Red', tagline: 'Carry in red plastic.', skin: 'carry', color: 'red', collection: 'Retro', swatch: '#c4383c' },
+  'carry-clear': { id: 'carry-clear', name: 'Carry Clear', tagline: 'Carry in translucent plastic.', skin: 'carry', color: 'clear', collection: 'Retro', swatch: '#8ec9d6' },
+  disc: { id: 'disc', name: 'Disc', tagline: 'A portable CD player: a round disc, a clear lid and a little readout.', collection: 'Retro', swatch: '#c5c9d1' },
+  'disc-ice': { id: 'disc-ice', name: 'Disc Ice', tagline: 'Disc in translucent blue.', skin: 'disc', color: 'ice', collection: 'Retro', swatch: '#7ec8e3' },
+  'disc-black': { id: 'disc-black', name: 'Disc Black', tagline: 'Disc in black.', skin: 'disc', color: 'black', collection: 'Retro', swatch: '#1c1c1c' },
+  'disc-white': { id: 'disc-white', name: 'Disc White', tagline: 'Disc in white.', skin: 'disc', color: 'white', collection: 'Retro', swatch: '#f4f5f7' },
+  poster: { id: 'poster', name: 'Poster', tagline: 'Huge type, full-bleed art and almost no chrome.', collection: 'Retro', swatch: '#141414' },
+  'poster-light': { id: 'poster-light', name: 'Poster Light', tagline: 'Poster on warm paper.', skin: 'poster', color: 'light', collection: 'Retro', swatch: '#f6f1e7' },
+  'poster-olive': { id: 'poster-olive', name: 'Poster Olive', tagline: 'Poster in olive.', skin: 'poster', color: 'olive', collection: 'Retro', swatch: '#6d7348' },
+  stick: { id: 'stick', name: 'Stick', tagline: 'A tall colorful player: the art fills the body and a small wheel sits under it.', collection: 'Retro', swatch: '#c0c4cc' },
+  'stick-blue': { id: 'stick-blue', name: 'Stick Blue', tagline: 'Stick in blue metal.', skin: 'stick', color: 'blue', collection: 'Retro', swatch: '#3a7bd5' },
+  'stick-green': { id: 'stick-green', name: 'Stick Green', tagline: 'Stick in green metal.', skin: 'stick', color: 'green', collection: 'Retro', swatch: '#2f9e6b' },
+  'stick-pink': { id: 'stick-pink', name: 'Stick Pink', tagline: 'Stick in pink metal.', skin: 'stick', color: 'pink', collection: 'Retro', swatch: '#d45384' },
+  mono: { id: 'mono', name: 'Mono', tagline: 'A first-generation player: a monochrome screen and a click wheel.', collection: 'Retro', swatch: '#e6e2d6' },
+  'mono-black': { id: 'mono-black', name: 'Mono Black', tagline: 'Mono in a black case.', skin: 'mono', color: 'black', collection: 'Retro', swatch: '#161616' },
+  cartridge: { id: 'cartridge', name: 'Cartridge', tagline: 'A compact metal player with a small readout and a sliding cartridge.', collection: 'Retro', swatch: '#c8ccd2' },
+  'cartridge-champagne': { id: 'cartridge-champagne', name: 'Cartridge Champagne', tagline: 'Cartridge in champagne metal.', skin: 'cartridge', color: 'champagne', collection: 'Retro', swatch: '#e6d3b0' },
+  'cartridge-blue': { id: 'cartridge-blue', name: 'Cartridge Blue', tagline: 'Cartridge in blue metal.', skin: 'cartridge', color: 'blue', collection: 'Retro', swatch: '#3d5c8a' },
+  'cartridge-black': { id: 'cartridge-black', name: 'Cartridge Black', tagline: 'Cartridge in black.', skin: 'cartridge', color: 'black', collection: 'Retro', swatch: '#1a1c20' },
+  tile: { id: 'tile', name: 'Tile', tagline: 'Big type, square tiles and a pivot bar.', collection: 'Modern', swatch: '#12141a' },
+  cross: { id: 'cross', name: 'Cross', tagline: 'Move across categories, then down through the music.', collection: 'Modern', swatch: '#10243f' },
+  tonal: { id: 'tonal', name: 'Tonal', tagline: 'Tonal surfaces and one expressive corner, tinted by your accent.', collection: 'Modern', swatch: '#6d4aff' },
+  glyph: { id: 'glyph', name: 'Glyph', tagline: 'Dot-matrix titles, one red mark and quiet space. Body text stays readable.', collection: 'Modern', swatch: '#0e0e0e' },
+  float: { id: 'float', name: 'Float', tagline: 'Floating controls over the cover. Solid panels when blur is unavailable.', collection: 'Modern', swatch: '#243044' },
+  journal: { id: 'journal', name: 'Journal', tagline: 'A music magazine: serif headlines, big photos and quiet pages.', collection: 'Modern', swatch: '#f7f4ee' },
+  desk: { id: 'desk', name: 'Desk', tagline: 'A workstation: hairline panels and precise type. Meters are the live visualizer, not a drawing.', collection: 'Modern', swatch: '#1b1e24' },
+  bloom: { id: 'bloom', name: 'Bloom', tagline: 'Soft type and organic covers, still a music app.', collection: 'Modern', swatch: '#f3d7cf' },
+  bitmap: { id: 'bitmap', name: 'Bitmap', tagline: 'Crisp pixels and a bitmap menu. Album art stays photographic.', collection: 'Modern', swatch: '#14301c' },
+  'bitmap-amber': { id: 'bitmap-amber', name: 'Bitmap Amber', tagline: 'Bitmap in amber.', skin: 'bitmap', color: 'amber', collection: 'Modern', swatch: '#e0a040' },
+  'bitmap-ice': { id: 'bitmap-ice', name: 'Bitmap Ice', tagline: 'Bitmap in ice blue.', skin: 'bitmap', color: 'ice', collection: 'Modern', swatch: '#7ee0ff' },
+  paper: { id: 'paper', name: 'Paper', tagline: 'A paper screen: high contrast, almost no motion, light on a battery.', collection: 'Modern', swatch: '#f4f1ea' },
+  'paper-black': { id: 'paper-black', name: 'Paper Black', tagline: 'Paper in black ink.', skin: 'paper', color: 'black', collection: 'Modern', swatch: '#111111' },
+  'paper-warm': { id: 'paper-warm', name: 'Paper Warm', tagline: 'Paper on warm stock.', skin: 'paper', color: 'warm', collection: 'Modern', swatch: '#f3e6d0' },
 });
 
 export const PLAYER_BACKGROUNDS = Object.freeze([
@@ -63,6 +99,10 @@ export const VISUALIZER_MODES = Object.freeze([
   { id: 'ambient', label: 'Ambient', desc: 'Subtle audio-reactive backdrop glow.' },
   { id: 'glow', label: 'Artwork Glow', desc: 'Dynamic bass-reactive aura behind cover art.' },
   { id: 'minimal', label: 'Minimal', desc: 'Compact low-profile level bars.' },
+  { id: 'bars', label: 'Retro bars', desc: 'Square bars from the live frequency analyser.' },
+  { id: 'ring', label: 'Ring', desc: 'A circle of bars from the live frequency analyser.' },
+  { id: 'pixel', label: 'Pixel bars', desc: 'Blocky bars from the live frequency analyser. Album art is not pixelated.' },
+  { id: 'vu', label: 'Levels', desc: 'Bass and overall level from the analyser. Not a hardware meter and not a guess.' },
 ]);
 
 export const UI_DEFAULTS = Object.freeze({
@@ -143,6 +183,9 @@ export function applyUIEngine(settings = {}, { doc = globalThis.document, storag
   const prevStyle = activeState.uiStyle;
   activeState = next;
 
+  const chosen = UI_STYLES[next.uiStyle];
+  const skin = chosen?.skin || next.uiStyle;
+  const finish = chosen?.color && skin !== 'pocket' ? chosen.color : '';
   if (doc?.documentElement && doc?.body) {
     const root = doc.documentElement;
     const body = doc.body;
@@ -151,17 +194,21 @@ export function applyUIEngine(settings = {}, { doc = globalThis.document, storag
     const glassBorderAlpha = (0.08 + (next.glassIntensity / 100) * 0.16).toFixed(3);
     const glassSpecAlpha = (0.10 + (next.glassIntensity / 100) * 0.22).toFixed(3);
     const animScale = next.animIntensity === 'reduced' ? '0' : next.animIntensity === 'subtle' ? '0.65' : '1';
-
-    const chosen = UI_STYLES[next.uiStyle];
-    const skin = chosen?.skin || next.uiStyle;
     root.dataset.ui = skin;
     body.dataset.ui = skin;
-    if (chosen?.color) {
+    if (chosen?.color && skin === 'pocket') {
       root.dataset.pocket = chosen.color;
       body.dataset.pocket = chosen.color;
     } else {
       delete root.dataset.pocket;
       delete body.dataset.pocket;
+    }
+    if (chosen?.color && skin !== 'pocket') {
+      root.dataset.finish = chosen.color;
+      body.dataset.finish = chosen.color;
+    } else {
+      delete root.dataset.finish;
+      delete body.dataset.finish;
     }
     body.dataset.playerBg = next.playerBg;
     body.dataset.anim = next.animIntensity;
@@ -181,7 +228,7 @@ export function applyUIEngine(settings = {}, { doc = globalThis.document, storag
   // Persist lightweight boot hint so first paint matches saved UI style with zero flicker.
   try {
     const prev = JSON.parse(storage?.getItem?.('spotplus.chrome') || '{}') || {};
-    storage?.setItem?.('spotplus.chrome', JSON.stringify({ ...prev, uiStyle: next.uiStyle }));
+    storage?.setItem?.('spotplus.chrome', JSON.stringify({ ...prev, uiStyle: next.uiStyle, skin, finish }));
   } catch { /* private mode */ }
 
   listeners.forEach((fn) => {

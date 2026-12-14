@@ -214,6 +214,22 @@ export class MusicVisualizer {
       return;
     }
 
+    if (this.mode === 'bars') {
+      this.drawBars(ctx, w, h, accent);
+      return;
+    }
+    if (this.mode === 'ring') {
+      this.drawRing(ctx, w, h, accent);
+      return;
+    }
+    if (this.mode === 'pixel') {
+      this.drawPixel(ctx, w, h, accent);
+      return;
+    }
+    if (this.mode === 'vu') {
+      this.drawLevels(ctx, w, h, accent);
+      return;
+    }
     if (this.mode === 'minimal') {
       this.drawMinimal(ctx, w, h, accent);
     }
@@ -304,6 +320,62 @@ export class MusicVisualizer {
     }
     ctx.stroke();
     ctx.restore();
+  }
+
+  drawBars(ctx, w, h, accent) {
+    const count = 24;
+    const gap = 3;
+    const barW = Math.max(3, (w - gap * (count + 1)) / count);
+    ctx.fillStyle = accent;
+    for (let i = 0; i < count; i++) {
+      const v = this.smoothBins[Math.floor((i / count) * 40)] || 0;
+      const barH = Math.max(3, v * h * 0.9);
+      ctx.fillRect(gap + i * (barW + gap), h - barH, barW, barH);
+    }
+  }
+
+  drawRing(ctx, w, h, accent) {
+    const count = 32;
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = Math.min(w, h) * 0.28;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.012);
+    ctx.lineCap = 'butt';
+    for (let i = 0; i < count; i++) {
+      const v = this.smoothBins[Math.floor((i / count) * 40)] || 0;
+      const a = (i / count) * Math.PI * 2 - Math.PI / 2;
+      const len = radius * (0.25 + v * 0.9);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+      ctx.lineTo(cx + Math.cos(a) * (radius + len), cy + Math.sin(a) * (radius + len));
+      ctx.stroke();
+    }
+  }
+
+  drawPixel(ctx, w, h, accent) {
+    const count = 16;
+    const cell = Math.max(6, Math.floor(w / (count * 2)));
+    ctx.fillStyle = accent;
+    for (let i = 0; i < count; i++) {
+      const v = this.smoothBins[Math.floor((i / count) * 36)] || 0;
+      const blocks = Math.max(1, Math.round(v * 10));
+      for (let b = 0; b < blocks; b++) {
+        ctx.fillRect(i * cell * 2 + cell, h - (b + 1) * cell * 1.3 - 8, cell, cell);
+      }
+    }
+  }
+
+  drawLevels(ctx, w, h, accent) {
+    const rows = [this.bassEnergy, this.energy];
+    const barH = Math.max(8, h * 0.12);
+    rows.forEach((v, i) => {
+      const y = h * 0.35 + i * (barH + 16);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fillRect(w * 0.12, y, w * 0.76, barH);
+      ctx.fillStyle = accent;
+      ctx.fillRect(w * 0.12, y, w * 0.76 * Math.max(0, Math.min(1, v)), barH);
+    });
   }
 
   drawMinimal(ctx, w, h, accent) {
