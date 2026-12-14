@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.14.2 — Pocket colors, one piece
+_2026-12-14_
+
+- On the colored Pocket players, the header, search, cards, mini player and tab bar are the same color as the player. The dark bars on the bright shell are gone.
+
 ## 4.14.1 — Songs credited to a label
 _2026-12-14_
 

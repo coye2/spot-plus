@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.14.2', date: '2026-12-14', title: 'Pocket colors, one piece', items: [
+    'On the colored Pocket players, the header, search, cards, mini player and tab bar are the same color as the player. The dark bars on the bright shell are gone.',
+  ]},
   {version: '4.14.1', date: '2026-12-14', title: 'Songs credited to a label', items: [
     'A song listed under a label now also searches the other people on that recording. Church by Promoting Sounds plays, instead of stopping with no audio server.',
     'Seeking a song that could not be found no longer plays the previous song.',

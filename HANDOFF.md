@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 4.14.2 (2026-12-14): Pocket chrome
+Colored Pocket players paint the header, search, cards, mini player and tab bar in the shell color. They were near-black bars (`--paper` / `--panel`) sitting on the bright shell, because the shared skin rule lists `#np` inside `:is()` and that id specificity kept those bars on the dark paper. Shell spotplus-shell-v4142.
+
 ## 4.14.1 (2026-12-14): Label credits
 Church by Promoting Sounds failed: the library credit is the label, the upload is "Promoting Sounds & Tommy Ice - Church", and "Promoting Sounds Church" only returns church bells. Deezer contributors now add one search (`creditedSearch`) when the title search is weak, and rankAudioMatches counts an artist named anywhere in the credit list. skipUnavailable clears the audio element so a seek cannot play the previous song. Shell spotplus-shell-v4141.
 
