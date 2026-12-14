@@ -2,7 +2,7 @@
 // dual-element predictive buffering, adaptive stall recovery, lock-screen controls, and offline downloads.
 import { logPlayback } from './playback-log.js';
 import * as trackPrefetch from './track-prefetch.js';
-import { SeamlessStream, seamlessSupported, streamableMime } from './seamless-stream.js';
+import { SeamlessStream, isInvalidState, seamlessSupported, streamableMime } from './seamless-stream.js';
 import * as api from './api.js';
 import * as store from './store.js';
 import { NextAudioBuffer } from './audio-buffer.js';
@@ -2034,9 +2034,12 @@ const seamless = new SeamlessStream({
     const quota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''));
     const network = !!err?.network || quota;
     if (quota) streamQuotaUntil = Date.now() + 20000; // the retry starts normally instead of hitting the full buffer again
-    if (!network && seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
-    if (!network) gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
-    if (!network && gaplessErrors.length >= 2) {
+    // A refill that Safari refuses mid-song is not a failed start. Turning streaming off here made every
+    // later skip take about four seconds, even with the song already saved (iPhone report, 2026-12-14).
+    const duringStart = (position() || 0) < 1.5;
+    if (!network && !isInvalidState(err) && duringStart && seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
+    if (!network && !isInvalidState(err) && duringStart) gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
+    if (!network && !isInvalidState(err) && gaplessErrors.length >= 2) {
       try { localStorage.setItem(GAPLESS_OFF_KEY, String(Date.now() + 864e5)); } catch { /* storage blocked */ }
       logPlayback('gapless stream turned off for a day on this phone after two errors');
     }

@@ -39,6 +39,8 @@ const native = proto ? {
 } : null;
 
 const isQuota = (e) => e?.name === 'QuotaExceededError' || /quota/i.test(String(e?.message || ''));
+/** Safari throws this when a SourceBuffer will not move, not because the stream itself is broken. */
+export const isInvalidState = (e) => e?.name === 'InvalidStateError' || /invalid state/i.test(String(e?.message || ''));
 
 const INTRO_SAVE_BYTES = 196608; // matches intro-cache.js INTRO_BYTES
 
@@ -211,9 +213,31 @@ export class SeamlessStream {
     this.queue = this.queue.then(async () => {
       if (gen !== this.generation || !this.sb) return;
       const keep = this.segments.slice(this.cur);
-      await this.whenIdle(() => this.sb.remove(seg.start, Infinity));
+      // Place the refill first. Safari's sequence buffer throws "The object is in an invalid state"
+      // if the offset cannot move. Removing first would delete the song and then fail the whole stream,
+      // which also turned off instant starts for the rest of the session (iPhone report, 2026-12-14).
+      try {
+        await this.whenIdle(() => { this.sb.timestampOffset = seg.start; });
+      } catch (e) {
+        if (!isInvalidState(e)) throw e;
+        this.hooks.log?.('gapless: refill skipped, Safari would not place the audio');
+        return;
+      }
+      if (gen !== this.generation || !this.sb) return;
+      try {
+        await this.whenIdle(() => this.sb.remove(seg.start, Infinity));
+      } catch (e) {
+        if (!isInvalidState(e)) throw e;
+        this.hooks.log?.('gapless: refill skipped, Safari kept the buffer');
+        return;
+      }
+      if (gen !== this.generation || !this.sb) return;
       this.segments.length = this.cur;
-      this.sb.timestampOffset = seg.start;
+      try { this.sb.timestampOffset = seg.start; } catch (e) {
+        if (!isInvalidState(e)) throw e;
+        this.hooks.log?.('gapless: refill skipped, Safari would not place the audio');
+        return;
+      }
       for (const part of keep) {
         if (!part.blob || gen !== this.generation) break;
         const bytes = await part.blob.arrayBuffer();

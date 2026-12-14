@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.2.1 — Instant starts stay on
+_2026-12-14_
+
+- A mid-song refill that Safari refuses no longer turns off instant starts for the rest of the session. Skips keep using the saved opening instead of waiting about four seconds.
+- That refill no longer deletes the song before it knows Safari will accept the audio back.
+
 ## 5.2.0 — Lyrics follow the song
 _2026-12-14_
 

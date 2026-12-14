@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.2.1', date: '2026-12-14', title: 'Instant starts stay on', items: [
+    'A mid-song refill that Safari refuses no longer turns off instant starts for the rest of the session. Skips keep using the saved opening instead of waiting about four seconds.',
+    'That refill no longer deletes the song before it knows Safari will accept the audio back.',
+  ]},
   {version: '5.2.0', date: '2026-12-14', title: 'Lyrics follow the song', items: [
     'Lyrics use the song’s playback position. Seeking, pausing, or changing speed moves the line with the audio, and coming back to Spot+ catches up immediately.',
     'A missing playback time leaves the current line where it is instead of jumping to the start.',
