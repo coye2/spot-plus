@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.0.1 (2026-12-14): Adaptive splash
+Replaced the opaque app icon on the launch screen with a transparent inline Spot+ symbol. Boot reads the saved top and bottom colors and uses the saved accent when contrast reaches 4.5:1, otherwise black or white. The installed icon and launch timing are unchanged. Tested all 33 theme presets in both modes, the red screenshot colors and older saved settings. Checked centering for 60 interface choices in light and dark Chromium at 390×844. Physical iPhone untested. Shell spotplus-shell-v5001.
+
 ## 5.0.0 (2026-12-14): Sonic Engine
 Pure Audio bypasses the existing equalizer and effects without deleting them. Streaming quality adds Automatic, Highest available, and Standard. Automatic and Highest available request the same relay file as High (Opus about 160 kbps, or AAC about 128 kbps on iPhone). Standard requests AAC at about 128 kbps. Data saver stays about 48 kbps. None of these are lossless. Playback details lists Source, Decoder, Processing, and Browser output, and says Unknown when the browser does not expose a value. Equalizer or bass boost past 3 dB pulls the preamp down. Sound setups save as spotplus-audio version 1 and reject markup. The player, gapless path, and relay are the same ones as 4.16.4 when Pure Audio is off and quality stays High. What was not built is listed in docs/RESONANCE.md. Checked with the test suite and Chromium at 390×844 for the settings controls, not on a physical phone. Shell spotplus-shell-v5000.
 

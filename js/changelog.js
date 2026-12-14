@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.0.1', date: '2026-12-14', title: 'A cleaner launch screen', items: [
+    'The Spot+ symbol now sits directly on your theme with no black square. Its color adjusts to stay readable.',
+  ]},
   {version: '5.0.0', date: '2026-12-14', title: 'Sonic Engine', items: [
     'Pure Audio bypasses the equalizer, headphone correction, and sound effects. The settings stay saved for when you turn it off.',
     'Streaming quality adds Automatic, Highest available, and Standard. These are lossy streams. Automatic and Highest available use the same file as High.',

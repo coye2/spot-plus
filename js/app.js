@@ -2528,7 +2528,7 @@ function syncStatusColor(){
     try{
       const saved=JSON.parse(localStorage.getItem('spotplus.chrome')||'{}')||{};
       const edge=/^#[0-9a-fA-F]{6}$/.test(bottom)?bottom:top;
-      localStorage.setItem('spotplus.chrome',JSON.stringify({...saved,status:top,edge}));
+      localStorage.setItem('spotplus.chrome',JSON.stringify({...saved,status:top,edge,launchAccent:tokenHex('--mark')||tokenHex('--accent')}));
     }catch{ /* Private mode. */ }
   }
 }

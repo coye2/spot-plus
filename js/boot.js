@@ -63,6 +63,22 @@ if(MAINTENANCE){
 // Before first paint: match the status bar and page color to the saved theme, so
 // light themes never flash black and the iPhone status bar text stays readable.
 try{var sa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;if((!MAINTENANCE||allow)&&!sa&&!localStorage.getItem('spotplus.landing')&&!localStorage.getItem('spotplus.onboarded.v2')&&!/^#\/(jam\/|spotify-account|linked\/|spotify\/)/.test(location.hash))document.documentElement.classList.add('landing');}catch(e){}
-try{var c=JSON.parse(localStorage.getItem('spotplus.chrome')||'null');var hex=/^#[0-9a-f]{6}$/i;var topColor=c&&hex.test(c.status)?c.status:(c&&hex.test(c.canvas)?c.canvas:'');var edgeColor=c&&hex.test(c.edge)?c.edge:topColor;if(topColor){document.querySelector('meta[name=theme-color]').content=topColor;document.documentElement.style.setProperty('--chrome-color',topColor);document.documentElement.style.setProperty('--edge',edgeColor||topColor);document.documentElement.style.background=edgeColor||topColor;document.documentElement.dataset.mode=c.mode==='light'?'light':'dark';if(c.chrome==='clear')document.documentElement.dataset.chrome='clear';}if(c&&/^[a-z]+$/.test(c.skin))document.documentElement.dataset.ui=c.skin;else if(c&&['original','spotplus','vinyl','neon','minimal'].includes(c.uiStyle))document.documentElement.dataset.ui=c.uiStyle;if(c&&/^[a-z]+$/.test(c.finish))document.documentElement.dataset.finish=c.finish;
+try{var c=JSON.parse(localStorage.getItem('spotplus.chrome')||'null');var hex=/^#[0-9a-f]{6}$/i;var topColor=c&&hex.test(c.status)?c.status:(c&&hex.test(c.canvas)?c.canvas:'');var edgeColor=c&&hex.test(c.edge)?c.edge:topColor;if(topColor){
+  // Freeze the launch palette before paint, even while the app restores a song.
+  function launchLuma(color){
+    var rgb=color.slice(1).match(/../g).map(function(pair){
+      var v=parseInt(pair,16)/255;
+      return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);
+    });
+    return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]+.05;
+  }
+  var bg=launchLuma(topColor),accent=hex.test(c.launchAccent)?c.launchAccent:'#46cd99';
+  var fg=launchLuma(accent);
+  var mark=Math.max(bg/fg,fg/bg)>=4.5?accent:(bg/.05>1.05/bg?'#000000':'#ffffff');
+  var launch=document.documentElement.style;
+  launch.setProperty('--launch-bg',topColor);
+  launch.setProperty('--launch-edge',edgeColor);
+  launch.setProperty('--launch-mark',mark);
+  document.querySelector('meta[name=theme-color]').content=topColor;document.documentElement.style.setProperty('--chrome-color',topColor);document.documentElement.style.setProperty('--edge',edgeColor||topColor);document.documentElement.style.background=edgeColor||topColor;document.documentElement.dataset.mode=c.mode==='light'?'light':'dark';if(c.chrome==='clear')document.documentElement.dataset.chrome='clear';}if(c&&/^[a-z]+$/.test(c.skin))document.documentElement.dataset.ui=c.skin;else if(c&&['original','spotplus','vinyl','neon','minimal'].includes(c.uiStyle))document.documentElement.dataset.ui=c.uiStyle;if(c&&/^[a-z]+$/.test(c.finish))document.documentElement.dataset.finish=c.finish;
 document.write('<meta name="apple-mobile-web-app-status-bar-style" content="'+(c&&c.mode==='light'?'default':'black-translucent')+'">');}catch(e){document.write('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">');}
 })();

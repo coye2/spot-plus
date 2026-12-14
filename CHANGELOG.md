@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.0.1 — A cleaner launch screen
+_2026-12-14_
+
+- The Spot+ symbol now sits directly on your theme with no black square. Its color adjusts to stay readable.
+
 ## 5.0.0 — Sonic Engine
 _2026-12-14_
 
