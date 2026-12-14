@@ -76,6 +76,7 @@ export class SeamlessStream {
     this.download = null;
     this.pendingKey = '';
     this.streaming = false;
+    this.openTimer = 0;
   }
 
   get active() { return !!this.media; }
@@ -125,8 +126,15 @@ export class SeamlessStream {
     this.url = URL.createObjectURL(this.ms);
     this.installShims(media);
     const opened = new Promise((resolve, reject) => {
-      this.ms.addEventListener('sourceopen', resolve, {once: true});
-      setTimeout(() => reject(new Error('stream did not open')), 3000); // fall back quickly if this phone won't open it
+      const done = () => { clearTimeout(this.openTimer); this.openTimer = 0; resolve(); };
+      this.ms.addEventListener('sourceopen', done, {once: true});
+      this.openTimer = setTimeout(() => {
+        this.openTimer = 0;
+        const e = new Error('stream did not open');
+        e.transient = true; // a slow wake or rapid skip should fall back once, not ban streaming all session
+        reject(e);
+      }, 4500);
+      this.openTimer.unref?.();
     });
     this.queue = opened.then(() => {
       if (gen !== this.generation) return;
@@ -241,6 +249,8 @@ export class SeamlessStream {
     if (!this.media) return;
     const media = this.media;
     this.generation++;
+    clearTimeout(this.openTimer);
+    this.openTimer = 0;
     try { this.download?.abort(); } catch { /* already done */ }
     this.download = null;
     this.pendingKey = '';
@@ -291,8 +301,16 @@ export class SeamlessStream {
   async appendStream(gen, url, key, meta) {
     if (gen !== this.generation || !this.sb) return;
     const t0 = Date.now();
-    // Spot+ 4.0: the song's opening is on the phone. Play it now; fetch only the rest of the SAME file behind it.
-    const intro = meta.intro && meta.intro.bytes?.byteLength ? meta.intro : null;
+    // Spot+ 4.0/5.2.1: the song's opening may be in hot RAM or IndexedDB (read in parallel with sourceopen).
+    // Play it now; fetch only the rest of the SAME file behind it.
+    let intro = meta.intro && meta.intro.bytes?.byteLength ? meta.intro : null;
+    if (!intro && meta.introPromise) {
+      try {
+        const fetched = await meta.introPromise;
+        if (gen !== this.generation || !this.sb) return;
+        if (fetched && fetched.bytes?.byteLength) intro = fetched;
+      } catch { /* proceed with normal stream */ }
+    }
     const from = intro ? intro.bytes.byteLength : 0;
     const urls = [url, ...(meta.hedge || [])].map((u) => (intro ? continueUrl(u, intro.vid) : u));
     const start = this.bufferedEnd();
@@ -300,6 +318,7 @@ export class SeamlessStream {
     this.segments.push(seg);
     const all = []; // the whole song, kept to refill the stream if iOS drops buffered audio
     if (intro) {
+      meta.onIntroUsed?.(intro);
       const head = new Uint8Array(intro.bytes);
       await this.appendWithRoom(head);
       if (gen !== this.generation) return;
@@ -347,7 +366,11 @@ export class SeamlessStream {
     }
     await flush();
     if (gen !== this.generation) return;
-    if (!(seg.end > seg.start + 1)) throw new Error('song did not append');
+    if (!(seg.end > seg.start + 1)) {
+      const e = new Error('song did not append');
+      if (got < 32768) e.network = true; // truncated server reply, not a broken browser decoder
+      throw e;
+    }
     if (!saved && got >= INTRO_SAVE_BYTES) { try { meta.onIntro(headers, all); } catch { /* storage full */ } }
     seg.complete = true;
     seg.blob = new Blob(all, {type: 'audio/mp4'});

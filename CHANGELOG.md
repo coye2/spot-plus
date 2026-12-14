@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.2.1 — Instant play and instant skip fixed
+_2026-12-14_
+
+- All saved song openings on your phone now start immediately on tap or skip, not just the 40 kept in RAM. Opening a list or touching a song pulls its saved opening ready before the tap lands, and long gapless sessions keep warming the next songs in your queue.
+- Pure Audio now truly bypasses saved equalizer and sound effects so it never turns off instant start or gapless playback.
+- Cached songs now check live relay health and warm a backup region on tap instead of waiting on a cold or slow region, and temporary stream hiccups no longer lock out instant start for the session or the day.
+- The next song starts downloading into memory sooner while the current one plays, so skipping early starts from memory instead of waiting on the network.
+
 ## 5.2.0 — Lyrics follow the song
 _2026-12-14_
 

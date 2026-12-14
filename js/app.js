@@ -15,7 +15,7 @@ import {fetchSnapshot,newSyncKey,validSyncKey} from './relay-sync.js';
 // app.js — Spot+ UI: router, views, player bar, now-playing screen.
 import * as api from './api.js';
 import { warmIntros, warmLiked } from './intro-warm.js';
-import { introCount } from './intro-cache.js';
+import { introCount, promoteIntro, promoteIntros } from './intro-cache.js';
 import * as notify from './notify.js';
 import * as fx from './fx.js';
 import * as dsp from './dsp.js';
@@ -1065,6 +1065,8 @@ function scheduleListPrewarm(view) {
   const btn = view.querySelector('[data-act="play-all"]') || (location.hash.startsWith('#/search/') ? view.querySelector('[data-act="track-play"][data-key]') : null);
   if (!btn || store.getSettings().preloadNext === false || navigator.connection?.saveData || isFeatureRestricted('preload')) return;
   const here = location.hash;
+  // Pull any already-saved openings on this page into hot RAM immediately (local IndexedDB only, zero network).
+  try { promoteIntros(visibleTracks(listOf(btn.dataset.key)?.tracks || [], store.getSettings()).slice(0, 12)); } catch { /* ignore */ }
   listPrewarmTimer = setTimeout(() => {
     if (location.hash !== here || !btn.isConnected) return;
     const tracks = listOf(btn.dataset.key)?.tracks || [];
@@ -2639,6 +2641,7 @@ document.addEventListener('pointerdown', (e) => {
     track = listOf(key).tracks[idx] || null;
   }
   if (!track || store.isDownloaded(track.id)) return;
+  if (track.id) { promoteIntro(track.id, 'aac'); promoteIntro(track.id, 'low'); }
   const conn = navigator.connection;
   const ok = intentPrewarm.shouldPrewarm(track.id, {
     saveData: !!conn?.saveData,
@@ -3582,7 +3585,7 @@ $('#bgUpload').addEventListener('change',async e=>{const file=e.target.files?.[0
 // Start finding the audio the moment a finger or mouse touches a song, before the tap finishes.
 // On computers, hovering a song for a moment also starts finding it.
 let hoverTimer=0;document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const row=e.target.closest?.('.trow[data-list]');clearTimeout(hoverTimer);if(!row)return;hoverTimer=setTimeout(()=>{const t=listOf(row.dataset.list)?.tracks?.[Number(row.dataset.i)];if(t)api.prewarm(t);},180);},{passive:true});
-document.addEventListener('pointerdown',e=>{const row=e.target.closest('.trow[data-list]');if(!row)return;const t=listOf(row.dataset.list)?.tracks?.[Number(row.dataset.i)];if(t)api.prewarm(t,{interactive:true});},{passive:true,capture:true});
+document.addEventListener('pointerdown',e=>{const row=e.target.closest('.trow[data-list]');if(!row)return;const t=listOf(row.dataset.list)?.tracks?.[Number(row.dataset.i)];if(t){if(t.id){promoteIntro(t.id,'aac');promoteIntro(t.id,'low');}api.prewarm(t,{interactive:true});}},{passive:true,capture:true});
 document.addEventListener('contextmenu',e=>{const libraryRow=e.target.closest('[data-library-id]');if(libraryRow?.querySelector('[data-act="library-menu"]')){e.preventDefault();libraryMenu(libraryRow.dataset.libraryId);return;}const row=e.target.closest('[data-list]');if(row){const {tracks,meta}=listOf(row.dataset.list),index=+row.dataset.i;if(tracks[index]){e.preventDefault();trackSheet(tracks[index],{...meta,index});}}});
 $('#libraryResize').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();const bar=e.currentTarget;bar.setPointerCapture(e.pointerId);const move=ev=>{const width=Math.max(224,Math.min(420,ev.clientX-8));document.documentElement.style.setProperty('--sidebar',`${width}px`);bar.setAttribute('aria-valuenow',String(width));};const end=()=>{bar.removeEventListener('pointermove',move);bar.removeEventListener('pointerup',end);bar.removeEventListener('pointercancel',end);store.setSettings({sidebarWidth:Number(bar.getAttribute('aria-valuenow'))});};bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);});
 $('#libraryResize').addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();store.setSettings({sidebarWidth:Math.max(224,Math.min(420,Number($('#libraryResize').getAttribute('aria-valuenow'))+(e.key==='ArrowRight'?16:-16)))});applyPreferences();}});
@@ -4218,7 +4221,7 @@ function whatsNew(releases){
 {const fresh=unseenReleases();if(fresh.length&&!$('.lp'))setTimeout(()=>{if(sheet.hidden)whatsNew(fresh);},2200);markReleasesSeen();}
 let intentTimer;
 document.addEventListener('pointerover',event=>{const target=event.target.closest('[data-act="track-play"]');if(!target||store.getSettings().preloadNext===false)return;clearTimeout(intentTimer);intentTimer=setTimeout(()=>api.prewarm(listOf(target.dataset.key).tracks[+target.dataset.i]),140);});
-document.addEventListener('pointerdown',event=>{const target=event.target.closest('[data-act="track-play"]');if(target&&store.getSettings().preloadNext!==false)api.prewarm(listOf(target.dataset.key).tracks[+target.dataset.i],{interactive:true});},{passive:true});
+document.addEventListener('pointerdown',event=>{const target=event.target.closest('[data-act="track-play"]');if(target&&store.getSettings().preloadNext!==false){const t=listOf(target.dataset.key).tracks[+target.dataset.i];if(t?.id){promoteIntro(t.id,'aac');promoteIntro(t.id,'low');}api.prewarm(t,{interactive:true});}},{passive:true});
 
 setTimeout(()=>dj.voice.warmVoice(),1200);
 

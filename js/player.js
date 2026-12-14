@@ -20,7 +20,7 @@ import {
 import { YouTubeEmbedPlayer } from './yt-embed.js';
 import * as sponsor from './sponsorblock.js';
 import { telemetry } from './playback-telemetry.js';
-import { getIntro, saveIntro, dropIntro, joinPieces, loadIntros } from './intro-cache.js';
+import { getIntro, getIntroAsync, hasIntro, introsLoaded, promoteIntros, saveIntro, dropIntro, joinPieces, loadIntros } from './intro-cache.js';
 import { warmIntros } from './intro-warm.js';
 import { bufferEngine, classifyFailure, inspectSeek } from './buffer-engine.js';
 import { predictUpcoming, SkipTracker, ActivationTracker } from './predictive-pipeline.js';
@@ -404,14 +404,26 @@ function assignSrc(url) {
     try {
       const track = current();
       const fmt = relayFmtOf(url);
+      const gen = activeGen;
       const intro = track?.id ? getIntro(track.id, fmt) : null;
+      const introPromise = !intro && track?.id && (hasIntro(track.id, fmt) || !introsLoaded())
+        ? getIntroAsync(track.id, fmt)
+        : null;
+      let introMarked = false;
+      const markIntroHit = () => {
+        if (introMarked) return;
+        introMarked = true;
+        telemetry.markStage(gen, 'introHit', {cacheLayer: 'intro-cache'});
+      };
       audio.src = seamless.beginStreaming(audio, url, api.streamKey(track),
         {title: track?.title, source: src, duration: Number(src.duration) || Number(track?.duration) || 0, hedge: api.relayHedgeUrls(url, track?.id),
           intro,
+          introPromise,
+          onIntroUsed: markIntroHit,
           onIntro: (headers, pieces) => { if (track?.id) saveIntro(track.id, fmt, headers, joinPieces(pieces)); },
           onIntroBad: (why) => { if (track?.id) { dropIntro(track.id, fmt); logPlayback(`saved opening dropped: ${why}`); } }});
-      if (intro) telemetry.markStage(activeGen, 'introHit', {cacheLayer: 'intro-cache'});
-      logPlayback(`gapless stream on, ${intro ? 'opening from the phone' : 'streaming'} "${track?.title || '?'}"${intro ? '' : ' as it downloads'}`);
+      if (intro) markIntroHit();
+      logPlayback(`gapless stream on, ${intro ? 'opening from the phone' : introPromise ? 'loading saved opening' : 'streaming'} "${track?.title || '?'}"${intro || introPromise ? '' : ' as it downloads'}`);
     } catch (e) {
       logPlayback(`gapless stream unavailable (${e?.message || e})`);
       audio.src = url;
@@ -606,10 +618,11 @@ function recoverMedia(mediaErr = null) {
   });
 
   logPlayback(`error ${diagnosis.category} (media code ${(mediaErr || audio.error)?.code || '-'}, ${state.source?.kind || '?'}${state.source?.relayRegion ? ' ' + state.source.relayRegion.replace(/^https:\/\/spot-plus-|\.pwr97pnmkn\.workers\.dev$/g, '') : ''}, ready ${audio.readyState}, ${globalThis.document?.hidden ? 'hidden' : 'visible'}, ${navigator.onLine === false ? 'offline' : 'online'})`);
-  if (diagnosis.category === 'network_starvation') telemetry.recordFailure('network');
-  else if (diagnosis.category === 'decoder_error' || diagnosis.category === 'unsupported_codec') telemetry.recordFailure('codec');
-  else if (diagnosis.category === 'url_expired' || diagnosis.category === 'source_unreachable') telemetry.recordFailure('upstream');
-  else if (diagnosis.category !== 'user_paused') telemetry.recordFailure('client');
+  const failCat = String(diagnosis.category || '').toLowerCase();
+  if (failCat === 'network_starvation') telemetry.recordFailure('network');
+  else if (failCat === 'decoder_error' || failCat === 'unsupported_codec') telemetry.recordFailure('codec');
+  else if (failCat === 'url_expired' || failCat === 'source_unreachable') telemetry.recordFailure('upstream');
+  else if (failCat !== 'user_paused') telemetry.recordFailure('client');
 
   if (diagnosis.retryMode === 'resume' && audio.readyState >= 2 && pendingPlay) {
     setPhase(STATES.BUFFERING);
@@ -1370,8 +1383,12 @@ async function load(opts = {}) {
     cold: !warmed && !bgSource && !t.local,
   });
   logPlayback(`load "${t.title}" by ${t.artist || '?'} (${opts.keepSkip ? 'retry' : opts.trigger || 'play'}${inBackground ? ', screen off' : ''}${prebuf ? ', from memory' : bgSource ? ', link ready' : warmed ? ', preloaded' : t.local ? ', local' : ', cold'})`);
-  // Spot+ 4.0.1: save the openings of the next songs in the queue, so skipping (even from the lock screen) starts at once.
-  if (!opts.keepSkip) setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 1500);
+  // Spot+ 4.0.1/5.2.1: promote saved openings for upcoming songs immediately (local IndexedDB, zero network),
+  // and fetch missing openings gently shortly after play starts so skipping stays instant.
+  if (!opts.keepSkip) {
+    try { promoteIntros(upcomingTracks(10)); } catch { /* queue changed */ }
+    setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 1500);
+  }
 
   // Always cancel any earlier in-flight crossfade before starting a new transition or skip.
   cancelActiveCrossfade();
@@ -1879,8 +1896,9 @@ function scheduleDownload(track, source, generation, attemptNumber = 0) {
   const attempt = () => {
     if (generation !== warmGeneration || !current() || state.loading) return;
     if (receiverFetchesSong()) return; // the TV/Cast device fetches the song itself, so a copy here is no use
-    if (!globalThis.document?.hidden && position() < 8 && !audioHasHeadroom(audio, 30)) {
-      downloadTimer = setTimeout(attempt, 2000);
+    const curReady = (position() >= 3 && audioHasHeadroom(audio, 8)) || position() >= 6 || audioHasHeadroom(audio, 18);
+    if (!globalThis.document?.hidden && !curReady) {
+      downloadTimer = setTimeout(attempt, 1000);
       downloadTimer.unref?.();
       return;
     }
@@ -1993,7 +2011,7 @@ api.onEmbedFound?.((id) => {
 // source for iOS to refuse while the screen is locked. Anything unusual (AirPlay/Cast, effects, AutoMix, repeat-one,
 // a stream error) uses the classic one-song-per-source path. Two stream errors in a day turn it off on that phone.
 const GAPLESS_OFF_KEY = 'spotplus.gapless.offUntil';
-try { if (!localStorage.getItem('spotplus.gapless.reset382')) { localStorage.removeItem(GAPLESS_OFF_KEY); localStorage.setItem('spotplus.gapless.reset382', '1'); } } catch { /* storage blocked */ }
+try { if (!localStorage.getItem('spotplus.gapless.reset521')) { localStorage.removeItem(GAPLESS_OFF_KEY); localStorage.setItem('spotplus.gapless.reset521', '1'); } } catch { /* storage blocked */ }
 const gaplessOffHere = () => { try { return Number(localStorage.getItem(GAPLESS_OFF_KEY) || 0) > Date.now(); } catch { return false; } };
 let gaplessErrors = [];
 function seamlessEligible() {
@@ -2032,11 +2050,11 @@ const seamless = new SeamlessStream({
     // session, and after two such failures for a whole day, which left iPhones on the slow start (2026-12-12).
     // A full audio buffer (iPhone memory limit) is not a broken engine either.
     const quota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''));
-    const network = !!err?.network || quota;
+    const transient = !!err?.network || !!err?.transient || quota;
     if (quota) streamQuotaUntil = Date.now() + 20000; // the retry starts normally instead of hitting the full buffer again
-    if (!network && seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
-    if (!network) gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
-    if (!network && gaplessErrors.length >= 2) {
+    if (!transient && seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
+    if (!transient) gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
+    if (!transient && gaplessErrors.length >= 2) {
       try { localStorage.setItem(GAPLESS_OFF_KEY, String(Date.now() + 864e5)); } catch { /* storage blocked */ }
       logPlayback('gapless stream turned off for a day on this phone after two errors');
     }
@@ -2091,6 +2109,8 @@ function seamlessAdvance(segment, skipped) {
   emit('state');
   save();
   window.dispatchEvent?.(new Event('spotplus:music-play'));
+  try { promoteIntros(upcomingTracks(10)); } catch { /* queue changed */ }
+  setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 800);
   prefetch();
 }
 
@@ -2584,6 +2604,7 @@ export function playNext(t) {
   state.queue.splice(state.index + 1, 0, track);
   if (state.original) state.original.push(track);
   emit('state'); save(); prefetch();
+  try { promoteIntros(upcomingTracks(10)); } catch { /* queue changed */ }
   setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 800);
 }
 export function addToQueue(tracks) {
@@ -2593,6 +2614,7 @@ export function addToQueue(tracks) {
   state.queue.push(...arr);
   if (state.original) state.original.push(...arr);
   emit('state'); save(); prefetch();
+  try { promoteIntros(upcomingTracks(10)); } catch { /* queue changed */ }
   setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 800);
 }
 export function removeAt(i) {
@@ -2628,6 +2650,8 @@ export function toggleShuffle() {
     state.original = null;
   }
   emit('state'); save(); prefetch();
+  try { promoteIntros(upcomingTracks(10)); } catch { /* queue changed */ }
+  setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 800);
 }
 export function cycleRepeat() {
   if (!allowRestricted('repeat')) return state.repeat;

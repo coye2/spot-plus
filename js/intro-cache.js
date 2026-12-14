@@ -14,6 +14,7 @@ const memo = new Map(); // trackId|fmt -> record WITHOUT bytes (what exists; Ind
 const hot = new Map(); // trackId|fmt -> bytes, the few most likely next (memory stays small: iOS closes big apps)
 const HOT_MAX = 40; // ~7.5 MB
 let loaded = null;
+let loadedDone = false;
 
 function keepHot(k, bytes) {
   hot.delete(k);
@@ -56,7 +57,10 @@ export function loadIntros() {
       const c = req.result;
       if (!c) {
         all.sort((a, b) => (a.used || a.at) - (b.used || b.at));
-        for (const r of all) { memo.set(r.k, metaOf(r)); if (r.bytes) keepHot(r.k, r.bytes); }
+        for (const r of all) {
+          if (!memo.has(r.k)) memo.set(r.k, metaOf(r));
+          if (r.bytes && !hot.has(r.k)) keepHot(r.k, r.bytes);
+        }
         return resolve(memo.size);
       }
       const r = c.value;
@@ -69,8 +73,24 @@ export function loadIntros() {
       c.continue();
     };
     req.onerror = () => resolve(0);
-  })).catch(() => 0);
+  })).catch(() => 0).finally(() => { loadedDone = true; });
   return loaded;
+}
+
+export const introsLoaded = () => loadedDone;
+
+function touchUsed(k, r, bytes) {
+  const now = Date.now();
+  const prevSaved = r.usedSaved || r.used || r.at || 0;
+  r.used = now;
+  // Persist the play recency occasionally so reloads keep the 40 most recently played openings hot.
+  if (now - prevSaved > 600_000) {
+    r.usedSaved = now;
+    openDb().then((db) => {
+      const store = db && tx(db, 'readwrite');
+      if (store) store.put({...r, bytes});
+    }).catch(() => {});
+  }
 }
 
 /** The saved intro for this song and relay format, or null. Synchronous: used at the moment of the tap. */
@@ -79,22 +99,62 @@ export function getIntro(trackId, fmt) {
   const k = keyOf(trackId, fmt);
   const r = memo.get(k), bytes = hot.get(k);
   if (!r || !bytes) { if (r) promoteIntro(trackId, fmt); return null; }
-  r.used = Date.now();
+  touchUsed(k, r, bytes);
   keepHot(k, bytes);
   return {...r, bytes};
 }
 
-/** Bring a saved opening's bytes into memory ahead of a likely tap (queue, opened list). */
+/** Bring a saved opening's bytes into memory ahead of a likely tap (queue, opened list, or on-demand read). */
 export function promoteIntro(trackId, fmt) {
+  if (!trackId) return Promise.resolve(false);
   const k = keyOf(trackId, fmt);
-  if (!memo.has(k) || hot.has(k)) return Promise.resolve(hot.has(k));
+  if (hot.has(k) && memo.has(k)) return Promise.resolve(true);
+  if (loadedDone && !memo.has(k)) return Promise.resolve(false);
   return openDb().then((db) => new Promise((resolve) => {
     const store = db && tx(db, 'readonly');
     if (!store) return resolve(false);
     const req = store.get(k);
-    req.onsuccess = () => { const b = req.result?.bytes; if (b?.byteLength) { keepHot(k, b); resolve(true); } else resolve(false); };
+    req.onsuccess = () => {
+      const rec = req.result;
+      const b = rec?.bytes;
+      if (b?.byteLength) {
+        if (!memo.has(k)) memo.set(k, metaOf(rec));
+        keepHot(k, b);
+        resolve(true);
+      } else {
+        resolve(false);
+      }
+    };
     req.onerror = () => resolve(false);
   })).catch(() => false);
+}
+
+/**
+ * Retrieve a saved intro from hot RAM or IndexedDB (bounded by timeoutMs so a slow/wedged iOS IDB never stalls).
+ * Lets all 500 saved openings start instantly on tap/skip while keeping hot RAM capped at HOT_MAX.
+ */
+export function getIntroAsync(trackId, fmt, {timeoutMs = 180} = {}) {
+  if (!trackId) return Promise.resolve(null);
+  const immediate = getIntro(trackId, fmt);
+  if (immediate) return Promise.resolve(immediate);
+  const k = keyOf(trackId, fmt);
+  if (loadedDone && !memo.has(k)) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => { if (settled) return; settled = true; clearTimeout(timer); resolve(val); };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    promoteIntro(trackId, fmt).then((ok) => finish(ok ? getIntro(trackId, fmt) : null), () => finish(null));
+  });
+}
+
+/** Pull any already-saved openings for these tracks from IndexedDB into hot RAM (zero network). */
+export function promoteIntros(tracks, fmts = ['aac', 'low']) {
+  if (!Array.isArray(tracks) || !tracks.length) return;
+  for (const t of tracks) {
+    const id = typeof t === 'string' ? t : t?.id;
+    if (!id) continue;
+    for (const fmt of fmts) promoteIntro(id, fmt);
+  }
 }
 
 export const hasIntro = (trackId, fmt) => memo.has(keyOf(trackId, fmt));
@@ -159,3 +219,12 @@ export function joinPieces(pieces) {
 }
 
 export const introCount = () => memo.size;
+
+/** Reset in-memory state (used by unit tests to simulate a cold app restart against IndexedDB). */
+export function _resetIntroCacheForTests() {
+  dbPromise = null;
+  loaded = null;
+  loadedDone = false;
+  memo.clear();
+  hot.clear();
+}

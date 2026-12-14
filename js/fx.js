@@ -70,8 +70,8 @@ let analyserWanted = false;
 const listeners = new Set();
 export const onChange = fn => listeners.add(fn);
 export const get = () => ({...settings});
-export const needsAudioGraph = (s = settings) => needsGraph(s) || dsp.isDSPActive();
-export const isAnyAudioActive = (s = settings) => isActive(s) || dsp.isDSPActive();
+export const needsAudioGraph = (s = settings) => !dsp.getDSP().pureAudio && (needsGraph(s) || dsp.isDSPActive());
+export const isAnyAudioActive = (s = settings) => (!dsp.getDSP().pureAudio && (needsGraph(s) || dsp.isDSPActive())) || s.speed !== 1;
 export const getAnalyser = () => nodes?.analyser || null;
 const hasCors = (m) => m?.crossOrigin === 'anonymous' || m?.crossOrigin === 'use-credentials';
 export function requestAnalyser(want) {
