@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.14.3 — Notes in the Pocket color
+_2026-12-14_
+
+- What’s new, search and cards on a colored Pocket player are a tint of that color, including over a wallpaper.
+
 ## 4.14.2 — Pocket colors, one piece
 _2026-12-14_
 

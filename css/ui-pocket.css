@@ -64,9 +64,11 @@ body[data-ui=pocket] .trow.playing {background:var(--screen-bar);border-radius:6
 body[data-ui=pocket] .trow.playing :is(.ttitle,.tsub,.tdur) {color:#fff!important}
 body[data-ui=pocket] :is(.trow,.library-item) {border-bottom:1px solid var(--rule)}
 body[data-ui=pocket] :is(.tcover,.library-art,.card img) {border-radius:6px!important}
-body[data-ui=pocket] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:14px;background:var(--lift)!important;color:var(--lift-ink)}
+body[data-ui=pocket] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:14px;background:var(--lift)!important;color:var(--lift-ink)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 22%,transparent)}
+body[data-ui=pocket] :is(.sheet-panel,dialog) {--text:var(--lift-ink);--muted:color-mix(in srgb,var(--lift-ink) 70%,transparent)}
 body[data-ui=pocket] .chip {border-radius:999px!important;background:var(--lift)!important;color:var(--lift-ink)!important;border-color:color-mix(in srgb,var(--lift-ink) 14%,transparent)!important}
 body[data-ui=pocket] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:var(--screen-bar)!important;color:#fff!important;border-color:transparent}
+body[data-ui=pocket][data-pocket] .whats-new .link {color:var(--lift-ink)!important;text-decoration:underline;text-underline-offset:3px}
 body[data-ui=pocket] #bar.bar {border-radius:14px;background:var(--lift)!important;color:var(--lift-ink)!important;box-shadow:0 8px 22px color-mix(in srgb,var(--shell-foot) 35%,transparent)}
 body[data-ui=pocket] #bar #barArt {border-radius:6px}
 body[data-ui=pocket] .bar #barProg {background:var(--screen-bar)}
@@ -93,16 +95,17 @@ body[data-ui=pocket] .browse-card small {color:color-mix(in srgb,var(--lift-ink)
 /* Same wheel, other shell colors. data-ui stays pocket so the layout above applies.
    paper and panel stay in the shell family, so anything still using them is not a black bar. */
 body[data-ui=pocket][data-pocket] {
-  --lift:color-mix(in srgb,#fff 86%,var(--shell-head));
-  --lift-ink:var(--screen-ink);
-  --rule:color-mix(in srgb,#fff 34%,transparent);
+  /* Saturated glass in the shell color. A near-white card reads as a flashlight on the player and on a wallpaper. */
+  --lift:color-mix(in srgb,var(--shell-head) 64%,#101820);
+  --lift-ink:#f6f8fb;
+  --rule:color-mix(in srgb,#fff 28%,transparent);
 }
 body[data-ui=pocket][data-pocket=blue] {--paper:#1a4e92;--panel:#2a66ae;--ink:#f4f8ff;--secondary:#e4eefc;--mark:#8ec5ff;--shell-head:#3b78c4;--shell-foot:#14386a;--wheel:#1d4f90;--wheel-ink:#e8f3ff;--screen:linear-gradient(180deg,#f7fbff,#d7e7f8);--screen-ink:#102033;--screen-bar:linear-gradient(180deg,#8ebfff,#1d62c4);--screen-edge:#7f9dc4;--seek:#1d62c4}
 body[data-ui=pocket][data-pocket=green] {--paper:#166040;--panel:#1f7a4c;--ink:#f3fff6;--secondary:#e5f8ec;--mark:#7ddeaf;--shell-head:#2f8f5a;--shell-foot:#145232;--wheel:#1d6b40;--wheel-ink:#e7ffef;--screen:linear-gradient(180deg,#f6fff8,#d7f0e0);--screen-ink:#102818;--screen-bar:linear-gradient(180deg,#8ee0b0,#1d8a4e);--screen-edge:#7eae90;--seek:#1d8a4e}
 body[data-ui=pocket][data-pocket=pink] {--paper:#8d3d5c;--panel:#a84b70;--ink:#fff5f8;--secondary:#ffe8f0;--mark:#ff9ec4;--shell-head:#b84d78;--shell-foot:#8d3d5c;--wheel:#c45b82;--wheel-ink:#fff0f5;--screen:linear-gradient(180deg,#fff7fa,#f8dce6);--screen-ink:#3a1824;--screen-bar:linear-gradient(180deg,#ffb3d0,#d45384);--screen-edge:#d7a3b6;--seek:#d45384}
 body[data-ui=pocket][data-pocket=red] {--paper:#8e282c;--panel:#b03a3e;--ink:#fff6f6;--secondary:#ffe8e8;--mark:#ff8d90;--shell-head:#d24a4e;--shell-foot:#7a1c22;--wheel:#a83238;--wheel-ink:#fff0f0;--screen:linear-gradient(180deg,#fff7f7,#f8dcdc);--screen-ink:#3a1416;--screen-bar:linear-gradient(180deg,#ff9ea0,#c4383c);--screen-edge:#d7a3a4;--seek:#c4383c}
 body[data-ui=pocket][data-pocket=purple] {--paper:#4a3088;--panel:#5c40a4;--ink:#f7f4ff;--secondary:#efe8ff;--mark:#c4a6ff;--shell-head:#7a56c4;--shell-foot:#3a2478;--wheel:#5a3aa0;--wheel-ink:#f4efff;--screen:linear-gradient(180deg,#f8f6ff,#e4dcf8);--screen-ink:#221838;--screen-bar:linear-gradient(180deg,#c4b0ff,#6a42c4);--screen-edge:#b0a3d0;--seek:#6a42c4}
-body[data-ui=pocket][data-pocket=gold] {--paper:#c49a45;--panel:#d4ae62;--ink:#2a1c08;--secondary:#5c4316;--mark:#f0c36a;--shell-head:#e0b45a;--shell-foot:#c49a45;--wheel:#c4923a;--wheel-ink:#3a2c14;--screen:linear-gradient(180deg,#fffaf2,#f6e6c4);--screen-ink:#3a2c14;--screen-bar:linear-gradient(180deg,#ffe0a0,#d4a03a);--screen-edge:#d4c09a;--seek:#c48a24;--play-ink:#3a2c14}
+body[data-ui=pocket][data-pocket=gold] {--paper:#c49a45;--panel:#d4ae62;--ink:#2a1c08;--secondary:#5c4316;--mark:#f0c36a;--shell-head:#e0b45a;--shell-foot:#c49a45;--wheel:#c4923a;--wheel-ink:#3a2c14;--screen:linear-gradient(180deg,#fffaf2,#f6e6c4);--screen-ink:#3a2c14;--screen-bar:linear-gradient(180deg,#ffe0a0,#d4a03a);--screen-edge:#d4c09a;--seek:#c48a24;--play-ink:#3a2c14;--lift:color-mix(in srgb,var(--shell-head) 84%,#fff);--lift-ink:#2a1c08}
 body[data-ui=pocket][data-pocket] .nav > :is(a,button) {color:color-mix(in srgb,#fff 78%,transparent)!important}
 body[data-ui=pocket][data-pocket] .nav > a.on {color:#fff!important}
 body[data-ui=pocket][data-pocket] #bar .icon.play {background:var(--shell-foot)!important;color:#fff!important}
@@ -135,3 +138,24 @@ body[data-ui=pocket][data-pocket=gold][data-mode=light] .nav > a.on {color:#241c
 .ui-mini-pocket-gold i {box-shadow:0 -8px 0 #c48a24}
 .ui-mini-pocket-blue b,.ui-mini-pocket-green b,.ui-mini-pocket-pink b,.ui-mini-pocket-red b,.ui-mini-pocket-purple b,.ui-mini-pocket-gold b {display:none}
 .ui-mini-pocket-blue span,.ui-mini-pocket-green span,.ui-mini-pocket-pink span,.ui-mini-pocket-red span,.ui-mini-pocket-purple span,.ui-mini-pocket-gold span {width:30px;height:30px;background:transparent;border-radius:50%;box-shadow:0 0 0 7px color-mix(in srgb,#fff 55%,transparent),0 0 0 8px #0003}
+
+/* Wallpaper: the same glass as the tiles, tinted with the Pocket color. A solid pale sheet was a flashlight over the photo. */
+body[data-ui=pocket][data-pocket][data-chrome=clear][data-scene=on] :is(.sheet-panel,dialog,.box,.set-group,.chip,.searchbox,.browse-card,.suggest,.quick-item,.home-dj .dj-pill,#bar.bar) {
+  background:color-mix(in srgb,var(--shell-head) 46%,rgba(8,12,18,.8))!important;
+  color:#f5f7fb!important;
+  --text:#f5f7fb;
+  --muted:color-mix(in srgb,#f5f7fb 68%,transparent);
+  --lift-ink:#f5f7fb;
+  border-color:color-mix(in srgb,#fff 16%,transparent)!important;
+  backdrop-filter:blur(20px) saturate(1.45)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.45)!important;
+}
+body[data-ui=pocket][data-pocket][data-chrome=clear][data-scene=on] :is(.nav,#np) {
+  background:color-mix(in srgb,var(--shell-foot) 52%,rgba(6,8,12,.9))!important;
+}
+body[data-ui=pocket][data-pocket][data-chrome=clear][data-scene=on] :is(.chip.on,.chip[aria-pressed=true],#bar.bar.on) {
+  background:var(--screen-bar)!important;color:#fff!important;
+}
+body[data-ui=pocket][data-pocket][data-chrome=clear][data-scene=on] #np {background:var(--shell)!important}
+body[data-ui=pocket][data-pocket][data-chrome=clear][data-scene=on] :is(.sheet-panel,dialog) :is(.sheet-title,.whats-new,.whats-new h3,.whats-new li,.whats-new small) {color:#f5f7fb!important}
+body[data-ui=pocket][data-pocket][data-chrome=clear][data-scene=on] .whats-new .link {color:#fff!important}

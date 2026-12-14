@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.14.3', date: '2026-12-14', title: 'Notes in the Pocket color', items: [
+    'What’s new, search and cards on a colored Pocket player are a tint of that color, including over a wallpaper.',
+  ]},
   {version: '4.14.2', date: '2026-12-14', title: 'Pocket colors, one piece', items: [
     'On the colored Pocket players, the header, search, cards, mini player and tab bar are the same color as the player. The dark bars on the bright shell are gone.',
   ]},

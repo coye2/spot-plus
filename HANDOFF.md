@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 4.14.3 (2026-12-14): Pocket glass
+Colored Pocket surfaces (What’s new, search, cards, chips) are a tint of the shell. The 4.14.2 lift was 86% white, so the notes sheet was a white panel with light text, including over a wallpaper. Clear + scene uses the same tint as frosted glass. Shell spotplus-shell-v4143.
+
 ## 4.14.2 (2026-12-14): Pocket chrome
 Colored Pocket players paint the header, search, cards, mini player and tab bar in the shell color. They were near-black bars (`--paper` / `--panel`) sitting on the bright shell, because the shared skin rule lists `#np` inside `:is()` and that id specificity kept those bars on the dark paper. Shell spotplus-shell-v4142.
 
