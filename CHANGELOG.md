@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.16.4 — The status bar matches the page
+_2026-12-14_
+
+- The top bar uses the color at the top of the page, on every interface. Pocket’s status bar is the shell color.
+- That color is saved, so the next time the app opens the top is already right.
+
 ## 4.16.3 — The screen blends past the bars
 _2026-12-14_
 

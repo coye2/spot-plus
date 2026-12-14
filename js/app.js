@@ -2487,14 +2487,17 @@ function paintedHex(el){
   if(alpha<0.85)return '';
   return '#'+[m[1],m[2],m[3]].map(n=>Math.round(Number(n)).toString(16).padStart(2,'0')).join('');
 }
+function tokenHex(name){
+  const v=getComputedStyle(document.body).getPropertyValue(name).trim();
+  return /^#[0-9a-fA-F]{6}$/.test(v)?v:'';
+}
 function syncStatusColor(){
   const mobile=matchMedia(MOBILE_QUERY).matches;
   const ui=document.body.dataset.ui||'';
   const theme=themes.palette(store.getSettings()).canvas;
-  // The page already paints the status area. The strip iOS cannot draw into, and
-  // the browser theme color, follow that paint. A song color mixed toward black
-  // was leaving black bars on shells that are not black.
-  const page=paintedHex(document.body)||theme;
+  // The status bar is its own strip. It has to be the color at the top of the
+  // page. The home-indicator strip stays the color at the bottom.
+  const page=paintedHex(document.body)||tokenHex('--shell-head')||tokenHex('--paper')||theme;
   let top=paintedHex(document.querySelector('.mobile-top'))||page;
   let bottom=paintedHex(document.querySelector('.nav'))||page;
   if(ui==='spotplus'){top=page;bottom=page;}
@@ -2502,10 +2505,23 @@ function syncStatusColor(){
     top=currentSongPalette.color||page;
     bottom=currentSongPalette.deep||currentSongPalette.surface||top;
   }
-  document.documentElement.style.setProperty('--chrome-color',top);
+  const scene=document.body.dataset.scene==='on'&&!(npOpen&&mobile);
+  document.documentElement.style.setProperty('--chrome-color',scene?'transparent':top);
   document.documentElement.style.setProperty('--edge',bottom);
-  const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta&&/^#[0-9a-fA-F]{6}$/.test(top))meta.setAttribute('content',top);
+  // iOS reads the status-bar color from this tag, and often ignores an in-place
+  // edit. Replacing the tag, and remembering the color, is what changes the top bar.
+  if(/^#[0-9a-fA-F]{6}$/.test(top)){
+    const prev=document.querySelector('meta[name="theme-color"]');
+    const meta=document.createElement('meta');
+    meta.setAttribute('name','theme-color');
+    meta.setAttribute('content',top);
+    if(prev)prev.replaceWith(meta);else document.head.appendChild(meta);
+    try{
+      const saved=JSON.parse(localStorage.getItem('spotplus.chrome')||'{}')||{};
+      const edge=/^#[0-9a-fA-F]{6}$/.test(bottom)?bottom:top;
+      localStorage.setItem('spotplus.chrome',JSON.stringify({...saved,status:top,edge}));
+    }catch{ /* Private mode. */ }
+  }
 }
 themes.onThemeApplied(()=>syncStatusColor());
 const playerColors=new PlayerColors(p=>{

@@ -108,7 +108,7 @@ export function applyTheme(settings){
   const chrome=settings.themeMode==='clear'?'clear':'solid';
   document.body.dataset.chrome=chrome;root.dataset.chrome=chrome;
   root.style.colorScheme=p.mode;root.dataset.mode=p.mode;
-  try{localStorage.setItem('spotplus.chrome',JSON.stringify({mode:p.mode,canvas:p.canvas,chrome}));}catch{ /* Private mode. */ }
+  try{const prev=JSON.parse(localStorage.getItem('spotplus.chrome')||'{}')||{};localStorage.setItem('spotplus.chrome',JSON.stringify({...prev,mode:p.mode,canvas:p.canvas,chrome}));}catch{ /* Private mode. */ }
   return p;
 }
 let onTheme=null;

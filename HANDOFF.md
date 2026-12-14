@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 4.16.4 (2026-12-14): Status bar matches the top
+4.16.3 colored the home-indicator strip and the tab bar. The status bar was still the theme canvas, which is black on an amoled theme, because iOS reads that color from the theme-color tag at launch and the tag was the canvas. The tag is now the color at the top of the page (Pocket shell head, otherwise the page color), the safe-area strip is painted that color, and the value is saved in spotplus.chrome as status so the next launch is already right. The bottom strip stays the foot color. A wallpaper leaves the in-page strip clear so the photo continues, and the system bar still uses the interface color. Checked in Chromium at 390×844. Shell spotplus-shell-v4164.
+
 ## 4.16.3 (2026-12-14): Screen edges match the page
 The top status strip and the bottom home-indicator strip follow the interface. Pocket uses the shell (head at the top, foot at the bottom). Other skins use their page color. Spot+ and Original keep the theme color, and follow the song only while Now Playing is open. The phone tab bar is the page surface instead of a fade to black. Checked in Chromium at 390×844. Shell spotplus-shell-v4163.
 
