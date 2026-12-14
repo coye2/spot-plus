@@ -182,6 +182,14 @@ test('lyrics-engine: parses genuine enhanced LRC word timestamps and never fabri
   assert.equal(delayed.lineIndex, 0);
   assert.equal(delayed.wordIndex, 0, 'positive Bluetooth delayMs holds lyrics back to match wireless audio latency');
 
+  const clock = lyricsEngine.mediaLyricPosition({ currentTime: 9.1, playbackRate: 1.5, paused: true });
+  assert.equal(clock.seconds, 9.1);
+  assert.equal(clock.rate, 1.5);
+  assert.equal(clock.paused, true);
+  assert.equal(lyricsEngine.resolveActiveLyric(parsedEnhanced, clock.seconds, { delayMs: 0 }).lineIndex, 1);
+  assert.equal(lyricsEngine.mediaLyricPosition({ currentTime: NaN }), null);
+  assert.equal(lyricsEngine.mediaLyricPosition(null), null);
+
   let fetchCalls = 0;
   const mockFetch = async () => {
     fetchCalls += 1;

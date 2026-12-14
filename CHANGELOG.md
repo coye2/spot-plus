@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.2.0 — Lyrics follow the song
+_2026-12-14_
+
+- Lyrics use the song’s playback position. Seeking, pausing, or changing speed moves the line with the audio, and coming back to Spot+ catches up immediately.
+- A missing playback time leaves the current line where it is instead of jumping to the start.
+
 ## 5.1.0 — Listening tools
 _2026-12-14_
 

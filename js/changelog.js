@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.2.0', date: '2026-12-14', title: 'Lyrics follow the song', items: [
+    'Lyrics use the song’s playback position. Seeking, pausing, or changing speed moves the line with the audio, and coming back to Spot+ catches up immediately.',
+    'A missing playback time leaves the current line where it is instead of jumping to the start.',
+  ]},
   {version: '5.1.0', date: '2026-12-14', title: 'Listening tools', items: [
     'Journey builds a session from songs already on this device, ordered by how often you have played them. It does not invent a mood or a tempo.',
     'Listening profiles switch quality, motion, or a saved equalizer when you tap one. They do not switch by themselves.',

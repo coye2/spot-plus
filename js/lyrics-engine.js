@@ -67,6 +67,22 @@ export function hasWordTiming(lines) {
  * Resolve active line index and active word index (if genuine word timestamps exist)
  * accounting for user's timing offset (e.g. Bluetooth audio delay in ms).
  */
+/**
+ * The lyric clock is the media element's currentTime.
+ * Playback rate is reported and not applied again: currentTime already moves with the rate.
+ * A missing or invalid element returns null so the line stays put instead of jumping to the start.
+ */
+export function mediaLyricPosition(media) {
+  const seconds = Number(media?.currentTime);
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  const rate = Number(media?.playbackRate);
+  return {
+    seconds,
+    rate: Number.isFinite(rate) && rate > 0 ? rate : 1,
+    paused: !!media?.paused,
+  };
+}
+
 export function resolveActiveLyric(lines, positionSec, { delayMs = 0, lookaheadSec = 0.2 } = {}) {
   if (!Array.isArray(lines) || !lines.length) return { lineIndex: -1, wordIndex: -1 };
   const effectivePos = (Number(positionSec) || 0) - (Number(delayMs) || 0) / 1000 + lookaheadSec;

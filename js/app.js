@@ -2844,7 +2844,12 @@ function syncVisualizer() {
   visualizer.setMode(effectiveMode);
   visualizer.setActive(shouldRun);
 }
-document.addEventListener('visibilitychange', () => { syncVisualizer(); syncTimeLoop(); });
+document.addEventListener('visibilitychange', () => {
+  syncVisualizer();
+  if (!document.hidden && npOpen) syncTime();
+  syncTimeLoop();
+});
+window.addEventListener('pageshow', () => { if (npOpen) syncTime(); syncTimeLoop(); });
 // Artwork gestures: double-tap left/right to seek ±10s, press-and-hold for 2x speed preview.
 (() => {
   const artWrap = $('.np-art');
@@ -4118,6 +4123,12 @@ vol.value=Math.round(player.el.volume*100);
 vol.style.setProperty('--p',vol.value+'%');
 syncPlayer();
 syncTime();
+for (const media of player.mediaElements?.() || []) {
+  if (!media) continue;
+  for (const ev of ['timeupdate', 'seeked', 'play', 'pause', 'ratechange', 'playing']) {
+    media.addEventListener(ev, () => { if (npOpen) syncLyrics(); });
+  }
+}
 route();
 api.instances().catch(() => {});
 
