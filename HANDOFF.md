@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 4.16.2 (2026-12-14): Cover inset
+Track rows on every interface pad the thumbnail in from the screen edge (about 36px at a 390-wide phone, was about 22px). A Now Playing loop no longer fills the bezel: the canvas sits under the header, centered, with space on both sides. Pocket keeps a smaller frame so the wheel still fits. Checked in Chromium at 390×844 on Pocket, Spot+ UI, Vinyl, Stick and Original. Shell spotplus-shell-v4162.
+
 ## 4.16.1 (2026-12-14): Player frames
 The new players were letting a square cover paint outside its frame, so edge type from the artwork crossed the header and the lyric line (seen on Stick, silver and pink, on a phone). The cover is now clipped to the frame, the frame is sized to the space above the controls, and the lyric stays under the art. Stick’s pad is darker so the white glyphs read. Carry’s player background stays on the shell color instead of fading to black, so silver ink stays readable. Checked in Chromium at 390×844 with a cover that has type on its edges. Shell spotplus-shell-v4161.
 

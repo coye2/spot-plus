@@ -220,4 +220,28 @@ body:is([data-ui=spotplus], [data-ui=pocket]) .nav :is(button, a).on {text-decor
   }
   body[data-ui=spotplus] main {padding-bottom: calc(var(--sb, 0px) + 128px)}
   body[data-ui=spotplus].has-bar main {padding-bottom: calc(var(--sb, 0px) + 196px)}
+
+  /* Track covers sit in from the screen edge on every interface. */
+  body[data-ui] .trow {padding-left: 20px; padding-right: 12px}
+  body[data-ui] :is(.library-item, .lyric-match) {padding-left: 8px}
+
+  /* A loop or cover fills the space under the header, not the bezel. */
+  body[data-ui] #np.has-canvas[data-mode=art] .np-canvas {
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: min(calc(100vw - 64px), 38dvh);
+    height: min(calc(100vw - 64px), 38dvh);
+    transform: translateX(-50%);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  body[data-ui=pocket] #np.has-canvas[data-mode=art] .np-canvas {
+    width: min(64vw, 28dvh, 260px);
+    height: min(64vw, 28dvh, 260px);
+    border-radius: 8px;
+  }
+  body[data-ui=disc] #np.has-canvas[data-mode=art] .np-canvas {border-radius: 50%}
+  body[data-ui] #np[data-mode=art] .np-body {padding-inline: 12px}
 }

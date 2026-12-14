@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.16.2', date: '2026-12-14', title: 'Covers sit in from the edge', items: [
+    'Song lists keep the album art in from the side of the screen, on every interface.',
+    'A loop on Now Playing sits under the header with space on both sides, instead of running to the edge of the phone.',
+  ]},
   {version: '4.16.1', date: '2026-12-14', title: 'Covers stay in their frames', items: [
     'Album art on the new players stays inside its frame. It no longer spills over the header or the line being sung.',
     'Stick’s buttons sit on a darker pad so they stay visible on silver and pink.',

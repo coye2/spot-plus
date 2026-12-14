@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.16.2 — Covers sit in from the edge
+_2026-12-14_
+
+- Song lists keep the album art in from the side of the screen, on every interface.
+- A loop on Now Playing sits under the header with space on both sides, instead of running to the edge of the phone.
+
 ## 4.16.1 — Covers stay in their frames
 _2026-12-14_
 
