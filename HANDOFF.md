@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 4.14.0 (2026-12-13): Pocket colors
+Pocket Blue, Green, Pink, Red, Purple and Gold share the Pocket layout. applyUIEngine keeps data-ui=pocket and sets data-pocket to the color; the stored uiStyle is pocket-blue and the rest. Shuffle and repeat on the wheel are 30px circles (the 4.12 44px tap size was the square). Shell spotplus-shell-v4140.
+
 ## 4.13.0 (2026-12-13): Bring your whole Spotify history
 4.13.0: lifetime listening history now rides in the account's existing 'spotify' section as compact 'life' (compactHistory/expandHistory/mergeCompact in listening-history.js; ids kept so merges never double). Uploaded after an import (50+ new) or daily; never uploaded when this phone couldn't read its history. Rewind: yearsSummary (Wrapped per year) + importCard guide. No worker change.
 

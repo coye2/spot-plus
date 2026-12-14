@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.14.0 — Pocket in more colors
+_2026-12-13_
+
+- Pocket now comes in blue, green, pink, red, purple and gold. Same little screen and round wheel.
+- Shuffle and repeat on the wheel are round icons on the ring, sized to the wheel.
+
 ## 4.13.0 — Bring your whole Spotify history
 _2026-12-13_
 

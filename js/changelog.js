@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.14.0', date: '2026-12-13', title: 'Pocket in more colors', items: [
+    'Pocket now comes in blue, green, pink, red, purple and gold. Same little screen and round wheel.',
+    'Shuffle and repeat on the wheel are round icons on the ring, sized to the wheel.',
+  ]},
   {version: '4.13.0', date: '2026-12-13', title: 'Bring your whole Spotify history', items: [
     "Rewind now shows a Wrapped for every year you've listened: minutes, plays, top artist and top song.",
     "A clear guide on Rewind to bring every song you've ever played on Spotify into Spot+ (Extended streaming history).",

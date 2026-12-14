@@ -18,6 +18,12 @@ export const UI_STYLES = Object.freeze({
   minimal: { id: 'minimal', name: 'Minimal', tagline: 'Roomy lists, clean lines, and larger controls.' },
   amp: { id: 'amp', name: 'Amp', tagline: 'A late-’90s desktop player: brushed steel, a green LCD and bevelled buttons.' },
   pocket: { id: 'pocket', name: 'Pocket', tagline: 'A 2000s pocket player: a bright little screen and a round control wheel.' },
+  'pocket-blue': { id: 'pocket-blue', name: 'Pocket Blue', tagline: 'The Pocket wheel and little screen, in blue.', skin: 'pocket', color: 'blue' },
+  'pocket-green': { id: 'pocket-green', name: 'Pocket Green', tagline: 'The Pocket wheel and little screen, in green.', skin: 'pocket', color: 'green' },
+  'pocket-pink': { id: 'pocket-pink', name: 'Pocket Pink', tagline: 'The Pocket wheel and little screen, in pink.', skin: 'pocket', color: 'pink' },
+  'pocket-red': { id: 'pocket-red', name: 'Pocket Red', tagline: 'The Pocket wheel and little screen, in red.', skin: 'pocket', color: 'red' },
+  'pocket-purple': { id: 'pocket-purple', name: 'Pocket Purple', tagline: 'The Pocket wheel and little screen, in purple.', skin: 'pocket', color: 'purple' },
+  'pocket-gold': { id: 'pocket-gold', name: 'Pocket Gold', tagline: 'The Pocket wheel and little screen, in gold.', skin: 'pocket', color: 'gold' },
   tape: { id: 'tape', name: 'Tape', tagline: 'A ’70s cassette deck: tape label in marker, reels and chunky keys.' },
   aero: { id: 'aero', name: 'Aero', tagline: 'Y2K glossy glass: sky gradients, aqua orb buttons and reflections.' },
   glass: { id: 'glass', name: 'Glass', tagline: 'The cover’s colors blurred behind everything, a big rounded cover and clean white controls.' },
@@ -146,8 +152,17 @@ export function applyUIEngine(settings = {}, { doc = globalThis.document, storag
     const glassSpecAlpha = (0.10 + (next.glassIntensity / 100) * 0.22).toFixed(3);
     const animScale = next.animIntensity === 'reduced' ? '0' : next.animIntensity === 'subtle' ? '0.65' : '1';
 
-    root.dataset.ui = next.uiStyle;
-    body.dataset.ui = next.uiStyle;
+    const chosen = UI_STYLES[next.uiStyle];
+    const skin = chosen?.skin || next.uiStyle;
+    root.dataset.ui = skin;
+    body.dataset.ui = skin;
+    if (chosen?.color) {
+      root.dataset.pocket = chosen.color;
+      body.dataset.pocket = chosen.color;
+    } else {
+      delete root.dataset.pocket;
+      delete body.dataset.pocket;
+    }
     body.dataset.playerBg = next.playerBg;
     body.dataset.anim = next.animIntensity;
     body.dataset.lyricsSize = next.lyricsSize;

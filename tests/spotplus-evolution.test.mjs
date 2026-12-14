@@ -305,3 +305,16 @@ test('every registered interface survives a live switch and stores its boot hint
     assert.equal(uiEngine.normalizeUISettings({uiStyle}).uiStyle, 'original');
   }
 });
+
+test('pocket colors keep the pocket wheel and remember which color was picked', () => {
+  const doc = makeFakeDOM(), storage = makeLocalStorage();
+  uiEngine.applyUIEngine({uiStyle: 'pocket-blue', motion: 'reduced'}, {doc, storage});
+  assert.equal(doc.documentElement.dataset.ui, 'pocket');
+  assert.equal(doc.body.dataset.ui, 'pocket');
+  assert.equal(doc.body.dataset.pocket, 'blue');
+  assert.equal(JSON.parse(storage.getItem('spotplus.chrome')).uiStyle, 'pocket-blue');
+  uiEngine.applyUIEngine({uiStyle: 'pocket'}, {doc, storage});
+  assert.equal(doc.body.dataset.ui, 'pocket');
+  assert.equal(doc.body.dataset.pocket, undefined);
+  assert.equal(uiEngine.normalizeUISettings({uiStyle: 'pocket-gold'}).uiStyle, 'pocket-gold');
+});
