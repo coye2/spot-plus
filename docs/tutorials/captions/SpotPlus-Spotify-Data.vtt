@@ -1,0 +1,418 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:02.440
+Starting on the Connect
+Spotify screen,
+
+2
+00:00:02.440 --> 00:00:06.520
+let’s link a public profile
+using the Spotify web player.
+
+3
+00:00:06.520 --> 00:00:10.280
+I’m using Spotify’s own
+public profile as an example.
+
+4
+00:00:10.280 --> 00:00:14.080
+Open your own profile in
+the Spotify web player.
+
+5
+00:00:14.080 --> 00:00:19.080
+Open the three dots below the profile
+name. Choose Copy link to profile.
+
+6
+00:00:19.080 --> 00:00:24.440
+Return to Spot+ and select the box
+that says Paste Spotify links here.
+
+7
+00:00:24.440 --> 00:00:27.040
+Paste with your keyboard.
+Check for slash
+
+8
+00:00:27.040 --> 00:00:30.000
+user slash in the
+address, then choose Add.
+
+9
+00:00:30.000 --> 00:00:34.040
+Here’s the confirmation. Spot+
+says it linked the profile,
+
+10
+00:00:34.040 --> 00:00:36.760
+and the Profile label turns green.
+
+11
+00:00:36.760 --> 00:00:40.760
+Notice that On Repeat is still
+gray. Connecting a profile
+
+12
+00:00:40.760 --> 00:00:44.800
+doesn’t bring over your private
+likes or every past listen.
+
+13
+00:00:44.800 --> 00:00:49.200
+To add recent favorites, search
+Spotify for your personalized On
+
+14
+00:00:49.200 --> 00:00:54.040
+Repeat playlist. Open its menu,
+choose Share, and copy the link.
+
+15
+00:00:54.040 --> 00:00:57.160
+Paste that link into the
+same box and choose Add.
+
+16
+00:00:57.160 --> 00:01:00.240
+If you don’t have On
+Repeat yet, leave it out.
+
+17
+00:01:00.240 --> 00:01:03.080
+Let’s save a separate
+playlist. In Spotify,
+
+18
+00:01:03.080 --> 00:01:07.520
+open a playlist you can share.
+I’ll use Today’s Top Hits.
+
+19
+00:01:07.520 --> 00:01:10.040
+Click the three dots
+near the play button.
+
+20
+00:01:10.040 --> 00:01:12.840
+Look for Share near the
+bottom of the menu.
+
+21
+00:01:12.840 --> 00:01:16.080
+Move over Share, then choose
+Copy link to playlist.
+
+22
+00:01:16.080 --> 00:01:20.360
+Keep private playlists private if
+you don’t want others to see them.
+
+23
+00:01:20.360 --> 00:01:23.960
+Back in Spot+, choose
+Home at the bottom.
+
+24
+00:01:23.960 --> 00:01:26.640
+Open Spotify collections
+near the top.
+
+25
+00:01:26.640 --> 00:01:30.520
+Use the playlist box above
+Charts. This screen opens a
+
+26
+00:01:30.520 --> 00:01:34.040
+playlist so you can check
+its contents before saving.
+
+27
+00:01:34.040 --> 00:01:38.760
+Paste the link you just copied. Choose
+Open and wait for the song list.
+
+28
+00:01:38.760 --> 00:01:42.840
+Check the title and the number
+of songs. Here we have fifty.
+
+29
+00:01:42.840 --> 00:01:45.880
+Open the three dots next
+to the download button.
+
+30
+00:01:45.880 --> 00:01:47.440
+Choose Save as playlist.
+
+31
+00:01:47.440 --> 00:01:52.120
+This creates a copy of the
+tracks Spot+ was able to load.
+
+32
+00:01:52.120 --> 00:01:57.000
+The saved copy opens right away. The
+artwork has changed to a collage,
+
+33
+00:01:57.000 --> 00:01:59.640
+but the name and song count match.
+
+34
+00:01:59.640 --> 00:02:04.160
+Open Your Library at the bottom.
+Here’s Today’s Top Hits with
+
+35
+00:02:04.160 --> 00:02:07.840
+all fifty songs. Repeat those
+steps for another playlist.
+
+36
+00:02:07.840 --> 00:02:11.800
+A saved copy won’t follow
+future edits to the original.
+
+37
+00:02:11.800 --> 00:02:16.920
+Check larger lists carefully. The link
+view loads up to a hundred tracks.
+
+38
+00:02:16.920 --> 00:02:22.360
+To find the connection page again,
+open your picture at the top left.
+
+39
+00:02:22.360 --> 00:02:24.440
+After linking, choose
+Spotify account.
+
+40
+00:02:24.440 --> 00:02:26.680
+Scroll to Bring your whole library.
+
+41
+00:02:26.680 --> 00:02:31.120
+There are two ways to bring over
+Liked Songs and multiple playlists.
+
+42
+00:02:31.120 --> 00:02:35.800
+On a computer, the optional helper
+uses Tampermonkey in Chrome,
+
+43
+00:02:35.800 --> 00:02:40.920
+Edge or Firefox. Check the extension
+permissions before you install it.
+
+44
+00:02:40.920 --> 00:02:45.440
+Use Add the helper on this
+page. Open Spotify in the
+
+45
+00:02:45.440 --> 00:02:49.520
+same browser and sign in only
+on Spotify’s own website.
+
+46
+00:02:49.520 --> 00:02:53.880
+The helper is designed to send
+a library copy back for review.
+
+47
+00:02:53.880 --> 00:02:58.600
+Check the counts before applying
+it. Run it again for a fresh copy.
+
+48
+00:02:58.600 --> 00:03:04.320
+The iPhone tab describes a different
+setup using Userscripts in Safari.
+
+49
+00:03:04.320 --> 00:03:07.440
+These are the instructions
+inside Spot+.
+
+50
+00:03:07.440 --> 00:03:11.240
+The Android tab points to
+Firefox and Tampermonkey.
+
+51
+00:03:11.240 --> 00:03:16.920
+You can also skip extensions entirely
+and use a Spotify data download.
+
+52
+00:03:16.920 --> 00:03:20.240
+Expand the option at
+the bottom of the page.
+
+53
+00:03:20.240 --> 00:03:24.320
+Follow the link to Spotify’s
+privacy page and sign in there.
+
+54
+00:03:24.320 --> 00:03:29.360
+For saved music and playlists, request
+Account data. Spotify prepares
+
+55
+00:03:29.360 --> 00:03:34.880
+the download after your request. Watch
+for any email confirmation steps.
+
+56
+00:03:34.880 --> 00:03:39.320
+Once Spotify sends you your
+data, come back to this step.
+
+57
+00:03:39.320 --> 00:03:42.920
+Choose Spotify ZIP and select
+the Account data archive.
+
+58
+00:03:42.920 --> 00:03:48.120
+Check the saved song and playlist
+counts before choosing Import music.
+
+59
+00:03:48.120 --> 00:03:53.800
+You can also select individual library
+or playlist files in JSON format.
+
+60
+00:03:53.800 --> 00:03:55.440
+For older listening statistics,
+
+61
+00:03:55.440 --> 00:04:00.320
+return to Home and open Your
+Rewind. Look under Made for you.
+
+62
+00:04:00.320 --> 00:04:04.560
+This is an empty Rewind. A
+public profile alone doesn’t
+
+63
+00:04:04.560 --> 00:04:08.400
+tell Spot+ exactly what
+you listened to last year.
+
+64
+00:04:08.400 --> 00:04:12.920
+Scroll to Bring your whole
+Spotify history. Use the privacy
+
+65
+00:04:12.920 --> 00:04:16.960
+link here to request Extended
+streaming history from Spotify.
+
+66
+00:04:16.960 --> 00:04:21.080
+This package includes play times
+and how long you listened.
+
+67
+00:04:21.080 --> 00:04:25.640
+It can cover years of listening.
+It doesn’t contain audio files.
+
+68
+00:04:25.640 --> 00:04:30.920
+When the download arrives, choose
+Spotify ZIP or JSON files here.
+
+69
+00:04:30.920 --> 00:04:36.160
+Select the ZIP directly, or select
+multiple streaming history files together.
+
+70
+00:04:36.160 --> 00:04:41.240
+If the archive is too large,
+extract it and select the music
+
+71
+00:04:41.240 --> 00:04:45.040
+history files separately. Keep
+each file under eighty megabytes.
+
+72
+00:04:45.040 --> 00:04:48.960
+Let the import finish. Spot+
+checks for duplicate listens.
+
+73
+00:04:48.960 --> 00:04:52.920
+If no music is found,
+check that you selected
+
+74
+00:04:52.920 --> 00:04:55.960
+streaming history instead
+of a playlist file.
+
+75
+00:04:55.960 --> 00:04:58.600
+For a backup or a second device,
+
+76
+00:04:58.600 --> 00:05:01.240
+open your profile picture
+and choose Settings.
+
+77
+00:05:01.240 --> 00:05:06.680
+Under Backup, choose Export to keep
+a copy of your library and settings.
+
+78
+00:05:06.680 --> 00:05:09.600
+Store it somewhere private
+before changing devices.
+
+79
+00:05:09.600 --> 00:05:13.680
+For account sync, choose Sign
+in or create an account.
+
+80
+00:05:13.680 --> 00:05:16.120
+This is a separate Spot+ account.
+
+81
+00:05:16.120 --> 00:05:20.560
+Choose Create account and pick a
+username. Follow the authenticator
+
+82
+00:05:20.560 --> 00:05:24.560
+setup in private. Store your
+backup codes somewhere safe.
+
+83
+00:05:24.560 --> 00:05:28.400
+On the other device, use
+the same Spot+ username
+
+84
+00:05:28.400 --> 00:05:31.000
+and a code from your authenticator.
+
+85
+00:05:31.000 --> 00:05:35.280
+Check your playlists and Rewind
+before retiring the first device.

@@ -1,0 +1,88 @@
+1
+00:00:00,000 --> 00:00:05,000
+Here’s how to link a Spotify
+profile in Spot+ using a browser.
+
+2
+00:00:05,000 --> 00:00:10,120
+Open this address. Choose Continue in
+browser to get started right away.
+
+3
+00:00:10,120 --> 00:00:13,040
+Choose Skip to jump to
+the end of the tour.
+
+4
+00:00:13,040 --> 00:00:15,360
+Now choose Link Spotify.
+
+5
+00:00:15,360 --> 00:00:18,720
+Leave this page open
+while you copy your link.
+
+6
+00:00:18,720 --> 00:00:22,160
+In the Spotify web player,
+open your profile.
+
+7
+00:00:22,160 --> 00:00:25,640
+I’m using Spotify’s public
+page as an example.
+
+8
+00:00:25,640 --> 00:00:29,400
+Open the three dots and
+choose Copy link to profile.
+
+9
+00:00:29,400 --> 00:00:33,040
+If you prefer to review the
+link first, use your keyboard.
+
+10
+00:00:33,040 --> 00:00:35,720
+The Paste button can
+submit it right away.
+
+11
+00:00:35,720 --> 00:00:39,520
+Back in Spot+, paste into
+the box and choose Add.
+
+12
+00:00:39,520 --> 00:00:42,200
+You don’t need a
+Spotify password here.
+
+13
+00:00:42,200 --> 00:00:46,560
+Look for Spotify is connected
+and the green Profile label.
+
+14
+00:00:46,560 --> 00:00:49,960
+If you have On Repeat, share
+that playlist from Spotify.
+
+15
+00:00:49,960 --> 00:00:53,360
+Copy its link and add
+it in the same box.
+
+16
+00:00:53,360 --> 00:00:57,800
+If you can’t find On Repeat, you can
+leave it out and come back later.
+
+17
+00:00:57,800 --> 00:01:00,760
+Here are the public
+playlists on Home.
+
+18
+00:01:00,760 --> 00:01:03,720
+Liked Songs and listening
+history come separately.

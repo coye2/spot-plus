@@ -1,0 +1,68 @@
+1
+00:00:00,000 --> 00:00:02,440
+Starting on the Connect
+Spotify screen,
+
+2
+00:00:02,440 --> 00:00:06,520
+let’s link a public profile
+using the Spotify web player.
+
+3
+00:00:06,520 --> 00:00:10,280
+I’m using Spotify’s own
+public profile as an example.
+
+4
+00:00:10,280 --> 00:00:14,080
+Open your own profile in
+the Spotify web player.
+
+5
+00:00:14,080 --> 00:00:19,080
+Open the three dots below the profile
+name. Choose Copy link to profile.
+
+6
+00:00:19,080 --> 00:00:24,440
+Return to Spot+ and select the box
+that says Paste Spotify links here.
+
+7
+00:00:24,440 --> 00:00:27,040
+Paste with your keyboard.
+Check for slash
+
+8
+00:00:27,040 --> 00:00:30,000
+user slash in the
+address, then choose Add.
+
+9
+00:00:30,000 --> 00:00:34,040
+Here’s the confirmation. Spot+
+says it linked the profile,
+
+10
+00:00:34,040 --> 00:00:36,760
+and the Profile label turns green.
+
+11
+00:00:36,760 --> 00:00:40,760
+Notice that On Repeat is still
+gray. Connecting a profile
+
+12
+00:00:40,760 --> 00:00:44,800
+doesn’t bring over your private
+likes or every past listen.
+
+13
+00:00:44,800 --> 00:00:49,440
+On Home, the profile picture has
+changed. Under Your Spotify playlists,
+
+14
+00:00:49,440 --> 00:00:53,240
+we can already see public
+playlists from this profile.
