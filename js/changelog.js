@@ -1,11 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
-  {version: '5.2.1', date: '2026-12-14', title: 'Instant play and instant skip fixed', items: [
+  {version: '5.2.1', date: '2026-12-14', title: 'Instant play, Wave, and Stick fixes', items: [
     'All saved song openings on your phone now start immediately on tap or skip, not just the 40 kept in RAM. Opening a list or touching a song pulls its saved opening ready before the tap lands, and long gapless sessions keep warming the next songs in your queue.',
     'Pure Audio now truly bypasses saved equalizer and sound effects so it never turns off instant start or gapless playback.',
     'Cached songs now check live relay health and warm a backup region on tap instead of waiting on a cold or slow region, and temporary stream hiccups no longer lock out instant start for the session or the day.',
     'The next song starts downloading into memory sooner while the current one plays, so skipping early starts from memory instead of waiting on the network.',
+    'Wave now displays the song title and artist cleanly stacked without black background boxes.',
+    'Stick players now use a centered round control wheel with balanced icon placement and centered song titles across every finish.',
   ]},
   {version: '5.2.0', date: '2026-12-14', title: 'Lyrics follow the song', items: [
     'Lyrics use the song’s playback position. Seeking, pausing, or changing speed moves the line with the audio, and coming back to Spot+ catches up immediately.',
