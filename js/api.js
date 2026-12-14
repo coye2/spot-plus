@@ -6,7 +6,7 @@
 import { findLyrics } from './lyrics-lookup.js';
 import { getSettings, getVideoCache, setVideoCache } from './store.js';
 import {loopQuality, networkTimeoutMs, prefersAac} from './playback-policy.js';
-import {rankAudioMatches,chooseAudioFormat,raceAudioSources,buildMatchQueries,isLiveOrEdit,normalizeStylized} from './audio-selection.js';
+import {rankAudioMatches,chooseAudioFormat,raceAudioSources,buildMatchQueries,creditedSearch,isLiveOrEdit,normalizeStylized} from './audio-selection.js';
 import {corsOK, knownCors} from './cors-probe.js';
 import { router, validateSourceCandidate, isVerifiedEquivalent } from './source-router.js';
 import { memoryEngine } from './memory-engine.js';
@@ -916,33 +916,66 @@ async function fetchBridgeItems(q, signal) {
    artist + title + length match for songs from a Spotify import. Codes are kept on the device (misses for 2 weeks). */
 const ISRC_KEY = 'spotplus.isrc';
 const isrcCache = () => { try { return JSON.parse(localStorage.getItem(ISRC_KEY) || '{}'); } catch { return {}; } };
-function saveIsrc(id, code) {
-  const all = isrcCache(); all[id] = code || -Date.now();
+function saveIsrc(id, code, artists = null) {
+  const all = isrcCache();
+  all[id] = (code || artists?.length) ? { isrc: code || '', artists: artists || [] } : -Date.now();
   const keys = Object.keys(all); if (keys.length > 4000) keys.slice(0, keys.length - 4000).forEach((k) => delete all[k]);
   try { localStorage.setItem(ISRC_KEY, JSON.stringify(all)); } catch { /* storage full */ }
 }
 const isrcNorm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-export async function trackIsrc(t) {
-  if (!t || t.local || t.direct || t.provider === 'podcast') return '';
-  if (/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(t.isrc || '')) return t.isrc;
-  const id = String(t.id), saved = isrcCache()[id];
-  if (typeof saved === 'string') return saved;
-  if (typeof saved === 'number' && Date.now() + saved < 14 * 864e5) return '';
-  let code = '';
-  try {
+const creditMemo = new Map();
+function storedCredit(id) {
+  const saved = isrcCache()[id];
+  if (typeof saved === 'string') return { isrc: saved, artists: null };
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) return { isrc: saved.isrc || '', artists: Array.isArray(saved.artists) ? saved.artists : [] };
+  if (typeof saved === 'number' && Date.now() + saved < 14 * 864e5) return { isrc: '', artists: [], miss: true };
+  return null;
+}
+/** The catalog recording: its ISRC and every credited artist. One Deezer lookup, shared by the ISRC search and the wider title search. */
+async function deezerRecording(t) {
+  const id = String(t?.id || '');
+  if (creditMemo.has(id)) return creditMemo.get(id);
+  const job = (async () => {
+    const stored = id ? storedCredit(id) : null;
+    if (stored?.miss) return { isrc: '', artists: [] };
+    if (stored?.artists) return { isrc: stored.isrc, artists: stored.artists };
     let deezerId = /^\d+$/.test(id) ? id : (/^\d+$/.test(String(t.deezerId || '')) ? String(t.deezerId) : '');
     if (!deezerId && t.title && t.artist) {
       const first = String(t.artist).split(/\s*(?:,|&|\bfeat\.?|\bft\.?)\s*/i)[0];
       // Plain words: Deezer's artist:"" track:"" syntax returns nothing for many songs (Belmont, Movements).
       const hits = data(await jsonp('/search', {q: `${first} ${String(t.title).replace(/"/g, '')}`, limit: 10}));
-      const hit = hits.find((h) => isrcNorm(h.title) === isrcNorm(t.title) && isrcNorm(h.artist?.name) === isrcNorm(first) && (!t.duration || Math.abs(h.duration - t.duration) <= 3));
+      const hit = hits.find((h) => isrcNorm(h.title) === isrcNorm(t.title) && isrcNorm(h.artist?.name) === isrcNorm(first) && (!t.duration || Math.abs(h.duration - t.duration) <= 8));
       deezerId = hit ? String(hit.id) : '';
     }
-    if (deezerId) code = String((await jsonp(`/track/${deezerId}`))?.isrc || '');
-  } catch { return ''; } // a network hiccup isn't a miss: ask again next time
-  if (!/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(code)) code = '';
-  saveIsrc(id, code);
-  return code;
+    const track = deezerId ? await jsonp(`/track/${deezerId}`) : null;
+    const code = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(String(track?.isrc || '')) ? String(track.isrc) : '';
+    const artists = [];
+    const add = (name) => {
+      const n = String(name || '').trim();
+      if (n && !artists.some((a) => a.toLowerCase() === n.toLowerCase())) artists.push(n);
+    };
+    for (const person of [...(track?.contributors || [])].sort((a, b) => (a?.role === 'Main' ? 0 : 1) - (b?.role === 'Main' ? 0 : 1))) add(person?.name);
+    add(track?.artist?.name);
+    if (id) saveIsrc(id, code, artists);
+    return { isrc: code, artists };
+  })().catch((error) => { creditMemo.delete(id); throw error; });
+  if (id) creditMemo.set(id, job);
+  return job;
+}
+export async function trackIsrc(t) {
+  if (!t || t.local || t.direct || t.provider === 'podcast') return '';
+  if (/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(t.isrc || '')) return t.isrc;
+  const stored = storedCredit(String(t.id));
+  if (stored?.isrc) return stored.isrc;
+  if (stored?.miss) return '';
+  try { return (await deezerRecording(t)).isrc || ''; }
+  catch { return ''; } // a network hiccup isn't a miss: ask again next time
+}
+/** Artists on the catalog recording who may be missing from the library credit (a label listed alone). */
+export async function recordingArtists(t) {
+  if (!t || t.local || t.direct || t.provider === 'podcast') return [];
+  try { return (await deezerRecording(t)).artists || []; }
+  catch { return []; }
 }
 async function isrcMatches(t, signal) {
   const code = await trackIsrc(t);
@@ -956,6 +989,7 @@ async function bridgeMatches(t, signal) {
   if (matchDown > Date.now()) throw new Error('Match lookup paused');
   signal?.throwIfAborted?.();
   const queries = buildMatchQueries(t);
+  const creditsP = recordingArtists(t);
   const primaryQ = queries[0] || query(t);
   const negKey = 'match:' + primaryQ.toLowerCase();
   if (isFeatureEnabled('sPlusNetworkTimeouts') && scheduler.negativeCache.has(negKey)) {
@@ -1008,6 +1042,22 @@ async function bridgeMatches(t, signal) {
         merge(await fetchBridgeItems(wideQ, signal));
         matches = best(pool, t);
         if (matches.length) break;
+      } catch (e) {
+        if (signal?.aborted) throw e;
+        lastErr = e;
+      }
+    }
+  }
+  // Still nothing strong: the library credit can be a label. "Church" by Promoting Sounds is
+  // uploaded as "Promoting Sounds & Tommy Ice - Church"; searching the label alone returns church bells.
+  if (!matches.length || !matches.some((m) => m.score >= 135)) {
+    const names = await Promise.race([creditsP, new Promise((r) => setTimeout(() => r([]), 2200))]);
+    const creditQ = creditedSearch(t, names);
+    if (creditQ && !queries.some((q) => q.toLowerCase() === creditQ.toLowerCase())) {
+      try {
+        merge(await fetchBridgeItems(creditQ, signal));
+        const widened = names?.length ? { ...t, artist: [t.artist, ...names].filter(Boolean).join(', ') } : t;
+        matches = best(pool, widened);
       } catch (e) {
         if (signal?.aborted) throw e;
         lastErr = e;
@@ -1509,7 +1559,8 @@ export function looseEmbedMatches(items, t) {
 export async function moreEmbedCandidates(t, tried = [], signal) {
   const skip = new Set([...tried, ...blockedSet()]);
   const q = query(t);
-  const lookups = [[q, ''], [q + ' official audio', ''], [q + ' topic', '']].map(async ([searchQ, extra]) => {
+  const creditQ = creditedSearch(t, await recordingArtists(t).catch(() => []));
+  const lookups = [[q, ''], [q + ' official audio', ''], [q + ' topic', ''], ...(creditQ && creditQ.toLowerCase() !== q.toLowerCase() ? [[creditQ, '']] : [])].map(async ([searchQ, extra]) => {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 3500);
     try {
       const r = await fetch(MATCH_ENDPOINT + '?q=' + encodeURIComponent(searchQ) + extra, {signal: signal ? AbortSignal.any([signal, ctl.signal]) : ctl.signal, credentials: 'omit'});

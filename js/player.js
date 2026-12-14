@@ -891,6 +891,9 @@ function skipUnavailable(t, trigger = '') {
   const gen = token;
   yt.stop();
   ytToken = 0;
+  // The previous song is still in the audio element. Leaving it there made a seek on this
+  // failed song play that other recording under this title (Church seeked into Solitary).
+  try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch { /* element not ready */ }
   telemetry.markFailed(gen);
   // You went back to this song, or picked it yourself: stay on it and say so, instead of jumping forward again
   // (going Back to an unavailable song used to bounce between it and the next one, 4.9).

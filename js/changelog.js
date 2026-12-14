@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '4.14.1', date: '2026-12-14', title: 'Songs credited to a label', items: [
+    'A song listed under a label now also searches the other people on that recording. Church by Promoting Sounds plays, instead of stopping with no audio server.',
+    'Seeking a song that could not be found no longer plays the previous song.',
+  ]},
   {version: '4.14.0', date: '2026-12-13', title: 'Pocket in more colors', items: [
     'Pocket now comes in blue, green, pink, red, purple and gold. Same little screen and round wheel.',
     'Shuffle and repeat on the wheel are round icons on the ring, sized to the wheel.',

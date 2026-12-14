@@ -207,6 +207,29 @@ export function buildMatchQueries(track) {
   return out;
 }
 
+/**
+ * A second search when the song is credited to people the library listing left off.
+ * "Church" by Promoting Sounds is uploaded as "Promoting Sounds & Tommy Ice - Church",
+ * and searching only the label name returns church bells. Empty when there is no extra name.
+ */
+export function creditedSearch(track, artists = []) {
+  const title = String(track?.searchTitle || track?.title || '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!title) return '';
+  const names = [];
+  const add = (n) => {
+    const whole = String(n || '').trim();
+    if (whole.length < 2 || names.some((x) => x.toLowerCase() === whole.toLowerCase())) return;
+    names.push(whole);
+  };
+  add(String(track?.artist || '').split(/\s*(?:,|&|\bfeat\.?|\bft\.?)\s*/i)[0]);
+  for (const name of artists) add(name);
+  if (names.length < 2) return '';
+  return `${names.slice(0, 2).join(' ')} ${title}`.replace(/\s+/g, ' ').trim();
+}
+
 export function rankAudioMatches(items, track) {
   const title = baseTitle(track?.title);
   const shortTitle = track?.searchTitle ? baseTitle(track.searchTitle) : '';
@@ -240,13 +263,15 @@ export function rankAudioMatches(items, track) {
     const channelCompact = channel.replace(/ /g, '');
     const duration = Number(item?.duration) || 0;
 
-    const exactArtist = crew.some((a, i) =>
-      channel === a ||
-      channelCompact === crewCompact[i] ||
-      channel.startsWith(a + ' ') ||
-      channelCompact.startsWith(crewCompact[i] + 'music') ||
-      channelCompact.startsWith(crewCompact[i] + 'vevo')
-    );
+  // The requested artist counts when they are anywhere in the credit list, not only first
+  // ("Tommy Ice, Promoting Sounds, guardin" is still Promoting Sounds' song).
+  const listed = (hay, needle) => !!needle && (hay === needle || (' ' + hay + ' ').includes(' ' + needle + ' '));
+  const exactArtist = crew.some((a, i) =>
+    listed(channel, a) ||
+    channelCompact === crewCompact[i] ||
+    channelCompact.startsWith(crewCompact[i] + 'music') ||
+    channelCompact.startsWith(crewCompact[i] + 'vevo')
+  );
     const artistInTitle = crew.some(a => (' ' + name + ' ').includes(' ' + a + ' ')) ||
       (' ' + fullNameClean + ' ').includes(' ' + clean(track?.artist) + ' ');
     const matchedTitle = wantedTitles.find(wt => (' ' + name + ' ').includes(' ' + wt + ' ')) || '';

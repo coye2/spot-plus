@@ -5,6 +5,7 @@ import {
   chooseAudioFormat,
   raceAudioSources,
   buildMatchQueries,
+  creditedSearch,
   isLiveOrEdit,
   normalizeStylized,
 } from '../js/audio-selection.js';
@@ -150,4 +151,28 @@ test('niche songs get wider fallback searches (lyric videos, "Song Artist", albu
   const ex = buildMatchQueries({title: 'Sex Trip (Explicit)', artist: 'Jay Park'});
   assert.equal(ex[0], 'Jay Park Sex Trip', 'the explicit tag is dropped from the main search');
   assert.ok(new Set(ex).size === ex.length, 'no repeated searches');
+});
+
+test('a label credit still finds the song uploaded under the other artists', () => {
+  const church = { title: 'Church', artist: 'Promoting Sounds', duration: 145 };
+  const items = [
+    { id: 'bells', title: 'Church Bells Ringing 8 hours', channel: 'Cozy Cup Music', duration: 28808 },
+    { id: 'hill', title: 'Church-Hill - NeverHeardOfYou', channel: 'Zero', duration: 148 },
+    { id: 'other', title: 'Promoting Sounds & DEPTH - Gorgeous', channel: 'Promoting Sounds', duration: 137 },
+    { id: 'official', title: 'Promoting Sounds & Tommy Ice - Church (ft. guardin)', channel: 'Promoting Sounds', duration: 148 },
+    { id: 'reupload', title: 'Tommy Ice - Church (ft. guardin)', channel: 'Blackpearl Records', duration: 148 },
+    { id: 'catalog', title: 'Church', channel: 'Tommy Ice, Promoting Sounds, guardin', duration: 148 },
+  ];
+  const stored = rankAudioMatches(items, church).map((x) => x.id);
+  assert.ok(stored.includes('official'));
+  assert.ok(stored.includes('catalog'), 'the label counts when it is not the first credit');
+  assert.equal(stored.includes('bells'), false);
+  assert.equal(stored.includes('hill'), false);
+  assert.equal(stored.includes('other'), false);
+  assert.equal(stored.includes('reupload'), false);
+  const withCredits = rankAudioMatches(items, { ...church, artist: 'Promoting Sounds, Tommy Ice, guardin' });
+  assert.equal(withCredits[0].id, 'official');
+  assert.ok(withCredits.some((x) => x.id === 'reupload'));
+  assert.equal(creditedSearch(church, ['Promoting Sounds', 'Tommy Ice', 'guardin']), 'Promoting Sounds Tommy Ice Church');
+  assert.equal(creditedSearch(church, ['Promoting Sounds']), '');
 });

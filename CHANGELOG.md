@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 4.14.1 — Songs credited to a label
+_2026-12-14_
+
+- A song listed under a label now also searches the other people on that recording. Church by Promoting Sounds plays, instead of stopping with no audio server.
+- Seeking a song that could not be found no longer plays the previous song.
+
 ## 4.14.0 — Pocket in more colors
 _2026-12-13_
 

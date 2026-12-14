@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 4.14.1 (2026-12-14): Label credits
+Church by Promoting Sounds failed: the library credit is the label, the upload is "Promoting Sounds & Tommy Ice - Church", and "Promoting Sounds Church" only returns church bells. Deezer contributors now add one search (`creditedSearch`) when the title search is weak, and rankAudioMatches counts an artist named anywhere in the credit list. skipUnavailable clears the audio element so a seek cannot play the previous song. Shell spotplus-shell-v4141.
+
 ## 4.14.0 (2026-12-13): Pocket colors
 Pocket Blue, Green, Pink, Red, Purple and Gold share the Pocket layout. applyUIEngine keeps data-ui=pocket and sets data-pocket to the color; the stored uiStyle is pocket-blue and the rest. Shuffle and repeat on the wheel are 30px circles (the 4.12 44px tap size was the square). Shell spotplus-shell-v4140.
 
