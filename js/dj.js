@@ -198,7 +198,7 @@ async function buildNext(){
  seg.tracks.forEach(t=>why.set(String(t.id),t.why||seg.label));firsts.set(String(seg.tracks[0].id),seg);
  return seg;
 }
-function introFor(seg){return segmentIntro(seg,voice.host(),{facts:profile?session.factsFor(seg.tracks[0],profile):null});}
+function introFor(seg){if(!seg.intro||seg.introHost!==voice.host()){seg.introHost=voice.host();seg.intro=segmentIntro(seg,seg.introHost,{facts:profile?session.factsFor(seg.tracks[0],profile):null});}return seg.intro;}
 const talks=()=>store.getSettings().djCommentary!==false;
 /** Start a DJ session: themed blocks of songs with a spoken intro, that keep coming. */
 export async function startSession(){
@@ -243,6 +243,7 @@ async function topUp(){
    if(!state.active||at<0||state.tracks.length-at>SEGMENT_AHEAD)return;
    const seg=await buildNext();if(!seg||!state.active||!isOn())return;
    state.tracks=[...state.tracks,...seg.tracks];state.segments=[...state.segments,seg].slice(-8);player.addToQueue(seg.tracks);emit();
+   if(talks())voice.prepareLine(introFor(seg));
   }catch{}finally{building=null;}
  })();
  return building;

@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.5.2 (2026-12-13): The DJ no longer crashes Safari
+5.5.2: live-voice-worker.js now runs Kokoro-82M q8 (onnx-community/Kokoro-82M-v1.0-ONNX, kokoro-js 1.2.1 vendored at js/vendor/kokoro.web.js, Apache-2.0) instead of Supertonic 3 (~400 MB, crashed iPhone Safari on DJ start). Same worker protocol. HOSTS: 10 English hosts with Kokoro voices (af_*/am_* American, bf_*/bm_* British); Spanish hosts removed (kokoro-js phonemizer is English-only). dj-voice.prepareLine() pre-generates set intros in topUp; beginReply takes prepared chunks. Old cache spotplus-live-voice-v1 deleted on start. Measured in desktop Chromium (2 slow cores, 1 WASM thread): load 10 s, a 6.5 s line in ~16 s. Not verified on iPhone: memory and generation speed.
+
 ## 5.5.1 (2026-12-13): A natural-sounding DJ, and a cleaner DJ page
 5.5.1: hosts map to Supertonic voice styles (HOSTS[].voice M1–M5/F1–F5, lang, speed); live-voice-worker.js imports dj-hosts.js for style/lang/speed. dj-voice: ensureNatural() starts liveVoice.load() on DJ start/picker; speak() uses system speech only for Premium/Enhanced/Google voices (pickVoice), else caption. Accents removed (the model has none). UI: green DJ_DOTS on NP button, stage header, Home .dj-pill-play; compact .dj-stage; #djVoiceNote shows download progress. Not verified on device: Spanish output quality and memory on older iPhones while the 400 MB model loads.
 

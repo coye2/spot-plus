@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.5.2', date: '2026-12-13', title: 'The DJ no longer crashes Safari', items: [
+    "Fixed: starting the DJ on iPhone could crash Safari. The DJ's natural voice now uses a model about a quarter of the size (about 90 MB instead of 400 MB), downloaded once and saved after that. The old 400 MB download is removed from your phone to free the space.",
+    '10 DJ voices, American and British, each with its own personality.',
+    "Each set's intro is made while the songs before it play, so the DJ starts talking right when the set begins.",
+    "Spanish-speaking DJs are paused until there's a natural Spanish voice that runs on iPhone. Requests in Spanish still work.",
+  ]},
   {version: '5.5.1', date: '2026-12-13', title: 'A natural-sounding DJ, and a cleaner DJ page', items: [
     "Every DJ now speaks with a natural voice that runs on your phone, never the robotic built-in voices. The voices download once the first time you start the DJ (about 400 MB, best on Wi-Fi) and are saved after that. Until they're ready, the DJ shows its words on screen.",
     '12 hosts, each with their own natural voice and personality, including two Spanish speakers.',

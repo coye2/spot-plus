@@ -59,13 +59,13 @@ test('a session never repeats a song and always has something to play', async ()
 });
 
 test('the DJ talks like itself, in its own language, with real facts', () => {
-  assert.equal(HOSTS.length, 12);
-  assert.ok(HOSTS.every((h) => /^[MF][1-5]$/.test(h.voice)), 'every host has a natural voice');
+  assert.equal(HOSTS.length, 10);
+  assert.ok(HOSTS.every((h) => /^[ab][fm]_[a-z]+$/.test(h.voice)), 'every host has a natural voice');
+  assert.ok(HOSTS.every((h) => (h.voice[0] === 'b') === (h.accent === 'British')), 'accents match the voices');
   assert.equal(validHost('nope'), 'afterhours');
-  assert.equal(hostLang('cdmx'), 'es');
+  assert.equal(hostLang('london'), 'en');
   const seg = {kind: 'throwback', year: 2019, tracks: [{artist: 'Moose Blood', title: 'Honey'}]};
   assert.match(segmentIntro(seg, 'london', {rnd: () => 0}), /2019/);
-  assert.match(segmentIntro(seg, 'cdmx', {rnd: () => 0}), /2019/);
   assert.match(line('welcome', 'dublin', {}, {rnd: () => 0, hour: 9}), /Niamh/);
   const disc = {kind: 'discover', subject: 'Belmont', tracks: [{artist: 'New Band', title: 'Song'}]};
   const intro = segmentIntro(disc, 'afterhours', {facts: {plays: 40, firstYear: 2020}, rnd: () => 0});

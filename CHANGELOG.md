@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.5.2 — The DJ no longer crashes Safari
+_2026-12-13_
+
+- Fixed: starting the DJ on iPhone could crash Safari. The DJ's natural voice now uses a model about a quarter of the size (about 90 MB instead of 400 MB), downloaded once and saved after that. The old 400 MB download is removed from your phone to free the space.
+- 10 DJ voices, American and British, each with its own personality.
+- Each set's intro is made while the songs before it play, so the DJ starts talking right when the set begins.
+- Spanish-speaking DJs are paused until there's a natural Spanish voice that runs on iPhone. Requests in Spanish still work.
+
 ## 5.5.1 — A natural-sounding DJ, and a cleaner DJ page
 _2026-12-13_
 

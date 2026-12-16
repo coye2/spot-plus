@@ -32,4 +32,6 @@ export function generate(text,host,signal){if(state.phase!=='ready')return Promi
 export function release(message='Live voice is off. Downloads are saved for next time.'){
  lifecycle++;worker?.terminate();worker=null;for(const job of pending.values()){clearTimeout(job.timer);job.reject(new Error(message));}pending.clear();loadPromise=null;publish({phase:'idle',progress:0,message});
 }
-export async function removeDownloads(){release();if('caches' in globalThis)await caches.delete('spotplus-live-voice-v1');}
+export async function removeDownloads(){release();if('caches' in globalThis){await caches.delete('spotplus-live-voice-v1');await caches.delete('transformers-cache');}}
+// 5.5.2: the old 400 MB voice model is no longer used; free the space on phones that downloaded it.
+if (typeof globalThis.caches?.delete === 'function' && typeof document !== 'undefined') setTimeout(() => { try { globalThis.caches.delete('spotplus-live-voice-v1').catch(() => {}); } catch {} }, 8000);

@@ -3330,11 +3330,10 @@ function viewDJ(){
 /* Pick your DJ: language, voice (with a preview) and how much the DJ talks. */
 function openDJPicker(lang){
  const current=dj.voice.HOSTS.find(h=>h.id===dj.voice.host());lang||=current.lang.slice(0,2);
- const hosts=dj.voice.HOSTS.filter(h=>h.lang.startsWith(lang)),talk=store.getSettings().djCommentary!==false;
+ const hosts=dj.voice.HOSTS,talk=store.getSettings().djCommentary!==false;
  const voiceNote=()=>'';dj.voice.ensureNatural();
  openSheet({head:'<div class="sheet-title">Pick your DJ</div>',body:`<div class="djp">
-  <div class="djp-langs" role="group" aria-label="Language">${[['en','English'],['es','Español']].map(([id,name])=>`<button class="djp-lang" data-act="dj-lang" data-lang="${id}" aria-pressed="${id===lang}">${name}</button>`).join('')}</div>
-  <div class="djp-hosts">${hosts.map(h=>`<button class="host-choice djp-host ${h.id===current.id?'selected':''}" data-act="dj-host" data-host="${h.id}" aria-pressed="${h.id===current.id}"><span class="dj-host-face" aria-hidden="true">${esc(h.name[0])}</span><span class="djp-host-text"><b>${esc(h.name)}</b><span>${esc(h.description)}</span>${voiceNote(h.id)}</span><small>${I.play}Preview</small></button>`).join('')}</div>
+  <div class="djp-hosts">${hosts.map(h=>`<button class="host-choice djp-host ${h.id===current.id?'selected':''}" data-act="dj-host" data-host="${h.id}" aria-pressed="${h.id===current.id}"><span class="dj-host-face" aria-hidden="true">${esc(h.name[0])}</span><span class="djp-host-text"><b>${esc(h.name)}</b><span>${esc(h.accent)} · ${esc(h.description)}</span>${voiceNote(h.id)}</span><small>${I.play}Preview</small></button>`).join('')}</div>
   <h3 class="djp-sub">Commentary</h3>
   <div class="djp-talk" role="group" aria-label="Commentary">
    <button data-act="dj-talk" data-value="full" aria-pressed="${talk}"><b>Talk between songs</b><span>Intros for each set, facts about your music.</span></button>
@@ -3345,7 +3344,7 @@ function openDJPicker(lang){
 /* The natural DJ voice runs on this phone: it downloads once (about 400 MB, then it's saved), so say where it's at. */
 function djVoiceStatus(){const lv=dj.liveVoice.state;if(store.getSettings().djVoice===false)return 'Spoken DJ is off. Turn on “Spoken replies” to hear your DJ.';
  if(lv.phase==='ready')return 'Natural voices are ready on this phone.';if(lv.phase==='loading')return `Getting the natural DJ voices ready (${lv.progress||0}%). Your DJ shows its words until then. This happens once.`;
- if(lv.phase==='error')return 'The natural voices couldn’t download. Your DJ will try again next time you start it.';return 'Your DJ uses natural voices that run on this phone. They download once when you start the DJ (about 400 MB, best on Wi-Fi).';}
+ if(lv.phase==='error')return 'The natural voices couldn’t download. Your DJ will try again next time you start it.';return 'Your DJ uses natural voices that run on this phone. They download once when you start the DJ (about 90 MB) and are saved after that.';}
 function syncDJVoiceNote(){const note=$('#djVoiceNote'),lv=dj.liveVoice.state;if(note){const show=lv.phase==='loading'||lv.phase==='error';note.hidden=!show;if(show)note.textContent=djVoiceStatus();}const p=$('#djpVoiceState');if(p)p.textContent=djVoiceStatus();}
 dj.liveVoice.onChange(syncDJVoiceNote);
 /* The DJ button on Now Playing: tap to switch it up, press and hold (beep) to ask for something. */

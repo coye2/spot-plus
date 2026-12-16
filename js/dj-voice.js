@@ -164,6 +164,15 @@ async function playPreview(text,{force=false,cue=null,detail=''}={}){
 }
 
 // The only recorded audio is the host picker preview. All replies below are synthesized.
+/* Lines the DJ will say soon (a set's intro) are made ahead, while songs play, so they start the moment they're needed. */
+const prepared=new Map();
+export function prepareLine(text,id=host()){
+ if(!text||store.getSettings().djVoice===false||liveVoice.state.phase!=='ready')return;
+ for(const chunk of speechChunks(String(text))){const key=id+'|'+chunk;if(prepared.has(key))continue;
+  prepared.set(key,liveVoice.generate(chunk,id).catch(error=>({error})));
+  while(prepared.size>12)prepared.delete(prepared.keys().next().value);}
+}
+function takePrepared(chunk){const key=host()+'|'+chunk,job=prepared.get(key);if(job)prepared.delete(key);return job;}
 export function beginReply(){
  stopListening();cancelSpeech();const mine=sequence,controller=new AbortController();liveAbort=controller;
  const jobs=[];let closed=false,caption='',first=true;const started=performance.now();
@@ -187,7 +196,7 @@ export function beginReply(){
   finally{if(mine===sequence){cancelSpeech();setPhase('idle');scheduleListen();}}
  })();
  return {
-  push(text){if(closed||mine!==sequence)return;caption+=(caption?' ':'')+text;state.caption=caption.slice(0,600);emit();if(enabled&&liveVoice.state.phase==='ready')for(const chunk of speechChunks(text))jobs.push(liveVoice.generate(chunk,host(),controller.signal).catch(error=>({error})));wakeReply?.();wakeReply=null;},
+  push(text){if(closed||mine!==sequence)return;caption+=(caption?' ':'')+text;state.caption=caption.slice(0,600);emit();if(enabled&&liveVoice.state.phase==='ready')for(const chunk of speechChunks(text))jobs.push(takePrepared(chunk)||liveVoice.generate(chunk,host(),controller.signal).catch(error=>({error})));wakeReply?.();wakeReply=null;},
   caption(text){if(mine===sequence){state.caption=String(text).slice(0,600);emit();}},
   end(){closed=true;wakeReply?.();wakeReply=null;},done,
  };
