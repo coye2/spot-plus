@@ -1,5 +1,6 @@
 // Supertonic 3 inference stays in this worker. Model/code notices are in audio/dj/.
 import {UnicodeProcessor} from './vendor/supertonic-text.js';
+import {hostById} from './dj-hosts.js';
 const BASE='https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/';
 const CACHE='spotplus-live-voice-v1';
 const cancelled=new Set();let ort,model,loading,chain=Promise.resolve();
@@ -33,7 +34,7 @@ async function initialize(){
  })().catch(error=>{model=null;throw error;}).finally(()=>{loading=null;});return loading;
 }
 async function styleFor(host){
- const key={afterhours:'M3',daylight:'F1',classic:'M1'}[host]||'M3';
+ const key=hostById(host).voice||'M3';
  if(!model.styles.has(key)){
   const data=await (await resource('voice_styles/'+key+'.json')).json();
   model.styles.set(key,{ttl:new ort.Tensor('float32',Float32Array.from(data.style_ttl.data.flat(Infinity)),data.style_ttl.dims),dp:new ort.Tensor('float32',Float32Array.from(data.style_dp.data.flat(Infinity)),data.style_dp.dims)});
@@ -46,11 +47,11 @@ async function synthesize(text,host,id,steps=4){
  const own=t=>{owned.add(t);return t;};const tensor=(type,data,dims)=>own(new ort.Tensor(type,data,dims));
  const run=async(session,inputs)=>{abort(id);const output=await session.run(inputs);for(const t of Object.values(output))own(t);return output;};
  try{
-  const {textIds,textMask}=processor.call([String(text).slice(0,180)],['en']);
+  const {textIds,textMask}=processor.call([String(text).slice(0,180)],[hostById(host).lang.slice(0,2)]);
   const ids=tensor('int64',BigInt64Array.from(textIds[0],BigInt),[1,textIds[0].length]);
   const mask=tensor('float32',Float32Array.from(textMask.flat(2)),[1,1,textIds[0].length]);
   const durationOutput=await run(dp,{text_ids:ids,style_dp:style.dp,text_mask:mask});
-  const seconds=Math.min(16,Math.max(.1,Number(durationOutput.duration.data[0])/({afterhours:.98,daylight:1.03,classic:1}[host]||.98)));
+  const seconds=Math.min(16,Math.max(.1,Number(durationOutput.duration.data[0])/(hostById(host).speed||1)));
   const embedding=await run(encoder,{text_ids:ids,style_ttl:style.ttl,text_mask:mask});
   const chunk=cfg.ae.base_chunk_size*cfg.ttl.chunk_compress_factor,length=Math.ceil(Math.floor(seconds*sampleRate)/chunk),channels=cfg.ttl.latent_dim*cfg.ttl.chunk_compress_factor;
   const noise=new Float32Array(length*channels);

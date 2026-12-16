@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.5.1 — A natural-sounding DJ, and a cleaner DJ page
+_2026-12-13_
+
+- Every DJ now speaks with a natural voice that runs on your phone, never the robotic built-in voices. The voices download once the first time you start the DJ (about 400 MB, best on Wi-Fi) and are saved after that. Until they're ready, the DJ shows its words on screen.
+- 12 hosts, each with their own natural voice and personality, including two Spanish speakers.
+- The DJ buttons now use the same green dots as the request bar on Home.
+- A cleaner, more compact DJ page: Start DJ and Switch it up stay on screen above the mini player.
+- On Home, the DJ starts from a DJ button in the request bar instead of a separate button on its own line.
+
 ## 5.5.0 — A DJ that plays sets, talks, and takes requests
 _2026-12-13_
 

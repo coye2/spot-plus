@@ -59,7 +59,8 @@ test('a session never repeats a song and always has something to play', async ()
 });
 
 test('the DJ talks like itself, in its own language, with real facts', () => {
-  assert.equal(HOSTS.length, 11);
+  assert.equal(HOSTS.length, 12);
+  assert.ok(HOSTS.every((h) => /^[MF][1-5]$/.test(h.voice)), 'every host has a natural voice');
   assert.equal(validHost('nope'), 'afterhours');
   assert.equal(hostLang('cdmx'), 'es');
   const seg = {kind: 'throwback', year: 2019, tracks: [{artist: 'Moose Blood', title: 'Honey'}]};

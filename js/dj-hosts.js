@@ -1,18 +1,18 @@
-// DJ hosts (5.5): ten voices with their own accent and personality. They speak with the phone's built-in voices
-// (free, no download); the three original hosts also have a recorded preview. `voices` lists preferred system voice
-// names for that accent, best first; any voice in the host's language is the fallback.
+// DJ hosts (5.5.1): twelve personalities, each with its own natural voice (one of the on-device voice model's ten
+// voice styles, `voice`), language and pace. The three original hosts also have a recorded preview.
 export const HOSTS=[
- {id:'afterhours',name:'Milo',lang:'en-US',accent:'American',style:'chill',description:'Laid-back and warm',voices:['Aaron','Evan','Nathan','Google US English','Samantha','Alex'],rate:.97,pitch:.95,clip:true},
- {id:'daylight',name:'Sunny',lang:'en-US',accent:'American',style:'bright',description:'Bright and upbeat',voices:['Nicky','Ava','Allison','Samantha','Google US English'],rate:1.04,pitch:1.08,clip:true},
- {id:'classic',name:'Ray',lang:'en-US',accent:'American',style:'radio',description:'Easygoing radio host',voices:['Tom','Fred','Reed','Alex','Google US English'],rate:1,pitch:.9,clip:true},
- {id:'edge',name:'Quinn',lang:'en-US',accent:'American',style:'direct',description:'Direct, with an edge',voices:['Zoe','Susan','Allison','Google US English'],rate:1.06,pitch:1},
- {id:'southern',name:'Dallas',lang:'en-US',accent:'Southern',style:'warm',description:'Southern charm, young energy',voices:['Evan','Aaron','Google US English'],rate:1.02,pitch:1.05},
- {id:'london',name:'Ollie',lang:'en-GB',accent:'British',style:'witty',description:'Dry British wit',voices:['Daniel','Arthur','Oliver','Google UK English Male','Serena','Kate'],rate:1,pitch:.98},
- {id:'dublin',name:'Niamh',lang:'en-IE',accent:'Irish',style:'warm',description:'Cozy Irish storyteller',voices:['Moira','Google UK English Female'],rate:1,pitch:1.02},
- {id:'sydney',name:'Mia',lang:'en-AU',accent:'Australian',style:'bright',description:'Sunny and easygoing',voices:['Karen','Catherine','Lee','Google UK English Female'],rate:1.03,pitch:1.04},
- {id:'mumbai',name:'Dev',lang:'en-IN',accent:'Indian',style:'radio',description:'Big-hearted music nerd',voices:['Rishi','Veena','Isha','Google हिन्दी'],rate:1,pitch:1},
- {id:'cdmx',name:'Vale',lang:'es-MX',accent:'Mexican Spanish',style:'bright',description:'Cálida y con chispa',voices:['Paulina','Juan','Google español de Estados Unidos','Mónica'],rate:1.02,pitch:1.03},
- {id:'madrid',name:'Leo',lang:'es-ES',accent:'Spanish',style:'chill',description:'Tranquilo y cercano',voices:['Jorge','Mónica','Google español'],rate:.98,pitch:.96},
+ {id:'afterhours',name:'Milo',lang:'en-US',style:'chill',voice:'M3',speed:.98,description:'Laid-back and warm',clip:true},
+ {id:'daylight',name:'Sunny',lang:'en-US',style:'bright',voice:'F1',speed:1.03,description:'Bright and upbeat',clip:true},
+ {id:'classic',name:'Ray',lang:'en-US',style:'radio',voice:'M1',speed:1,description:'Classic radio host',clip:true},
+ {id:'edge',name:'Quinn',lang:'en-US',style:'direct',voice:'F2',speed:1.05,description:'Direct, with an edge'},
+ {id:'southern',name:'Dallas',lang:'en-US',style:'warm',voice:'M2',speed:.97,description:'Easygoing and friendly'},
+ {id:'london',name:'Ollie',lang:'en-US',style:'witty',voice:'M4',speed:1.02,description:'Dry, quick wit'},
+ {id:'dublin',name:'Niamh',lang:'en-US',style:'warm',voice:'F3',speed:.98,description:'Cozy storyteller'},
+ {id:'sydney',name:'Mia',lang:'en-US',style:'bright',voice:'F4',speed:1.04,description:'Sunny and playful'},
+ {id:'mumbai',name:'Dev',lang:'en-US',style:'radio',voice:'M5',speed:1,description:'Big-hearted music nerd'},
+ {id:'jade',name:'Jade',lang:'en-US',style:'chill',voice:'F5',speed:.97,description:'Calm and smooth'},
+ {id:'cdmx',name:'Vale',lang:'es-MX',style:'bright',voice:'F2',speed:1.02,description:'Cálida y con chispa'},
+ {id:'madrid',name:'Leo',lang:'es-ES',style:'chill',voice:'M1',speed:.98,description:'Tranquilo y cercano'},
 ];
 export const LANGUAGES=[{id:'en',name:'English'},{id:'es',name:'Español'}];
 export const PHRASES={preview:"Alright. You're with Spot Plus. Tell me what you're feeling, and let's find something good."};

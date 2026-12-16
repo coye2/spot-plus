@@ -202,7 +202,7 @@ function introFor(seg){return segmentIntro(seg,voice.host(),{facts:profile?sessi
 const talks=()=>store.getSettings().djCommentary!==false;
 /** Start a DJ session: themed blocks of songs with a spoken intro, that keep coming. */
 export async function startSession(){
- localModel.cancel();voice.unlockSynth?.();const my=++requestToken;voice.cancelSpeech();
+ localModel.cancel();voice.unlockSynth?.();voice.ensureNatural?.();const my=++requestToken;voice.cancelSpeech();
  state.busy=true;state.request='';state.message='Your DJ is picking your songs…';state.engine='DJ';emit();
  try{
   why.clear();firsts.clear();spoken.clear();state.segments=[];state.tracks=[];plan=[];planIndex=0;

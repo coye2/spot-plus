@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.5.1 (2026-12-13): A natural-sounding DJ, and a cleaner DJ page
+5.5.1: hosts map to Supertonic voice styles (HOSTS[].voice M1–M5/F1–F5, lang, speed); live-voice-worker.js imports dj-hosts.js for style/lang/speed. dj-voice: ensureNatural() starts liveVoice.load() on DJ start/picker; speak() uses system speech only for Premium/Enhanced/Google voices (pickVoice), else caption. Accents removed (the model has none). UI: green DJ_DOTS on NP button, stage header, Home .dj-pill-play; compact .dj-stage; #djVoiceNote shows download progress. Not verified on device: Spanish output quality and memory on older iPhones while the 400 MB model loads.
+
 ## 5.5.0 (2026-12-13): A DJ that plays sets, talks, and takes requests
 5.5.0 DJ rebuild: js/dj-session.js (tasteProfile from history+likes+recent, segment kinds onrepeat/throwback/discover/deepcuts/rediscover/fresh, nextSegment with fallback, promptIdeas), js/dj-script.js (lines per personality, en/es), dj-hosts.js now 11 hosts (3 originals keep recorded previews), dj-voice.js speaks with speechSynthesis when live voice isn't downloaded (synthSay, pickVoice, unlockSynth, beep). dj.js: startSession/switchUp/topUp (keeps ~7 songs ahead), whyFor, isOn, currentSegment; requests become a 'request' segment. UI: viewDJ rewritten, openDJPicker sheet, #npDJ row in index.html (tap=switch, hold=request), Home .dj-home-go. CSS css/dj-session.css. Not verified on a real iPhone: speechSynthesis while audio plays, and voice quality per installed voices.
 

@@ -1,6 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.5.1', date: '2026-12-13', title: 'A natural-sounding DJ, and a cleaner DJ page', items: [
+    "Every DJ now speaks with a natural voice that runs on your phone, never the robotic built-in voices. The voices download once the first time you start the DJ (about 400 MB, best on Wi-Fi) and are saved after that. Until they're ready, the DJ shows its words on screen.",
+    '12 hosts, each with their own natural voice and personality, including two Spanish speakers.',
+    'The DJ buttons now use the same green dots as the request bar on Home.',
+    'A cleaner, more compact DJ page: Start DJ and Switch it up stay on screen above the mini player.',
+    'On Home, the DJ starts from a DJ button in the request bar instead of a separate button on its own line.',
+  ]},
   {version: '5.5.0', date: '2026-12-13', title: 'A DJ that plays sets, talks, and takes requests', items: [
     "Your DJ now plays short themed sets: songs you have on repeat, throwbacks from your listening history (with the year), new artists picked for you, deep cuts, favorites you haven't played in a while, and new releases from artists you love. New sets keep coming, so the music never runs out.",
     "Your DJ talks: a hello, an intro for each set, and facts from your history like how many times you've played a song since when. It uses your phone's built-in voices, so it's free and needs no download.",

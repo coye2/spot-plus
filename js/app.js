@@ -3270,7 +3270,7 @@ function viewRecent(){const recent=store.getRecent(),k=reg(recent);return `<h1 c
 function viewLocal(){const tracks=store.getLocalFiles(),k=reg(tracks);return `<h1 class="settings-top">Local files</h1><p class="muted">Audio you choose from your phone or computer, stored in this browser.</p><button class="btn white" data-act="import-local">Add audio files</button>${tracks.length?actions(k)+trackRows(tracks,k):emptyState('Bring your own music','Choose audio files you have permission to play. They stay on this device.')}`;}
 // Spotify's "Tell Spotify what to play": one pill with the dotted AI mark, the prompt, a Beta tag and the mic.
 const DJ_DOTS=`<svg viewBox="0 0 24 24" aria-hidden="true">${[[4,4,.35,1.6],[12,4,1,2.3],[20,4,.35,1.6],[4,12,1,2.3],[12,12,1,2.9],[20,12,1,2.3],[4,20,.35,1.6],[12,20,1,2.3],[20,20,.35,1.6]].map(([x,y,o,r],i)=>`<circle cx="${x}" cy="${y}" r="${r}" opacity="${o}" style="--d:${i*90}ms"/>`).join('')}</svg>`;
-function homeDJ(){return `<div class="home-dj dj-pill-wrap"><button type="button" class="dj-home-go" data-act="dj-session" aria-label="Start your DJ"><span class="dj-home-badge">DJ</span></button><div class="dj-pill" id="homeDJRequest"><span class="dj-dots" aria-hidden="true">${DJ_DOTS}</span><button type="button" class="dj-pill-open" data-act="dj-sheet" aria-label="Tell Spot+ what to play">Tell Spot+ what to play</button><span class="dj-beta">Beta</span><button class="icon dj-mic" type="button" data-act="dj-mic" aria-label="Talk to DJ">${I.mic}</button></div></div>`;}
+function homeDJ(){return `<div class="home-dj dj-pill-wrap"><div class="dj-pill" id="homeDJRequest"><span class="dj-dots" aria-hidden="true">${DJ_DOTS}</span><button type="button" class="dj-pill-open" data-act="dj-sheet" aria-label="Tell Spot+ what to play">Tell Spot+ what to play</button><button type="button" class="dj-pill-play" data-act="dj-session" aria-label="Start your DJ">${I.play}<span>DJ</span></button><button class="icon dj-mic" type="button" data-act="dj-mic" aria-label="Talk to DJ">${I.mic}</button></div></div>`;}
 const DJ_SUGGEST=['Something like what I played last night','Upbeat songs for a drive','Chill music to help me focus','Throwbacks from 2010 to 2017','Sad songs for a rainy day','Hype me up for the gym','Late night R&B','Songs I haven’t heard in a while'];
 const DJ_EXPAND='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function openDJSheet(){
@@ -3302,18 +3302,18 @@ async function sendDJSheet(prompt){
     djSheetCloseTimer=setTimeout(()=>{if($('#djSheetChat')&&!$('#djSheetPrompt')?.value)closeSheet();},2600);
   }else say(esc(dj.state.message||'The DJ couldn’t find that. Try an artist, a song or a mood.'),'err');
 }
-function djHostChip(){const h=dj.voice.HOSTS.find(x=>x.id===dj.voice.host())||dj.voice.HOSTS[0];return `<button class="dj-host-chip" data-act="dj-pick" aria-label="Pick your DJ. Now: ${esc(h.name)}"><span class="dj-host-face" aria-hidden="true">${esc(h.name[0])}</span><span><b>${esc(h.name)}</b><small>${esc(h.accent)} · ${esc(h.description)}</small></span><i aria-hidden="true">${I.more||'⋯'}</i></button>`;}
+function djHostChip(){const h=dj.voice.HOSTS.find(x=>x.id===dj.voice.host())||dj.voice.HOSTS[0];return `<button class="dj-host-chip" data-act="dj-pick" aria-label="Pick your DJ. Now: ${esc(h.name)}"><span class="dj-host-face" aria-hidden="true">${esc(h.name[0])}</span><span><b>${esc(h.name)}</b><small>${esc(h.description)}</small></span><i aria-hidden="true">${I.more||'⋯'}</i></button>`;}
 function djIdeasHtml(){const ideas=dj.state.ideas.length?dj.state.ideas:['Upbeat songs for a drive','Music to help me focus','Songs I haven’t heard in a while','Hype me up for the gym'];return `<div class="dj-ideas" id="djIdeas" role="list" aria-label="Ideas for you">${ideas.map(x=>`<button role="listitem" class="dj-idea" data-act="dj-suggestion" data-prompt="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;}
 // The session, block by block, the way a radio show is laid out: each block's theme, then its songs.
 function djSessionHtml(){
- if(!dj.state.segments.length)return '<p class="muted dj-empty-note">Tap Start DJ. Your DJ plays a few songs at a time, each set with its own theme: what you’ve had on repeat, throwbacks from your history, and new music picked for you.</p>';
+ if(!dj.state.segments.length)return '<p class="muted dj-empty-note">Tap Start DJ. Your DJ plays a few songs at a time, each set with its own theme: what you’ve had on repeat, throwbacks from your history, and new music picked for you. On Now Playing, tap the DJ button to switch it up, or hold it to ask for anything.</p>';
  const now=dj.currentSegment();
  return dj.state.segments.map(seg=>`<section class="dj-seg ${seg===now?'now':''}"><header class="dj-seg-head"><span class="dj-seg-tag">${esc(seg.label)}</span><b>${esc(seg.title)}</b>${seg===now?'<small>Playing now</small>':''}</header>${trackRows(seg.tracks,reg(seg.tracks))}</section>`).join('');
 }
 function viewDJ(){
  const s=store.getSettings(),v=dj.voice.state,on=dj.isOn(),seg=dj.currentSegment();
  dj.getProfile().then(()=>{const el=$('#djIdeas');if(el)el.outerHTML=djIdeasHtml();}).catch(()=>{});
- return `<section class="dj-stage" id="djStage" data-phase="${v.phase}" data-on="${on}"><div class="dj-stage-top"><h1>DJ</h1>${djHostChip()}</div><p class="dj-tagline">Songs picked for you, a few at a time, with your DJ talking you through them. Tap the DJ button to switch it up. Hold it to ask for anything.</p><div class="dj-orbit" aria-hidden="true"><b>DJ</b></div><div class="dj-wave" aria-hidden="true">${Array.from({length:9},(_,i)=>'<i style="--i:'+i+'"></i>').join('')}</div><div class="dj-now" id="djNow">${on&&seg?`<span>${esc(seg.label)}</span>`:''}</div><div class="dj-live-state" id="djPhase" ${v.phase==='idle'?'hidden':''}>${v.phase==='idle'?'':esc(v.phase)}</div><div class="dj-caption" id="djCaption" role="status">${esc(v.caption)}</div><div class="dj-transcript" id="djTranscript">${esc(v.transcript)}</div><button class="dj-edit" id="djEdit" data-act="dj-edit" ${v.transcript?'':'hidden'}>Edit what I heard</button>
+ return `<section class="dj-stage" id="djStage" data-phase="${v.phase}" data-on="${on}"><div class="dj-stage-top"><span class="dj-dots dj-stage-dots" aria-hidden="true">${DJ_DOTS}</span><h1>DJ</h1>${djHostChip()}</div><p class="dj-voice-note" id="djVoiceNote" hidden></p><div class="dj-wave" aria-hidden="true">${Array.from({length:9},(_,i)=>'<i style="--i:'+i+'"></i>').join('')}</div><div class="dj-now" id="djNow">${on&&seg?`<span>${esc(seg.label)}</span>`:''}</div><div class="dj-live-state" id="djPhase" ${v.phase==='idle'?'hidden':''}>${v.phase==='idle'?'':esc(v.phase)}</div><div class="dj-caption" id="djCaption" role="status">${esc(v.caption)}</div><div class="dj-transcript" id="djTranscript">${esc(v.transcript)}</div><button class="dj-edit" id="djEdit" data-act="dj-edit" ${v.transcript?'':'hidden'}>Edit what I heard</button>
  <div class="dj-controls"><button class="btn primary dj-go" id="djGo" data-act="${on?'dj-change':'dj-session'}">${on?I.swap+'<span>Switch it up</span>':I.play+'<span>Start DJ</span>'}</button><button class="icon mic-button" data-act="dj-mic" aria-label="Talk to DJ" aria-pressed="${v.phase==='listening'}">${I.mic}<span data-mic-label class="sr-only">Talk to DJ</span></button></div></section>
  <section class="dj-ask"><h2>Ask your DJ</h2>${djIdeasHtml()}
  <div class="dj-request-wrap"><form id="djRequest" class="dj-request"><label class="sr-only" for="djPrompt">Ask the DJ</label><input id="djPrompt" maxlength="300" placeholder="A mood, an artist, a moment…" value="${esc(dj.state.request)}" enterkeyhint="send"><button class="btn white" type="submit">Ask</button></form></div></section>
@@ -3331,17 +3331,23 @@ function viewDJ(){
 function openDJPicker(lang){
  const current=dj.voice.HOSTS.find(h=>h.id===dj.voice.host());lang||=current.lang.slice(0,2);
  const hosts=dj.voice.HOSTS.filter(h=>h.lang.startsWith(lang)),talk=store.getSettings().djCommentary!==false;
- const voiceNote=id=>{const n=dj.voice.voiceNameFor?.(id);return n?`<em>Voice: ${esc(n)}</em>`:'';};
+ const voiceNote=()=>'';dj.voice.ensureNatural();
  openSheet({head:'<div class="sheet-title">Pick your DJ</div>',body:`<div class="djp">
   <div class="djp-langs" role="group" aria-label="Language">${[['en','English'],['es','Español']].map(([id,name])=>`<button class="djp-lang" data-act="dj-lang" data-lang="${id}" aria-pressed="${id===lang}">${name}</button>`).join('')}</div>
-  <div class="djp-hosts">${hosts.map(h=>`<button class="host-choice djp-host ${h.id===current.id?'selected':''}" data-act="dj-host" data-host="${h.id}" aria-pressed="${h.id===current.id}"><span class="dj-host-face" aria-hidden="true">${esc(h.name[0])}</span><span class="djp-host-text"><b>${esc(h.name)}</b><span>${esc(h.accent)} · ${esc(h.description)}</span>${voiceNote(h.id)}</span><small>${I.play}Preview</small></button>`).join('')}</div>
+  <div class="djp-hosts">${hosts.map(h=>`<button class="host-choice djp-host ${h.id===current.id?'selected':''}" data-act="dj-host" data-host="${h.id}" aria-pressed="${h.id===current.id}"><span class="dj-host-face" aria-hidden="true">${esc(h.name[0])}</span><span class="djp-host-text"><b>${esc(h.name)}</b><span>${esc(h.description)}</span>${voiceNote(h.id)}</span><small>${I.play}Preview</small></button>`).join('')}</div>
   <h3 class="djp-sub">Commentary</h3>
   <div class="djp-talk" role="group" aria-label="Commentary">
    <button data-act="dj-talk" data-value="full" aria-pressed="${talk}"><b>Talk between songs</b><span>Intros for each set, facts about your music.</span></button>
    <button data-act="dj-talk" data-value="less" aria-pressed="${!talk}"><b>Less talk, more music</b><span>Just a quick hello and when you switch it up.</span></button></div>
-  <p class="settings-note">Voices use your phone’s built-in speech, so they’re free and work offline. On iPhone, more natural voices can be added in Settings › Accessibility › Spoken Content › Voices.</p></div>`});
+  <p class="settings-note" id="djpVoiceState">${esc(djVoiceStatus())}</p></div>`});
  $('#sheetPanel').classList.add('djp-sheet');
 }
+/* The natural DJ voice runs on this phone: it downloads once (about 400 MB, then it's saved), so say where it's at. */
+function djVoiceStatus(){const lv=dj.liveVoice.state;if(store.getSettings().djVoice===false)return 'Spoken DJ is off. Turn on “Spoken replies” to hear your DJ.';
+ if(lv.phase==='ready')return 'Natural voices are ready on this phone.';if(lv.phase==='loading')return `Getting the natural DJ voices ready (${lv.progress||0}%). Your DJ shows its words until then. This happens once.`;
+ if(lv.phase==='error')return 'The natural voices couldn’t download. Your DJ will try again next time you start it.';return 'Your DJ uses natural voices that run on this phone. They download once when you start the DJ (about 400 MB, best on Wi-Fi).';}
+function syncDJVoiceNote(){const note=$('#djVoiceNote'),lv=dj.liveVoice.state;if(note){const show=lv.phase==='loading'||lv.phase==='error';note.hidden=!show;if(show)note.textContent=djVoiceStatus();}const p=$('#djpVoiceState');if(p)p.textContent=djVoiceStatus();}
+dj.liveVoice.onChange(syncDJVoiceNote);
 /* The DJ button on Now Playing: tap to switch it up, press and hold (beep) to ask for something. */
 function syncNPDJ(){
  const row=$('#npDJ');if(!row)return;const t=player.current(),on=dj.isOn();
@@ -3350,7 +3356,7 @@ function syncNPDJ(){
  row.dataset.busy=String(!!dj.state.busy);
 }
 (()=>{
- const btn=$('#npDJBtn');if(!btn)return;let timer=0,held=false;
+ const btn=$('#npDJBtn');if(!btn)return;btn.innerHTML=`<span class="dj-dots" aria-hidden="true">${DJ_DOTS}</span>`;let timer=0,held=false;
  const hold=()=>{held=true;dj.voice.beep();btn.classList.add('held');openDJSheet();if(dj.voice.canListen())dj.voice.listen();};
  btn.addEventListener('pointerdown',e=>{held=false;btn.setPointerCapture?.(e.pointerId);clearTimeout(timer);timer=setTimeout(hold,450);});
  const up=()=>{clearTimeout(timer);btn.classList.remove('held');if(!held)void dj.switchUp();held=true;};

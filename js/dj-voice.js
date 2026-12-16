@@ -86,21 +86,28 @@ let synthSpeaking = false, voiceList = [];
 export const canSynth = () => !!synth && typeof globalThis.SpeechSynthesisUtterance === 'function';
 function systemVoices() { try { const v = synth?.getVoices?.() || []; if (v.length) voiceList = v; } catch {} return voiceList; }
 try { synth?.addEventListener?.('voiceschanged', systemVoices); } catch {}
-const quality = (v) => (/premium|enhanced|natural|neural|siri/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+// Only good system voices: Premium/Enhanced (iPhone, Mac) or Google's (Android, Chrome). Compact voices sound robotic,
+// so the DJ shows its words instead of using one.
+const natural = (v) => /premium|enhanced|natural|neural|siri|^google/i.test(v.name);
 export function pickVoice(h, voices = systemVoices()) {
   const lang = h.lang.toLowerCase(), base = lang.slice(0, 2), norm = (v) => String(v.lang || '').toLowerCase().replace('_', '-');
-  const exact = voices.filter((v) => norm(v) === lang).sort((a, b) => quality(b) - quality(a));
-  const near = voices.filter((v) => norm(v).startsWith(base) && norm(v) !== lang).sort((a, b) => quality(b) - quality(a));
-  for (const name of h.voices) { const v = [...exact, ...near].find((x) => x.name === name || x.name.split(/[ (]/)[0] === name || x.name.startsWith(name + ' ')); if (v) return v; }
-  return exact[0] || near[0] || null;
+  const good = voices.filter(natural), score = (v) => (norm(v) === lang ? 2 : norm(v).startsWith(base) ? 1 : 0) * 10 + (/premium/i.test(v.name) ? 2 : 1);
+  return good.filter((v) => norm(v).startsWith(base)).sort((a, b) => score(b) - score(a))[0] || null;
 }
+/** Start getting the natural voice ready (downloads once, then loads from this phone). */
+export function ensureNatural() {
+  if (store.getSettings().djVoice === false) return;
+  const phase = liveVoice.state.phase;
+  if (phase === 'idle' || phase === 'error') liveVoice.load().catch(() => {});
+}
+export const naturalReady = () => liveVoice.state.phase === 'ready';
 /** The installed voice a host would use, for the host picker ("Uses Daniel"). */
 export const voiceNameFor = (id) => pickVoice(hostById(id))?.name || '';
 /** iOS only lets a page speak after a tap: call this from the tap that starts the DJ. */
 export function unlockSynth() { try { if (canSynth() && !synthSpeaking) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } } catch {} }
 export function synthSay(text, id = host()) {
   text = String(text || '').trim();
-  if (!text || !canSynth() || document.hidden) return Promise.resolve(false);
+  if (!text || !canSynth() || document.hidden || !pickVoice(hostById(id))) return Promise.resolve(false);
   stopListening(); cancelSpeech();
   const mine = sequence, h = hostById(id), started = performance.now();
   state.error = ''; state.caption = text.slice(0, 600); emit();
@@ -131,8 +138,11 @@ async function prepare(cue,voice=host()){
 export function warmVoice(){prepare('preview').catch(()=>{});}
 export async function preview(id=host()){
  store.setSettings({djHost:validHost(id),djVoice:true});
- if(!hostById(id).clip||!navigator.onLine){unlockSynth();return synthSay(previewLine(id),id);}
- warmVoice();return playPreview(PHRASES.preview,{cue:'preview',force:true});
+ ensureNatural();
+ if(naturalReady()){const r=beginReply();r.push(previewLine(id));r.end();return r.done;}
+ if(hostById(id).clip){warmVoice();return playPreview(PHRASES.preview,{cue:'preview',force:true});}
+ unlockSynth();if(await synthSay(previewLine(id),id))return true;
+ state.caption=previewLine(id);state.error='';emit();return false;
 }
 async function playPreview(text,{force=false,cue=null,detail=''}={}){
  if(!force&&!store.getSettings().djVoice){state.caption=text;emit();return;}
@@ -184,7 +194,7 @@ export function beginReply(){
 }
 export async function speak(text){
  // Live voice (downloaded) when it's on; otherwise the phone's built-in voice. Spoken replies off: caption only.
- if(liveVoice.state.phase!=='ready'){if(!store.getSettings().djVoice||!canSynth()){if(store.getSettings().djVoice)state.error='Enable live DJ to hear newly generated replies.';state.caption=String(text).slice(0,600);emit();return;}await synthSay(text);return;}
+ if(liveVoice.state.phase!=='ready'){const on=store.getSettings().djVoice!==false;if(on)ensureNatural();if(on&&canSynth()&&await synthSay(text))return;if(on&&!canSynth())state.error='Enable live DJ to hear newly generated replies.';state.caption=String(text).slice(0,600);emit();return;}
  const reply=beginReply();reply.push(String(text));reply.end();await reply.done;}
 document.addEventListener?.('visibilitychange', () => { if (document.hidden) stop(); });
 window.addEventListener('pagehide', stop);
