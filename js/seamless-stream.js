@@ -330,10 +330,19 @@ export class SeamlessStream {
       seg.end = Math.max(seg.end, this.bufferedEnd());
       all.push(head);
       this.hooks.log?.(`gapless: first audio from the saved opening in ${Date.now() - t0} ms`);
+      try { meta.onOpening?.(); } catch { /* the player starts from these bytes */ }
     }
+    // Fetch the rest now, but do not append it until Safari has a chance to play the opening.
+    // Keeping the buffer updating through the whole file held the playing event until the download finished
+    // (iPhone report, 2026-12-14: bytes at 86 ms, sound at 1,361 ms).
+    const fetching = this.race(gen, urls, intro ? {from, intro} : {}).catch((e) => {
+      if (intro && e?.introMismatch) meta.onIntroBad?.(e.message);
+      throw e;
+    });
+    if (intro) await this.letPlaybackStart(gen);
     let won;
     try {
-      won = await this.race(gen, urls, intro ? {from, intro} : {});
+      won = await fetching;
     } catch (e) {
       if (intro && e?.introMismatch) meta.onIntroBad?.(e.message);
       throw e;
@@ -365,7 +374,11 @@ export class SeamlessStream {
       if (size >= (isFirst ? 40960 : 262144)) {
         await flush();
         if (gen !== this.generation) return stop();
-        if (isFirst) this.hooks.log?.(`gapless: first audio in ${Date.now() - t0} ms`);
+        if (isFirst) {
+          this.hooks.log?.(`gapless: first audio in ${Date.now() - t0} ms`);
+          try { meta.onOpening?.(); } catch { /* player retries play */ }
+          await this.letPlaybackStart(gen);
+        }
         isFirst = false;
       }
     }
@@ -452,6 +465,27 @@ export class SeamlessStream {
     this.segments.length = this.cur + 1;
     this.sb.timestampOffset = cur.end; // the next append starts right where the current song ends
     this.ended = false;
+  }
+
+  /** Give the element one turn to start from bytes already appended, before the next append keeps the buffer busy. */
+  letPlaybackStart(gen) {
+    const media = this.media;
+    if (!media?.addEventListener || gen !== this.generation) return Promise.resolve();
+    if (!media.paused && (media.readyState || 0) >= 2) return Promise.resolve();
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        media.removeEventListener('playing', finish);
+        media.removeEventListener('canplay', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, 400);
+      media.addEventListener('playing', finish, {once: true});
+      media.addEventListener('canplay', finish, {once: true});
+    });
   }
 
   /** Append; if memory is full, remove the audio already played (right now, not after this task) and try once more. */

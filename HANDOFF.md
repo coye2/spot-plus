@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.3.0 (2026-12-15): Starts, swipe, style list
+A saved opening is appended and the player is asked to start before the rest of the file is appended (js/seamless-stream.js letPlaybackStart). primeIntros puts saved openings back in memory at load and when a cover swipe starts. intro-cache stays the telemetry label. Germany and a poor Europe are left out of regionsFor once this phone has samples. A hidden media code 4 on an active gapless song does not reload. Cover swipe commits on pointerup (js/player-gestures.js). Themes groups layouts; finishes are dots. Shell spotplus-shell-v5300. Not claimed on a physical iPhone until a playback report shows starts under 500 ms.
+
 ## 5.2.0 (2026-12-14): Lyrics follow the song
 Lyrics read the media element’s currentTime (js/lyrics-engine.js mediaLyricPosition). Playback rate is recorded and not applied a second time, because currentTime already moves with the rate. Seek, pause, play, rate change, and timeupdate on both audio elements call the lyric update while Now Playing is open. Returning to the page, including from the back-forward cache, syncs the line before the animation loop starts. An unreadable time does not reset the line to the start. Word timings are still only shown when the lyric file includes them. Shell spotplus-shell-v5200.
 

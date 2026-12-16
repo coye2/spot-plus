@@ -2,6 +2,15 @@
 // Switches cleanly between Original Spot+ and Spot+ UI without page reload,
 // without reinitializing the audio player, and without interrupting playback.
 
+export const UI_GROUP_ORDER = Object.freeze([
+  { id: 'spotplus', title: 'Spot+' },
+  { id: 'classic', title: 'Classic' },
+  { id: 'retro', title: 'Retro' },
+  { id: 'modern', title: 'Modern' },
+]);
+
+const CLASSIC_IDS = ['vinyl', 'neon', 'minimal', 'amp', 'pocket', 'tape', 'aero', 'glass', 'stream', 'hifi', 'wave', 'pulse', 'atlas', 'radio', 'jukebox', 'media'];
+
 export const UI_STYLES = Object.freeze({
   original: {
     id: 'original',
@@ -128,6 +137,36 @@ const clamp = (n, lo, hi, fallback) => {
   const v = Number(n);
   return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
 };
+
+/** The layout a finish belongs to. Pocket Blue is Pocket. */
+export function layoutId(uiStyle) {
+  const s = UI_STYLES[uiStyle];
+  if (!s) return 'original';
+  return s.skin || s.id;
+}
+
+export function styleGroup(uiStyle) {
+  const base = layoutId(uiStyle);
+  if (base === 'original' || base === 'spotplus') return 'spotplus';
+  const style = UI_STYLES[base];
+  if (style?.collection === 'Retro') return 'retro';
+  if (style?.collection === 'Modern') return 'modern';
+  if (CLASSIC_IDS.includes(base)) return 'classic';
+  return 'classic';
+}
+
+/** One entry per layout. Color finishes stay on the layout's dots. */
+export function layoutStyles() {
+  const order = ['original', 'spotplus', ...CLASSIC_IDS];
+  const layouts = Object.values(UI_STYLES).filter((s) => !s.color);
+  const rank = (id) => {
+    const i = order.indexOf(id);
+    if (i >= 0) return i;
+    const g = styleGroup(id);
+    return 100 + UI_GROUP_ORDER.findIndex((x) => x.id === g);
+  };
+  return layouts.sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name));
+}
 
 export function normalizeUISettings(settings = {}) {
   const uiStyle = Object.values(UI_STYLES).find(({id}) => id === settings.uiStyle)?.id ?? UI_DEFAULTS.uiStyle;

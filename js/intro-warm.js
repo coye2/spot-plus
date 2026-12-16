@@ -69,11 +69,17 @@ async function pump() {
   } finally { running = false; }
 }
 
+/** Put saved openings back in memory now. A tap can only use bytes that are already hot. */
+export function primeIntros(tracks) {
+  if (!Array.isArray(tracks)) return;
+  for (const t of tracks) if (t?.id) { promoteIntro(t.id, 'aac'); promoteIntro(t.id, 'low'); }
+}
+
 /** Queue openings to save. front: put these first (a list just opened beats liked songs). */
 export function warmIntros(tracks, {front = false, limit = 8} = {}) {
   if (!Array.isArray(tracks) || !prefersAac()) return;
   // Songs whose opening is already saved just need it back in memory (no network).
-  for (const t of tracks.slice(0, limit)) if (t?.id) { promoteIntro(t.id, 'aac'); promoteIntro(t.id, 'low'); }
+  primeIntros(tracks.slice(0, limit));
   const pick = tracks.filter(usable).slice(0, limit);
   if (!pick.length) return;
   const ids = new Set(pick.map((t) => t.id));

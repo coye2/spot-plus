@@ -1,6 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.3.0', date: '2026-12-15', title: 'Faster starts, a swipe that commits, a shorter style list', items: [
+    'A saved opening is played before the rest of the file is appended, and the next songs’ openings are loaded into memory as soon as the queue moves. The playback report keeps the opening label instead of calling it a memory start.',
+    'Germany is left out of playback once this phone has seen it lose. Europe rests when its own recent answers are poor.',
+    'A codec error reported as the screen locks no longer reloads the song.',
+    'Swiping the cover follows the finger, commits the skip on release, and brings in the next cover. A short drag springs back. Hold for 2× and double-tap seek stay.',
+    'Themes groups layouts into Spot+, Classic, Retro, and Modern. The group you are using stays open. Pocket colors are finishes on one Pocket card. Settings lists layouts, not every finish.',
+  ]},
   {version: '5.2.1', date: '2026-12-14', title: 'Instant starts stay on', items: [
     'A mid-song refill that Safari refuses no longer turns off instant starts for the rest of the session. Skips keep using the saved opening instead of waiting about four seconds.',
     'That refill no longer deletes the song before it knows Safari will accept the audio back.',

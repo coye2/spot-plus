@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.3.0 — Faster starts, a swipe that commits, a shorter style list
+_2026-12-15_
+
+- A saved opening is played before the rest of the file is appended, and the next songs’ openings are loaded into memory as soon as the queue moves. The playback report keeps the opening label instead of calling it a memory start.
+- Germany is left out of playback once this phone has seen it lose. Europe rests when its own recent answers are poor.
+- A codec error reported as the screen locks no longer reloads the song.
+- Swiping the cover follows the finger, commits the skip on release, and brings in the next cover. A short drag springs back. Hold for 2× and double-tap seek stay.
+- Themes groups layouts into Spot+, Classic, Retro, and Modern. The group you are using stays open. Pocket colors are finishes on one Pocket card. Settings lists layouts, not every finish.
+
 ## 5.2.1 — Instant starts stay on
 _2026-12-14_
 

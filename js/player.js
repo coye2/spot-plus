@@ -21,7 +21,7 @@ import { YouTubeEmbedPlayer } from './yt-embed.js';
 import * as sponsor from './sponsorblock.js';
 import { telemetry } from './playback-telemetry.js';
 import { getIntro, saveIntro, dropIntro, joinPieces, loadIntros } from './intro-cache.js';
-import { warmIntros } from './intro-warm.js';
+import { primeIntros, warmIntros } from './intro-warm.js';
 import { bufferEngine, classifyFailure, inspectSeek } from './buffer-engine.js';
 import { predictUpcoming, SkipTracker, ActivationTracker } from './predictive-pipeline.js';
 import { router, isVerifiedEquivalent } from './source-router.js';
@@ -408,9 +408,13 @@ function assignSrc(url) {
       audio.src = seamless.beginStreaming(audio, url, api.streamKey(track),
         {title: track?.title, source: src, duration: Number(src.duration) || Number(track?.duration) || 0, hedge: api.relayHedgeUrls(url, track?.id),
           intro,
+          onOpening: () => { if (pendingPlay && !userPaused) audio.play().catch(() => {}); },
           onIntro: (headers, pieces) => { if (track?.id) saveIntro(track.id, fmt, headers, joinPieces(pieces)); },
           onIntroBad: (why) => { if (track?.id) { dropIntro(track.id, fmt); logPlayback(`saved opening dropped: ${why}`); } }});
-      if (intro) telemetry.markStage(activeGen, 'introHit', {cacheLayer: 'intro-cache'});
+      if (intro) {
+        state.source = {...state.source, cacheLayer: 'intro-cache'};
+        telemetry.markStage(activeGen, 'introHit', {cacheLayer: 'intro-cache', opening: true});
+      }
       logPlayback(`gapless stream on, ${intro ? 'opening from the phone' : 'streaming'} "${track?.title || '?'}"${intro ? '' : ' as it downloads'}`);
     } catch (e) {
       logPlayback(`gapless stream unavailable (${e?.message || e})`);
@@ -1370,7 +1374,8 @@ async function load(opts = {}) {
     cold: !warmed && !bgSource && !t.local,
   });
   logPlayback(`load "${t.title}" by ${t.artist || '?'} (${opts.keepSkip ? 'retry' : opts.trigger || 'play'}${inBackground ? ', screen off' : ''}${prebuf ? ', from memory' : bgSource ? ', link ready' : warmed ? ', preloaded' : t.local ? ', local' : ', cold'})`);
-  // Spot+ 4.0.1: save the openings of the next songs in the queue, so skipping (even from the lock screen) starts at once.
+  // Openings already on the phone have to be in memory before the next tap. The network warm can wait.
+  try { primeIntros(upcomingTracks(10)); } catch { /* queue changed */ }
   if (!opts.keepSkip) setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 1500);
 
   // Always cancel any earlier in-flight crossfade before starting a new transition or skip.
@@ -2354,7 +2359,20 @@ function bindAudio(media) {
     songFinished();
   });
   listen('error', () => {
-    if (isRealSrc() && !suppressError) failAttempt(mediaTicket, audio.error);
+    if (!isRealSrc() || suppressError) return;
+    // iOS reports media code 4 a few milliseconds after the screen locks, while the song is still the one
+    // that was playing. Reloading it made a cold start in the background (report, 2026-12-14).
+    const code = audio.error?.code;
+    if (globalThis.document?.hidden && code === 4 && seamless.active && (position() > 1 || state.phase === STATES.PLAYING)) {
+      logPlayback('gapless: screen off reported an unsupported codec, keeping the song');
+      suppressError = true;
+      setPhase(STATES.PLAYING);
+      audio.play().catch(() => {});
+      const release = setTimeout(() => { suppressError = false; }, 600);
+      release.unref?.();
+      return;
+    }
+    failAttempt(mediaTicket, audio.error);
   });
 }
 bindAudio(audio);

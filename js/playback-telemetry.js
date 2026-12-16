@@ -161,7 +161,10 @@ export class PlaybackTelemetry {
       rec.stages[stage] = t;
       safeMark(`sp:gen:${gen}:${stage}`);
     }
-    if (meta.cacheLayer) rec.cacheLayer = meta.cacheLayer;
+    if (meta.opening) rec.opening = true;
+    // A saved opening stays the label. A later resolver step used to put "memory" back, so the report said
+    // the opening was not used after the log had already said it was.
+    if (meta.cacheLayer && (!rec.opening || meta.cacheLayer === 'intro-cache')) rec.cacheLayer = meta.cacheLayer;
     if (meta.sourceKind) rec.sourceKind = meta.sourceKind;
     if (meta.instance) rec.instance = meta.instance;
     if (typeof meta.cold === 'boolean') rec.cold = meta.cold;
@@ -181,7 +184,7 @@ export class PlaybackTelemetry {
       const totalMs = t - rec.stages.tapAt;
       // Spot+ 4.0 goal: sound within half a second of the tap (Spotify-class), counted for every start.
       if (totalMs <= 500) this.counters.fastStarts++;
-      if (rec.cacheLayer === 'intro-cache') this.counters.introStarts++;
+      if (rec.opening || rec.cacheLayer === 'intro-cache') this.counters.introStarts++;
       if (rec.cacheLayer === 'offline-cache') pushSample(this.samples.localStartupMs, totalMs);
       else if (rec.prepared) {
         this.counters.preparedTransitions++;
