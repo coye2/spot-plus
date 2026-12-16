@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.4.0 (2026-12-16) — Themes gallery and ten Studio layouts
+Replaced the long grouped picker with Layouts, Colors, Adjust and Saved. Search covers finishes, which otherwise stay behind the active layout’s Finishes button. Saved looks include the layout and older color files still load. Added ten Studio interfaces in css/ui-editions.css and kept the 5.3.3 swipe changes. Checked search, saving, undo, restoring Pocket, light mode and all ten players in Chromium at 390×844 and 375×667 with sample art in both modes. No physical iPhone check. Changelog, build, lint and check passed. Tests passed with 563 successes and four skips. Shell spotplus-shell-v5400.
+
 ## 5.3.3 (2026-12-16): Swipe lands on the next cover
 The next cover is a second image inside .np-art, so it uses the same shape as the cover on screen. The finger moves both. player.next() runs on release, but syncNP does not replace #npArt while data-swipe-lock is set. When the slide finishes, the next image is copied onto #npArt with transitions off, so the old cover does not snap back. Shell spotplus-shell-v5330.
 

@@ -4,6 +4,7 @@
 
 export const UI_GROUP_ORDER = Object.freeze([
   { id: 'spotplus', title: 'Spot+' },
+  { id: 'studio', title: 'Studio' },
   { id: 'classic', title: 'Classic' },
   { id: 'retro', title: 'Retro' },
   { id: 'modern', title: 'Modern' },
@@ -12,6 +13,16 @@ export const UI_GROUP_ORDER = Object.freeze([
 const CLASSIC_IDS = ['vinyl', 'neon', 'minimal', 'amp', 'pocket', 'tape', 'aero', 'glass', 'stream', 'hifi', 'wave', 'pulse', 'atlas', 'radio', 'jukebox', 'media'];
 
 export const UI_STYLES = Object.freeze({
+  orbit: { id: 'orbit', name: 'Orbit', collection: 'Studio', tagline: 'A circular cover with twin orbital rings and centered controls.', swatch: '#84edce' },
+  folio: { id: 'folio', name: 'Folio', collection: 'Studio', tagline: 'A linen gallery mat with a serif caption and a signed edge.', swatch: '#ffbe90' },
+  relay: { id: 'relay', name: 'Relay', collection: 'Studio', tagline: 'A side-mounted play key beside the song title.', swatch: '#b7ee62' },
+  prism: { id: 'prism', name: 'Prism', collection: 'Studio', tagline: 'A faceted sleeve with beveled controls and an iridescent edge.', swatch: '#b6abff' },
+  ticket: { id: 'ticket', name: 'Ticket', collection: 'Studio', tagline: 'A perforated concert stub with a barcode and printed track details.', swatch: '#ffb456' },
+  sonar: { id: 'sonar', name: 'Sonar', collection: 'Studio', tagline: 'A radar display with a round porthole and instrument keys.', swatch: '#64eaff' },
+  stack: { id: 'stack', name: 'Stack', collection: 'Studio', tagline: 'Layered album sleeves with offset shadows and a pill-shaped dock.', swatch: '#ff91ba' },
+  column: { id: 'column', name: 'Column', collection: 'Studio', tagline: 'An oversized headline above the artwork and a ruled track list.', swatch: '#ff947f' },
+  vista: { id: 'vista', name: 'Vista', collection: 'Studio', tagline: 'A panoramic cover framed by a soft horizon and floating controls.', swatch: '#92c5ff' },
+  keypad: { id: 'keypad', name: 'Keypad', collection: 'Studio', tagline: 'A tactile grid of transport keys with an inset display.', swatch: '#ffdf75' },
   original: {
     id: 'original',
     name: 'Original Spot+',
@@ -175,6 +186,7 @@ export function styleGroup(uiStyle) {
   const base = layoutId(uiStyle);
   if (base === 'original' || base === 'spotplus') return 'spotplus';
   const style = UI_STYLES[base];
+  if (style?.collection === 'Studio') return 'studio';
   if (style?.collection === 'Retro') return 'retro';
   if (style?.collection === 'Modern') return 'modern';
   if (CLASSIC_IDS.includes(base)) return 'classic';
@@ -192,6 +204,18 @@ export function layoutStyles() {
     return 100 + UI_GROUP_ORDER.findIndex((x) => x.id === g);
   };
   return layouts.sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name));
+}
+
+// Only expand a family when a search matches one of its finishes.
+export function browseLayouts(query = '', group = 'all') {
+  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matches = text => words.every(word => text.toLowerCase().includes(word));
+  return layoutStyles().filter(s => group === 'all' || group === styleGroup(s.id)).flatMap(s => {
+    if (!words.length || matches(s.name)) return [s];
+    const variants = Object.values(UI_STYLES).filter(f => f.skin === s.id && f.color &&
+      matches(f.name + (f.glass ? ' AMOLED Liquid Glass' : '')));
+    return variants.length ? variants : matches(s.tagline || '') ? [s] : [];
+  });
 }
 
 export function normalizeUISettings(settings = {}) {
@@ -261,6 +285,8 @@ export function applyUIEngine(settings = {}, { doc = globalThis.document, storag
     const animScale = next.animIntensity === 'reduced' ? '0' : next.animIntensity === 'subtle' ? '0.65' : '1';
     root.dataset.ui = skin;
     body.dataset.ui = skin;
+    if (chosen?.collection === 'Studio') body.dataset.edition = skin;
+    else delete body.dataset.edition;
     if (chosen?.color && skin === 'pocket') {
       root.dataset.pocket = chosen.color;
       body.dataset.pocket = chosen.color;

@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.4.0 — A simpler way to customize Spot+
+_2026-12-16_
+
+- Search layouts and finishes, pick colors, and save your whole look in Themes.
+- Explore ten new layouts in the Studio collection, from the circular Orbit player to the split controls in Relay.
+
 ## 5.3.3 — The swipe lands on the next song
 _2026-12-16_
 

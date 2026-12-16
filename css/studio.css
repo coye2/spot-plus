@@ -1,0 +1,82 @@
+/* A consistent picker, even while trying a layout that changes shell typography. */
+.st-room {max-width:880px;margin:auto;padding-bottom:20px;font:15px/1.4 var(--sp-font,system-ui);color:var(--text);--edge:color-mix(in srgb,currentColor 14%,transparent);--wash:color-mix(in srgb,currentColor 6%,transparent)}
+.st-room :is(button,select,input:not([type=checkbox]),summary){min-height:44px}
+.st-room :is(button,select,input,summary):focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.st-head,.st-now,.st-tools,.st-pager,.st-name{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.st-room .st-head h1{font:750 27px/1.2 var(--sp-font,system-ui);letter-spacing:-.9px;margin:0 auto 0 0;text-transform:none}
+.st-head button,.st-tabs button,.st-pager button{font-size:14px;font-weight:650;padding:0 10px}
+.st-tabs{display:flex;margin:14px 0;background:var(--wash);padding:4px;border-radius:16px}
+.st-tabs button{flex:1;padding:0 2px;color:var(--muted);border-radius:12px}
+.st-tabs button[aria-pressed=true]{background:var(--text);color:var(--bg);box-shadow:0 2px 6px #0001}
+.st-now{min-height:56px;padding:0 2px}
+.st-now small,.st-name small,.st-pager span{color:var(--muted);font-size:12px;font-weight:500}
+.st-now strong{display:block;font-size:17px;letter-spacing:-.3px}
+.st-now button{flex:none}
+.st-tools{margin:12px 0}
+.st-tools :is(input,select){min-width:0;background:var(--wash);border:1px solid var(--edge);border-radius:12px;color:inherit;padding:0 10px;font-size:16px}
+.st-tools input{flex:1;width:0}
+.st-tools select{max-width:36%;font-size:14px;font-weight:600}
+.st-tools option{background:var(--bg);color:var(--text)}
+.st-grid,.st-room .theme-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.st-room .st-card{border:1px solid var(--edge);background:var(--wash);padding:5px;border-radius:16px;text-align:left;min-width:0;color:inherit;overflow:hidden}
+.st-card[aria-pressed=true],.st-finishes button[aria-pressed=true],.st-room .theme-preset.selected{outline:2px solid var(--accent-text);outline-offset:-2px}
+.st-name{padding:6px 6px 2px;font-size:14px;font-weight:700;gap:4px;flex-wrap:wrap;line-height:1.3}
+.st-name b{color:var(--accent-text)}
+.st-card .ui-mini-preview {height:86px;width:100%;border-radius:11px;justify-content:center;gap:5px;padding:4px}
+.st-card .ui-mini-player i{max-height:48px;max-width:48px;flex-shrink:0}
+.st-card .ui-mini-player span{max-height:14px}
+.st-card .ui-mini-original,.st-card .ui-mini-spotplus{color:var(--accent)}
+.st-card .ui-mini-spotplus {background:radial-gradient(ellipse at top,#467677,#101624)}
+.st-pager{margin:10px 0}
+.st-pager button:disabled{opacity:.4}
+.st-finishes{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:6px;margin:10px 0 18px}
+.st-finishes h3{grid-column:1/-1;margin:12px 0 4px;font-size:14px}
+.st-finishes button{display:flex;align-items:center;gap:9px;background:var(--wash);border-radius:12px;padding:6px 10px;text-align:left;font-size:13px}
+.st-finishes i{width:21px;height:21px;border:1px solid var(--edge);border-radius:50%;flex:none}
+.st-fold{border-bottom:1px solid var(--edge);margin-bottom:10px;padding:4px 0}
+.st-fold summary{display:flex;align-items:center;justify-content:space-between;font-weight:650;cursor:pointer;list-style:none}
+.st-fold summary::-webkit-details-marker{display:none}
+.st-fold summary:after{content:'+';font-size:20px}
+.st-fold[open] summary:after{content:'−'}
+.st-room :is(.theme-presets,.studio-controls,.studio-preview){margin-top:14px;position:static;min-width:0}
+.st-room .theme-preset{min-width:0}
+.st-room :is(.ui-rule-row,.ui-pack-row,.row-btns,.sec-head){display:flex;flex-wrap:wrap;gap:8px}
+.st-room .btn[aria-pressed=true]{outline:2px solid var(--accent-text)}
+.st-room .theme-preset small{display:none}
+.st-room .field select{max-width:48%}
+@media(min-width:650px){.st-grid,.st-room .theme-presets{grid-template-columns:repeat(3,minmax(0,1fr))}.st-card .ui-mini-preview{height:125px}}
+@media(max-width:380px){.st-name small{font-size:11px}.st-tools input{padding-inline:6px}.st-tools select{padding-inline:5px}.st-head button{padding-inline:6px}}
+.st-room .box{padding:16px}
+.st-room .st-card :is(.ui-mini-orbit,.ui-mini-folio,.ui-mini-relay,.ui-mini-prism,.ui-mini-ticket,.ui-mini-sonar,.ui-mini-stack,.ui-mini-column,.ui-mini-vista,.ui-mini-keypad){color:var(--sample);background-color:#16171f}
+.st-card :is(.ui-mini-orbit,.ui-mini-sonar) i{width:36px;border-radius:50%;outline:1px solid var(--sample);outline-offset:3px;box-shadow:0 0 0 6px #fff2;margin-bottom:4px}
+.st-card .ui-mini-folio i{padding:0;border:3px solid #fdf1dc;border-bottom-width:7px}
+.st-card .ui-mini-keypad span{border-radius:2px;width:20px;box-shadow:-24px 0 #8888,24px 0 #8888,-48px 0 #8888,48px 0 #8888}
+.st-card .ui-mini-relay span{position:absolute;right:15%;width:22px;height:22px;border-radius:7px;box-shadow:none}
+.st-card .ui-mini-relay i{border-radius:12px 2px;transform:translateX(-12px)}
+.st-card .ui-mini-prism i{background:linear-gradient(135deg,#acb5fd,#8f5cca 52%,#57b7ef)}
+.st-card .ui-mini-ticket i{position:relative}
+.st-card .ui-mini-ticket b{background:none;border-top:1px dashed}
+.st-card .ui-mini-stack i{margin:0 6px 7px 0;width:39px;box-shadow:4px 4px #ff91ba,8px 8px #854669}
+.st-card .ui-mini-column b{order:-1;width:60%;height:7px}
+.st-card .ui-mini-vista i{max-width:84px;width:75%;aspect-ratio:1.75;border-radius:18px 18px 3px 3px}
+.st-room .theme-swatch{height:52px}
+.st-room .theme-presets{margin:10px 0}
+.st-room .st-card .ui-mini-folio i{background:linear-gradient(145deg,#ffb779,#be5363 48%,#53295a 49%,#171829);padding:0}
+.st-room .st-head h1{text-transform:none!important}
+.st-room .st-collection{display:flex;align-items:center;justify-content:space-between;margin:16px 0 4px}
+.st-room .st-collection select{min-height:44px;background:var(--bg2);border:1px solid var(--edge);padding:0 10px;border-radius:12px;color:inherit}
+.st-room .sp-custom-grid{display:block}
+.st-room .field span{min-width:0}
+.st-room .st-fold .field{padding:12px 0}
+.st-room .st-fold .field input[type=range]{max-width:45%}
+.st-room .st-fold .field select{font-size:14px}
+.st-room .st-fold .box{padding:0;background:none!important;border:none}
+.st-room .theme-swatch{width:100%;aspect-ratio:auto;height:34px;display:flex;gap:0;padding:0;border-radius:7px}
+.st-room .theme-swatch>*{flex:1;border-radius:0}
+.st-room .theme-preset strong{margin:6px 0 0}
+.st-room .theme-presets{gap:8px}
+.st-room .studio-comfort select{max-width:100%}
+@media(max-width:500px){
+  .st-room .sp-custom-grid .field:has(select){flex-direction:column;align-items:stretch;gap:6px}
+  .st-room .sp-custom-grid .field select{width:100%;max-width:100%}
+}

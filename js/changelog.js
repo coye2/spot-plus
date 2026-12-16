@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.4.0', date: '2026-12-16', title: 'A simpler way to customize Spot+', items: [
+    'Search layouts and finishes, pick colors, and save your whole look in Themes.',
+    'Explore ten new layouts in the Studio collection, from the circular Orbit player to the split controls in Relay.',
+  ]},
   {version: '5.3.3', date: '2026-12-16', title: 'The swipe lands on the next song', items: [
     'The cover you drag is the real one, and the next cover rides in beside it. When you let go, that picture stays. It no longer slides the old cover back and then jumps.',
   ]},

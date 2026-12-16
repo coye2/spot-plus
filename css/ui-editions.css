@@ -1,0 +1,115 @@
+/* Studio layouts use the existing accessible shell tokens. */
+body[data-ui=orbit] {--signal:#84edce;--day:#006657}
+body[data-ui=folio] {--signal:#ffbe90;--day:#893c18}
+body[data-ui=relay] {--signal:#b7ee62;--day:#436500}
+body[data-ui=prism] {--signal:#b6abff;--day:#5940a7}
+body[data-ui=ticket] {--signal:#ffb456;--day:#894600}
+body[data-ui=sonar] {--signal:#64eaff;--day:#00637c}
+body[data-ui=stack] {--signal:#ff91ba;--day:#a11c58}
+body[data-ui=column] {--signal:#ff947f;--day:#ab3119}
+body[data-ui=vista] {--signal:#92c5ff;--day:#215492}
+body[data-ui=keypad] {--signal:#ffdf75;--day:#735200}
+body[data-edition] {
+  --paper:#101116;--panel:#1d1e25;--ink:#fafafc;--secondary:#bdc1ce;--rule:#ffffff26;
+  --mark:var(--signal);--play-ink:#0b0c10;--cut:16px;--sleeve:var(--cut);--pad:8px;--weight:700;
+  --tint:color-mix(in srgb,var(--mark) 13%,var(--panel));
+}
+body[data-edition][data-mode=light] {
+  --paper:#faf9f6;--panel:white;--ink:#181823;--secondary:#535461;--rule:#1515262e;
+  --mark:var(--day);--play-ink:white;
+}
+body[data-edition] :is(.sheet-panel,.searchbox,.box,.chip,.set-group,.bar,dialog){border:1px solid var(--rule);border-radius:var(--cut)}
+body[data-edition] :is(.trow,.library-item){padding-inline:var(--pad);border-bottom:1px solid var(--rule);border-radius:var(--cut)}
+body[data-edition] :is(.trow,.bar,.library-item,.card,.phead) img{border-radius:var(--sleeve)}
+body[data-edition] :is(.nav a.on,.chip.on,.sheet-item:active,.trow:active){color:var(--mark);background:var(--tint);border-radius:var(--cut)}
+body[data-edition] :is(h1,h2,#npTitle,.np-label,.sheet-title,.bar-title){font-family:var(--display,var(--sp-font));font-weight:var(--weight)}
+body[data-edition] :is(.lib-list-header,.phead,.artist-hero,.nav){border-block:1px solid var(--rule)}
+body[data-edition] #np .np-lyrics .ly.on {border-inline-start:3px solid var(--mark);padding-inline-start:12px}
+body[data-edition] #np .np-tabs button {border-radius:var(--cut)}
+body[data-edition] #np .np-label{color:var(--mark)!important;letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+body[data-edition] #np[data-mode=art] #npArt{border-radius:var(--sleeve);display:block;height:auto}
+body[data-edition] #np .np-ctrls {padding:5px;border-radius:var(--cut);background:var(--panel)}
+body[data-edition] #np .np-ctrls .play{border-radius:var(--cut)}
+body[data-edition] #np .np-info{background:var(--paper);color:var(--ink)}
+body[data-edition] #np #npTitle{line-height:1.2}
+body[data-edition] .btn.primary{background:var(--mark);color:var(--play-ink)}
+body[data-ui=orbit]{--cut:36px;--sleeve:50%}
+body[data-ui=orbit] #np[data-mode=art] .np-art{width:min(80cqh,80%,40dvh)}
+body[data-ui=orbit] #np .np-art,.st-card .ui-mini-orbit i{outline:1px solid currentColor;outline-offset:7px;box-shadow:0 0 0 16px var(--tint,#39524e),0 0 0 17px var(--mark,#84edce);color:var(--mark);border-radius:50%}
+body[data-ui=orbit] #np .np-info{padding-left:44px}
+body[data-ui=orbit] #np :is(.np-text,#npArtist){text-align:center}
+body[data-ui=orbit] #np .np-ctrls{border:1px solid var(--mark)}
+body[data-ui=folio]{--display:Georgia,serif;--cut:3px;--pad:0}
+body[data-ui=folio] #np .np-art,.st-card .ui-mini-folio i{background:#fff4df;padding:5% 5% 9%;box-shadow:0 10px 24px #0003}
+body[data-ui=folio] #np[data-mode=art] .np-art{width:min(90cqh,92%,42dvh);padding:min(4vw,3cqh) min(4vw,3cqh) min(7vw,6cqh)}
+body[data-ui=folio] #np .np-art:after{content:"Spot+";position:absolute;bottom:1%;right:6%;font:italic 600 min(14px,4cqh) Georgia;color:#39261c}
+body[data-ui=folio] #np .np-info{border-left:4px solid var(--mark);padding-left:14px}
+body[data-ui=folio] #np .np-ctrls{border-block:3px double var(--rule);background:transparent}
+body[data-ui=relay]{--cut:13px;--sleeve:34px 5px;--weight:850}
+body[data-ui=relay] :is(.trow,.bar,.sheet-panel){border-left:4px solid var(--mark)}
+@media(max-width:767px) and (orientation:portrait){
+  body[data-ui=relay] #np[data-mode=art] .np-info{padding-right:80px}
+  body[data-ui=relay] #np[data-mode=art] .np-ctrls{position:static;justify-content:space-around}
+  body[data-ui=relay] #np[data-mode=art] .np-ctrls .play{position:absolute;right:0;bottom:calc(100% - 68px);width:64px;height:64px}
+  body[data-ui=relay] #np[data-mode=art]:has(.np-lyric-line:not([hidden])) .np-ctrls .play{position:static}
+}
+body[data-ui=prism]{--cut:5px;--sleeve:16%;--weight:800}
+body[data-ui=prism] #np .np-art,.st-card .ui-mini-prism i{clip-path:polygon(15% 0,100% 0,100% 85%,85% 100%,0 100%,0 15%);padding:4px;background:linear-gradient(125deg,#54eeee,#ab83fb,#f7aeee,#83b5ff)}
+body[data-ui=prism] #np[data-mode=art] #npArt{border-radius:0;clip-path:inherit}
+body[data-ui=prism] #np .np-ctrls .icon{background:linear-gradient(140deg,var(--tint),var(--panel));border:1px solid var(--rule);border-radius:8px 2px}
+body[data-ui=prism] :is(.nav,.sheet-panel,.bar){border-top:2px solid var(--mark)}
+body[data-ui=ticket]{--display:monospace;--cut:6px;--sleeve:2px}
+body[data-ui=ticket] :is(.trow,.sheet-item,.library-item){border-bottom:1px dashed var(--secondary)}
+body[data-ui=ticket] #np .np-info{background:var(--tint);padding:6px 12px;border-radius:12px 12px 0 0;border-bottom:2px dashed var(--mark)}
+body[data-ui=ticket] #np .np-seek{padding:3px 12px;background:var(--tint);border-radius:0 0 12px 12px}
+body[data-ui=ticket] #np .np-art:after,.st-card .ui-mini-ticket i:after{content:"";position:absolute;z-index:2;bottom:6%;right:6%;width:28%;height:9%;border:4px solid white;background:repeating-linear-gradient(90deg,#111 0 2px,white 2px 4px,#111 4px 5px,white 5px 6px)}
+body[data-ui=sonar]{--cut:9px;--sleeve:50%;--display:monospace}
+body[data-ui=sonar] #np[data-mode=art] .np-body,.st-card .ui-mini-sonar{background:repeating-radial-gradient(circle,var(--rule,#26849377) 0 1px,transparent 1px 24px),linear-gradient(90deg,transparent 49.8%,#449fb766 50%,transparent 50.2%),var(--panel,#112638);border:1px solid var(--rule);border-radius:var(--cut)}
+body[data-ui=sonar] #np[data-mode=art] .np-art{width:min(68cqh,68%,34dvh)}
+body[data-ui=sonar] #np .np-art{outline:3px double var(--mark);outline-offset:6px}
+body[data-ui=sonar] #np .np-ctrls .icon{border:1px solid var(--mark);border-radius:50%}
+body[data-ui=sonar] :is(.bar,.nav,.box){border-block:3px double var(--mark)}
+body[data-ui=stack]{--cut:26px;--sleeve:20px;--weight:850}
+body[data-ui=stack] #np[data-mode=art] .np-art{width:min(86cqh,82%,39dvh);transform:translate(-6px,-6px)}
+body[data-ui=stack] #np .np-art,.st-card .ui-mini-stack i{box-shadow:6px 6px var(--mark,#ff91ba),12px 12px var(--tint,#854669)}
+body[data-ui=stack] :is(.trow,.library-item){background:var(--panel);margin-bottom:6px}
+body[data-ui=stack] #np .np-ctrls{border-radius:50px;background:var(--tint);box-shadow:0 4px var(--mark)}
+body[data-ui=column]{--cut:0px;--weight:900;--pad:2px}
+body[data-ui=column] :is(h1,.bar-title,#npTitle,.sheet-title){text-transform:uppercase;letter-spacing:-.04em}
+body[data-ui=column] :is(.lib-list-header,.bar,.searchbox){border-block:2px solid var(--ink)}
+body[data-ui=column] #np .np-ctrls{border-block:2px solid var(--mark);background:none}
+@media(max-width:767px) and (orientation:portrait){
+  body[data-ui=column] #np[data-mode=art] .np-body{margin-top:98px}
+  body[data-ui=column] #np[data-mode=art] .np-foot{position:static}
+  body[data-ui=column] #np[data-mode=art] .np-info{position:absolute;top:calc(var(--st) + 54px);left:20px;right:20px;border-top:3px solid var(--ink)}
+  body[data-ui=column] #np[data-mode=art] #npTitle{font-size:clamp(25px,8vw,36px)}
+}
+body[data-ui=vista]{--cut:24px;--sleeve:14px}
+body[data-ui=vista] #np[data-mode=art] .np-body{background:linear-gradient(transparent,var(--tint) 70%,transparent);padding:0}
+body[data-ui=vista] #np[data-mode=art] .np-art{width:100%;max-width:550px}
+body[data-ui=vista] #np[data-mode=art] #npArt{aspect-ratio:1.45;max-height:95cqh;object-fit:cover;border-radius:80px 80px 14px 14px}
+body[data-ui=vista] #np .np-ctrls{background:var(--tint);box-shadow:0 8px 18px #0002;border:1px solid var(--rule);margin-inline:5%}
+body[data-ui=vista] :is(.nav,.sheet-panel){border-radius:24px 24px 0 0}
+body[data-ui=keypad]{--cut:12px;--sleeve:8px;--display:monospace}
+body[data-ui=keypad] :is(.bar,.set-row,.trow,.searchbox){box-shadow:inset 0 -3px var(--rule)}
+body[data-ui=keypad] #np .np-info{box-shadow:inset 0 3px 8px #0003;background:var(--tint);padding:6px 10px;border-radius:10px}
+body[data-ui=keypad] #np .np-ctrls{display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr 1fr;gap:5px;padding:8px 8px 12px}
+body[data-ui=keypad] #np .np-ctrls .icon{width:100%;height:56px;background:var(--tint);border-radius:9px;box-shadow:0 4px var(--rule),inset 0 1px 1px #fff4}
+body[data-ui=keypad] #np .np-ctrls .icon:active{transform:translateY(3px);box-shadow:none}
+body[data-edition] #np[data-mode=art] .np-art{overflow:hidden;border-radius:var(--sleeve)}
+body[data-edition] #np .np-tabs button.on{background:var(--mark)!important;color:var(--play-ink)!important;box-shadow:none}
+body[data-edition] #np .np-text{min-width:0}
+body[data-edition] #np #npTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-edition] .phead{background:var(--tint);border-radius:var(--cut);padding:14px}
+body[data-edition] .phead .phead-art{border-radius:var(--sleeve)}
+/* Keep custom palette values from the root before the shared shell maps its tokens. */
+:root{--look-bg:var(--canvas);--look-panel:var(--bg2);--look-text:var(--text);--look-muted:var(--muted);--look-mark:var(--accent-text)}
+body[data-edition][data-mode]{--ink:var(--look-text);--secondary:var(--look-muted)}
+body[data-edition][data-mode]:is(:not([data-theme=pine]),[data-custom-palette=yes]){
+  --paper:var(--look-bg);--panel:var(--look-panel);--mark:var(--look-mark)
+}
+body[data-edition] #np .np-art img.np-art-next{position:absolute;inset:0;border-radius:var(--sleeve);width:100%;height:100%}
+body[data-ui=vista] #np[data-mode=art] .np-art{border-radius:80px 80px 14px 14px}
+body[data-ui=prism] #np[data-mode=art] .np-art{border-radius:0}
+body[data-ui=prism] #np .np-art img.np-art-next{inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);clip-path:inherit;border-radius:0}
+body[data-ui=folio] #np .np-art img.np-art-next{inset:min(4vw,3cqh);width:calc(100% - 2 * min(4vw,3cqh));height:auto;aspect-ratio:1}
