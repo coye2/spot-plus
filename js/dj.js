@@ -115,7 +115,7 @@ export async function start(prompt='',{change=false}={}){
   if(change&&tracks.length>1){const offset=(Math.max(0,tracks.findIndex(t=>t.id===player.current()?.id))+1)%tracks.length;tracks=[...tracks.slice(offset),...tracks.slice(0,offset)];}
   state.active=true;state.tracks=tracks;state.message=reason;state.busy=false;announced=tracks[0].id;trackCount=0;
   if (player.playList(tracks,0,{shuffle:false}) === false) {
-    state.message = 'Daily limit reached. Star Spot+ on GitHub and verify it to unlock full access.';
+    state.message = 'Could not start this mix. Try again.';
     emit();
     return;
   }

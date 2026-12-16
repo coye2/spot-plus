@@ -38,6 +38,7 @@ async function warmOne(track) {
     if (hasIntro(track.id, fmt)) { await promoteIntro(track.id, fmt); attempts.set(track.id, 99); return; }
     spent++;
     const res = await fetch(src.url, {signal: ctl.signal, cache: 'no-store', headers: {Range: `bytes=0-${INTRO_BYTES - 1}`}});
+    if (!ctl.signal.aborted && !res.ok) api.relayResponse(track.id, src.url, res.status, res.headers.get('retry-after'));
     if (res.status !== 206 || !res.body) { res.body?.cancel?.().catch?.(() => {}); return; }
     const reader = res.body.getReader();
     const pieces = [];

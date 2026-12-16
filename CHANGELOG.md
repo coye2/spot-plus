@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.4.3 — Faster starts when a server is busy
+_2026-12-16_
+
+- One busy server no longer pauses backups for hours or shows a daily playback limit. Skipping cancels the old song’s outstanding audio requests.
+- Saved openings can start without waiting for another song lookup. A failed download now tries a different route.
+
 ## 5.4.2 — Smoother cover swipes
 _2026-12-16_
 

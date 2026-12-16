@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.4.3', date: '2026-12-16', title: 'Faster starts when a server is busy', items: [
+    'One busy server no longer pauses backups for hours or shows a daily playback limit. Skipping cancels the old song’s outstanding audio requests.',
+    'Saved openings can start without waiting for another song lookup. A failed download now tries a different route.',
+  ]},
   {version: '5.4.2', date: '2026-12-16', title: 'Smoother cover swipes', items: [
     'Covers glide side by side and slow down as they settle. Swipe right to go straight to the previous song, even after three seconds.',
   ]},

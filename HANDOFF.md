@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.4.3 (2026-12-16) — Instant starts and busy relays
+The iPhone report showed a 502 followed by a long plain URL retry. Separately, a single 429 could show a daily limit and suppress backups for hours. Scope throttling to the responding server, honor Retry-After, and keep 502 refusals specific to a song. Use saved upload metadata before lookup, give cold requests a backup after 700 ms, cancel every pending download on skip and exclude attempted URLs on cold fallback. No Worker changes. Five new regression tests cover saved starts, throttling, failures, timeouts and cancellation. Tested the built Chromium player with synthetic AAC, delayed continuation, 502 and hung primary. No physical iPhone test. Changelog, build, check and lint passed. Tests had 572 passes and four skips. Shell spotplus-shell-v5430.
+
 ## 5.4.2 (2026-12-16) — Smooth cover swipes
 Reproduced the diagonal jump from the iPhone recording in Wave. A later relative positioning rule put the next cover one image below the first. Keep both in the same slot, measure once, update at frame cadence, ease the release and reconcile with the current song. A right swipe goes to the previous track while the button still restarts after three seconds. Checked alignment in all 44 layouts at 390×844 and 375×667 in Chromium with sample covers, plus touch cancellation, short drags, rapid reversals and reduced motion. No physical iPhone test. Changelog, build, lint and check passed. Tests had 567 passes and four skips. Shell spotplus-shell-v5420.
 

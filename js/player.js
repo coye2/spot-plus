@@ -422,9 +422,18 @@ function assignSrc(url, plainRetry = false) {
           introPromise,
           onOpening: () => { if (pendingPlay && !userPaused) audio.play().catch(() => {}); },
           onIntroUsed: markIntroHit,
+          onResponse: (url, status, retryAfter) => {
+            if (gen !== activeGen) return;
+            api.relayResponse(track?.id, url, status, retryAfter);
+            const region = new URL(url);
+            if (status >= 400) logPlayback(`gapless: ${region.hostname.split('.')[0]} returned ${status}`);
+            else if (state.source?.kind === 'ytrelay' && region.origin !== src.relayRegion) {
+              const original = new URL(src.url);
+              state.source = {...state.source, relayRegion: region.origin, url: region.origin + original.pathname + original.search};
+            }
+          },
           onIntro: (headers, pieces) => { if (track?.id) saveIntro(track.id, fmt, headers, joinPieces(pieces)); },
           onIntroBad: (why) => { if (track?.id) { dropIntro(track.id, fmt); logPlayback(`saved opening dropped: ${why}`); } }});
-      if (intro) markIntroHit();
       logPlayback(`gapless stream on, ${intro ? 'opening from the phone' : introPromise ? 'loading saved opening' : 'streaming'} "${track?.title || '?'}"${intro || introPromise ? '' : ' as it downloads'}`);
     } catch (e) {
       logPlayback(`gapless stream unavailable (${e?.message || e})`);
@@ -680,9 +689,8 @@ function recoverMedia(mediaErr = null) {
   const relayFailed = failed?.kind === 'ytrelay';
   // Automatic: when every region has just refused the song (all asked at once, each with every upload), more
   // relay tries would only add seconds of silence, so the backup plays it now.
-  if (relayFailed) api.checkWorkerLimit?.();
   const refusedEverywhere = relayFailed && store.getSettings().source === 'auto' && api.relayRefusedEverywhere?.(cur.id);
-  if (!state.offline && !cur.local && failed && !failed.preview && !refusedEverywhere && !api.workerLimited?.() && errRetries < (relayFailed ? (store.getSettings().source === 'auto' ? api.relayRegionsUp().length : 6) : 2)) {
+  if (!state.offline && !cur.local && failed && !failed.preview && !refusedEverywhere && (!relayFailed || !api.workerLimited?.()) && errRetries < (relayFailed ? (store.getSettings().source === 'auto' ? api.relayRegionsUp().length : 6) : 2)) {
     errRetries++;
     // A relay stream that drops is usually YouTube refusing that one upload for a moment: try again from the
     // same spot, preferring another upload of the song, instead of giving up on the relay for this song.
@@ -1559,7 +1567,10 @@ async function load(opts = {}) {
       // Auto may fall back to YouTube's official player (full songs) before a 30-second preview.
       // No ads: YouTube's player (which plays the uploader's ads) is used only when chosen in Settings.
       const allowEmbed = store.getSettings().source === 'youtube';
-      const r = opts.sourceOverride || await api.resolve(t, { skip: skipList, signal: controller.signal, cors: effectsOn(), allowEmbed });
+      const r = opts.sourceOverride || await api.resolve(t, {
+        skip: skipList, signal: controller.signal, cors: effectsOn(), allowEmbed,
+        opening: !opts.keepSkip && !opts.startAt && prefersAac() && seamlessEligible(),
+      });
       if (my !== token) return;
       if (r.kind === 'youtube-embed' && !allowEmbed) {
         throw new Error('No audio server answered. Try another source in Settings, a 30-second preview, or a local audio file.');
@@ -2053,7 +2064,17 @@ const seamless = new SeamlessStream({
     }
     const at = position();
     seamless.detach();
-    if (current()) load({ startAt: at, trigger: 'gapless-fallback', keepSkip: true });
+    const track = current(), failed = state.source;
+    if (!track) return;
+    let sourceOverride;
+    if (err?.triedUrls && failed?.kind === 'ytrelay') {
+      memoryEngine.forgetStream(api.streamKey(track));
+      sourceOverride = api.retryRelaySource(failed, track.id, err.triedUrls);
+      if (!sourceOverride && store.getSettings().source === 'auto' && failed.instance && !skipList.includes(failed.instance)) {
+        skipList.push(failed.instance);
+      }
+    }
+    load({ startAt: at, trigger: 'gapless-fallback', keepSkip: true, sourceOverride, autoplay: pendingPlay && !userPaused });
   },
 });
 /** For tests and the playback report. */

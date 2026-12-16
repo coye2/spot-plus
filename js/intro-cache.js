@@ -157,6 +157,11 @@ export function promoteIntros(tracks, fmts = ['aac', 'low']) {
   }
 }
 
+// Metadata alone can identify the exact relay file before the disk read finishes.
+export function savedOpeningVideo(trackId, fmt) {
+  const vid = memo.get(keyOf(trackId, fmt))?.vid;
+  return /^[\w-]{11}$/.test(vid || '') ? vid : '';
+}
 export const hasIntro = (trackId, fmt) => memo.has(keyOf(trackId, fmt));
 
 /** Forget an intro whose continuation did not match (the upload changed or was removed). */

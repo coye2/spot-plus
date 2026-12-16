@@ -347,18 +347,13 @@ export class SeamlessStream {
     // Fetch the rest now, but do not append it until Safari has a chance to play the opening.
     // Keeping the buffer updating through the whole file held the playing event until the download finished
     // (iPhone report, 2026-12-14: bytes at 86 ms, sound at 1,361 ms).
-    const fetching = this.race(gen, urls, intro ? {from, intro} : {}).catch((e) => {
-      if (intro && e?.introMismatch) meta.onIntroBad?.(e.message);
+    const [won] = await Promise.all([
+      this.race(gen, urls, {from, intro, onResponse: meta.onResponse}),
+      intro && this.letPlaybackStart(gen),
+    ]).catch((e) => {
+      if (gen === this.generation && intro && e?.introMismatch) meta.onIntroBad?.(e.message);
       throw e;
     });
-    if (intro) await this.letPlaybackStart(gen);
-    let won;
-    try {
-      won = await fetching;
-    } catch (e) {
-      if (intro && e?.introMismatch) meta.onIntroBad?.(e.message);
-      throw e;
-    }
     if (!won) return;
     const {reader, first, from: winner, headers} = won;
     if (winner !== urls[0]) this.hooks.log?.(`gapless: ${new URL(winner).host.split('.')[0]} answered first`);
@@ -414,23 +409,27 @@ export class SeamlessStream {
    * Ask the first URL; if it hasn't sent any audio within HEDGE_MS, also ask the next one (and so on). The first to
    * deliver audio wins and the others are cancelled. A relay that hangs used to cost up to 12 s (WebKit, 2026-12-11).
    */
-  race(gen, urls, {from = 0, intro = null} = {}) {
-    const HEDGE_MS = 1600; // normal first audio arrives within ~1.3 s (WebKit and Chrome tests)
+  race(gen, urls, {from = 0, intro = null, onResponse} = {}) {
+    const HEDGE_MS = intro ? 1600 : 700; // A local opening already covers the wait.
     return new Promise((resolve, reject) => {
       const live = new Map(); let done = false, launched = 0, failed = 0, timer = 0;
       const finish = (value, err) => {
-        if (done) return; done = true; clearTimeout(timer); this.joinRace = null;
+        if (done) return; done = true; clearTimeout(timer); clearTimeout(deadline); this.joinRace = null;
         for (const [u, c] of live) if (!value || u !== value.from) { try { c.abort(); } catch { /* gone */ } }
-        if (value) { this.download = live.get(value.from); resolve(value); } else reject(err);
+        if (value) { this.download = live.get(value.from); resolve(value); } else { this.download = null; reject(err); }
       };
       const launch = () => {
         if (done || launched >= urls.length) return;
         const u = urls[launched++], ctrl = new AbortController();
         live.set(u, ctrl);
-        this.download = ctrl;
         (async () => {
           const res = await fetch(u, {signal: ctrl.signal, cache: 'no-store', ...(from ? {headers: {Range: `bytes=${from}-`}} : {})});
-          if (!res.ok || !res.body) throw new Error(`stream download failed (${res.status})`);
+          if (done || gen !== this.generation) { ctrl.abort(); return; }
+          if (!res.ok || !res.body) {
+            res.body?.cancel?.().catch?.(() => {});
+            onResponse?.(u, res.status, res.headers?.get?.('retry-after'));
+            throw new Error(`stream download failed (${res.status})`);
+          }
           if (intro) {
             // The rest must be the same file as the saved opening: same upload, format and length, starting where it ends.
             const range = res.headers.get('content-range') || '';
@@ -450,16 +449,24 @@ export class SeamlessStream {
           if (chunk.done) throw new Error('stream sent no audio');
           if (gen !== this.generation) { ctrl.abort(); return finish(null, new Error('replaced')); }
           if (done) { reader.cancel().catch(() => {}); return; }
+          onResponse?.(u, res.status);
           finish({reader, first: chunk.value, from: u, headers: res.headers});
         })().catch((e) => {
           if (e && typeof e === 'object') e.network = true; // a server or connection failure, not the audio engine
           live.delete(u);
           if (done) return;
-          if (++failed >= urls.length) finish(null, e);
+          if (++failed >= urls.length) {
+            if (!intro) e.triedUrls = urls.slice(0, launched);
+            finish(null, e);
+          }
           else { clearTimeout(timer); launch(); arm(); } // a fast failure moves straight on to the next region
         });
       };
       const arm = () => { clearTimeout(timer); if (launched < urls.length) timer = setTimeout(() => { launch(); arm(); }, HEDGE_MS); };
+      // Detaching must stop every pending request and disarm the hedge timer.
+      const deadline = setTimeout(() => finish(null, Object.assign(new Error('audio response timed out'),
+        {network: true, triedUrls: intro ? null : urls.slice(0, launched)})), intro ? 8500 : 5500);
+      this.download = {abort: () => finish(null, new Error('replaced'))};
       // A region that just said it has the song ready joins the race at once (instead of restarting the stream).
       this.joinRace = (u) => {
         if (done || !u || live.has(u)) return false;

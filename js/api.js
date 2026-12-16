@@ -3,6 +3,7 @@
 //   Audio    : public Piped / Invidious instances (the same idea Spotube uses: match the song on YouTube)
 //   Lyrics   : LRCLib (time-synced)
 // Requests go from the listener's browser to public providers; availability and CORS vary.
+import { savedOpeningVideo } from './intro-cache.js';
 import { findLyrics } from './lyrics-lookup.js';
 import { getSettings, getVideoCache, setVideoCache } from './store.js';
 import {loopQuality, networkTimeoutMs, prefersAac} from './playback-policy.js';
@@ -627,7 +628,9 @@ export const relayReport = () => RELAY_REGIONS.map((b) => {
 });
 const regionRest = new Map();
 export function restRelayRegion(base, ms = 90e3) { if (base) regionRest.set(base, Date.now() + ms); }
-const regionResting = (base) => (regionRest.get(base) || 0) > Date.now();
+const rateUntil = new Map();
+const throttled = base => (rateUntil.get(base) || 0) > Date.now();
+const regionResting = base => throttled(base) || (regionRest.get(base) || 0) > Date.now();
 // All regions are deployed, so all are used from the first tap (waiting for health checks made the first song of a
 // session go through the main server alone). A region whose server answers that it has no relay (or isn't there)
 // is dropped; a check that couldn't connect (offline, waking up) changes nothing.
@@ -641,7 +644,7 @@ function checkRelayRegions() {
   for (const base of RELAY_REGIONS.filter((b) => b !== MAIN_REGION)) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
     fetch(base + '/health', {credentials: 'omit', signal: ctl.signal})
-      .then(async (r) => { noteWorkerLimit(r.status); if (r.status === 429) return; const h = r.ok ? await r.json().catch(() => null) : null; if (h?.relay) regionsUp.add(base); else regionsUp.delete(base); })
+      .then(async (r) => { noteWorkerLimit(r.status, 0, base, r.headers?.get?.('retry-after')); if (r.status === 429 || r.status >= 500) return; const h = r.ok ? await r.json().catch(() => null) : null; if (h?.relay) regionsUp.add(base); else regionsUp.delete(base); })
       .catch(() => {}).finally(() => clearTimeout(t));
   }
 }
@@ -650,7 +653,7 @@ function relayRegion() {
   checkRelayRegions();
   // Best odds first; equal odds keep the measured order (Europe first).
   const awake = RELAY_REGIONS.filter((b) => regionsUp.has(b) && !regionResting(b) && keepRegion(b)).sort((a, b) => regionOdds(b) - regionOdds(a));
-  return awake[0] || relayRegionsUp().sort((a, b) => (regionRest.get(a) || 0) - (regionRest.get(b) || 0))[0];
+  return awake[0] || relayRegionsUp().filter(b => !throttled(b)).sort((a, b) => (regionRest.get(a) || 0) - (regionRest.get(b) || 0))[0];
 }
 // Uploads YouTube just refused are tried last for a few minutes, so a retry lands on another upload.
 const relayAvoid = new Map();
@@ -681,7 +684,7 @@ const refusedFor = (trackId, region) => (relayRefused.get(trackId)?.get(region) 
 /** True when every region refused this song just now (each tried with all its uploads) and none is still asking. */
 export const relayRefusedEverywhere = (trackId) => !!trackId && !relayWarming.has(trackId) && relayRegionsUp().every((b) => refusedFor(trackId, b));
 /** Regions to ask for this song, best first: awake, and not refused for it lately. */
-/** Racing (3.6): the same song on the next-best regions, to ask if the first hasn't sent audio within ~2 s. */
+/** Racing (3.6): the same song on the next-best regions, to ask if the first hasn't sent audio promptly. */
 export function relayHedgeUrls(url, trackId = '', n = 3) {
   if (workerLimited()) return [];
   let u; try { u = new URL(url); } catch { return []; }
@@ -692,24 +695,37 @@ function regionsFor(trackId) {
   return relayRegionsUp().filter((b) => !regionResting(b) && !refusedFor(trackId, b) && keepRegion(b)).sort((a, b) => regionOdds(b) - regionOdds(a));
 }
 const relayReadyListeners = new Set();
-// Cloudflare's free plan allows 100,000 requests a day across all Spot+ servers. When it answers 429 (limit
-// reached), extra requests (hedges, warm-ups, region checks) stop until the next day's reset.
-let limitedUntil = 0;
-export function noteWorkerLimit(status, latencyMs = 0) {
-  scheduler.noteStatus(status, latencyMs);
-  if (status !== 429) return;
-  const reset = new Date(); reset.setUTCHours(24, 0, 30, 0);
-  const first = limitedUntil <= Date.now();
-  limitedUntil = Math.min(reset.getTime(), Date.now() + 6 * 3600e3);
-  if (first) globalThis.dispatchEvent?.(new CustomEvent('spotplus-limit', {detail: {until: reset.getTime()}}));
+// A 429 only describes the endpoint that returned it. Keep other regions,
+// local playback and saved openings available. Honor explicit retry times.
+export function retryDelay(value, now = Date.now()) {
+  if (/^\d+$/.test(value || '')) return Number(value)*1000;
+  const date = Date.parse(value || '');
+  return Number.isFinite(date) ? Math.max(0,date-now) : 30000;
 }
-export const workerLimited = () => limitedUntil > Date.now();
-let limitCheckedAt = 0;
-/** After a relay song fails: is the daily limit the reason? (asks at most every 10 minutes) */
-export function checkWorkerLimit() {
-  if (Date.now() - limitCheckedAt < 600e3 || typeof fetch !== 'function') return;
-  limitCheckedAt = Date.now();
-  fetch(MAIN_REGION + '/health', {credentials: 'omit'}).then((r) => noteWorkerLimit(r.status)).catch(() => {});
+export function noteWorkerLimit(status, latencyMs = 0, region = '', retryAfter = '') {
+  scheduler.noteStatus(status, latencyMs);
+  if (status === 429 && RELAY_REGIONS.includes(region)) {
+    rateUntil.set(region, Math.max(rateUntil.get(region)||0, Date.now()+retryDelay(retryAfter)));
+  }
+}
+export const workerLimited = () => relayRegionsUp().every(throttled);
+
+export function relayResponse(trackId, url, status, retryAfter) {
+  let region;
+  try { region = new URL(url).origin; } catch { return; }
+  if (!RELAY_REGIONS.includes(region)) return;
+  noteWorkerLimit(status, 0, region, retryAfter);
+  if (status >= 500 || status === 403 || status === 404) refuseRelayRegion(trackId, region, 30000);
+  if (status >= 200 && status < 300) relayRefused.get(trackId)?.delete(region);
+}
+
+/** For a failed stream, try a different region before repeating any failed URL. */
+export function retryRelaySource(source, trackId, triedUrls = []) {
+  if (source?.kind !== 'ytrelay' || !source.url) return null;
+  const url = relayHedgeUrls(source.url, trackId, RELAY_REGIONS.length).find(u => !triedUrls.includes(u));
+  if (!url) return null;
+  const region = new URL(url).origin;
+  return {...source, url, relayRegion:region, warm:warmRegion(trackId)===region, cacheLayer:'retry'};
 }
 /** Called with (trackId, region) when a region is found to have a song ready. */
 export const onRelayReady = (fn) => { relayReadyListeners.add(fn); return () => relayReadyListeners.delete(fn); };
@@ -747,7 +763,8 @@ function probeRegions(trackId, regions, path, signal) {
       fetch(region + path, {method: 'HEAD', headers: {Range: 'bytes=0-1'}, credentials: 'omit', signal: ctl.signal})
         .then((r) => {
           if (settled) return;
-          noteWorkerLimit(r.status, performance.now() - started);
+          noteWorkerLimit(r.status, performance.now() - started, region, r.headers?.get?.('retry-after'));
+          if (r.status === 429) return;
           if (r.status !== 206 && r.status !== 200) throw new Error('refused');
           const hdrDur = Number(r.headers?.get?.('X-Spotplus-Duration') || 0);
           relayWarm.set(trackId, {region, until: Date.now() + WARM_MS, duration: Number.isFinite(hdrDur) && hdrDur > 0 ? hdrDur : 0});
@@ -818,12 +835,11 @@ export async function relayStream(track, signal, matches, { prewarm = false, for
   const alt = [...all.filter((v) => v !== id && !avoided(v)), ...all.filter((v) => v !== id && avoided(v))].slice(0, 3);
   const warm = track?.id ? warmRegion(track.id) : '';
   const region = warm || (track?.id && regionsFor(track.id)[0]) || relayRegion();
+  if (!region) throw new Error('Audio servers are busy');
   // Cold start: while this region is asked, one secondary region is hedged ONLY for interactive playback
   // (never during background prewarm, where warmRelaySource already probes 1 region cleanly).
   if (!prewarm && !warm && track?.id && !relayWarming.has(track.id) && !workerLimited()) {
-    // Two other regions: YouTube refuses whole regions at times (one refused every song in a test), and with a single
-    // backup an unlucky pair meant a 5-second stall. Still far below asking all five for every song.
-    const hedge = regionsFor(track.id).filter((b) => b !== region).slice(0, 2);
+    const hedge = regionsFor(track.id).filter((b) => b !== region).slice(0, 1);
     if (hedge.length) probeRegions(track.id, hedge, relayUrl('', id, alt, fmt)).catch(() => {});
   }
   return {url: relayUrl(region, id, alt, fmt), relayRegion: region, warm: !!warm, mime: fmt.includes('opus') ? 'audio/webm' : 'audio/mp4',
@@ -903,6 +919,7 @@ async function fetchBridgeItems(q, signal) {
         telemetry.recordRelayRequest('match');
         const r = await fetch(MATCH_ENDPOINT + '?q=' + encodeURIComponent(q), {signal: ctl.signal, credentials: 'omit'});
         noteWorkerLimit(r.status, performance.now() - started);
+        if (r.status === 429) matchDown = Date.now() + retryDelay(r.headers?.get?.('retry-after'));
         if (r.status === 404) matchDown = Date.now() + 3600e3;
         if (!r.ok) throw new Error('Match lookup unavailable');
         const items = ((await r.json()).items || []).slice(0, 12);
@@ -1981,12 +1998,14 @@ function refreshCachedRelay(track, hit, { interactive = false, includePrimary = 
   const curRegion = hit.relayRegion || '';
   const curHealthy = curRegion && regionsUp.has(curRegion) && !regionResting(curRegion) && !(track?.id && refusedFor(track.id, curRegion));
   const region = liveWarm || (curHealthy ? curRegion : ((track?.id && regionsFor(track.id)[0]) || relayRegion()));
+  if (!region) throw new Error('Audio servers are busy');
   const updated = region !== curRegion
     ? { ...hit, url: region + path, relayRegion: region, warm: !!liveWarm }
     : { ...hit, warm: !!liveWarm };
-  if (interactive && !liveWarm && track?.id && !relayWarming.has(track.id) && !workerLimited()) {
+  if (interactive && !liveWarm && track?.id && !relayWarming.has(track.id) && !workerLimited()
+      && !savedOpeningVideo(track.id, relayFormat())) {
     const candidates = regionsFor(track.id);
-    const hedge = (includePrimary ? candidates : candidates.filter((b) => b !== region)).slice(0, 2);
+    const hedge = (includePrimary ? candidates : candidates.filter((b) => b !== region)).slice(0, 1);
     if (hedge.length) probeRegions(track.id, hedge, path).catch(() => {});
   }
   return updated;
@@ -1996,6 +2015,16 @@ export async function resolve(t,options={}) {
   if(t?.direct){options.signal?.throwIfAborted();return {url:t.direct,mime:t.mime||'audio/mpeg',bitrate:128000,kind:'direct',instance:host(t.direct),cacheLayer:'direct'};}
   const settings=getSettings(),allowEmbed=!!(options.allowEmbed&&settings.source==='youtube'),key=streamKey(t,settings);
   let hit=!options.skip?.length&&cachedStream(key);
+  if (hit?.kind==='ytrelay' && workerLimited()) hit=null;
+  // A saved opening is tied to a validated upload. Avoid waiting on a cold
+  // catalog search or an in-flight prewarm before starting that exact file.
+  if (!hit && options.opening && !options.skip?.length && settings.source==='auto' && !workerLimited()) {
+    const vid=savedOpeningVideo(t.id, relayFormat());
+    const chosen=getVideoCache(t.id);
+    if (vid && !avoided(vid) && (!chosen?.manual || chosen.id===vid)) {
+      return relayStream(t,options.signal,[{id:vid}],{prewarm:true,force:true});
+    }
+  }
   // A saved 30-second clip must not block a new search for the full song.
   if(hit?.preview && settings.source==='auto') hit=null;
   if(hit&&(!options.fullOnly||(!hit.preview&&hit.kind!=='youtube-embed'))&&(allowEmbed||hit.kind!=='youtube-embed')&&(!options.cors||(hit.kind!=='youtube-embed'&&await corsOK(hit.url)))){
@@ -2005,7 +2034,7 @@ export async function resolve(t,options={}) {
   }
   if(options.skip?.length)forget(key);
   const warm=warmups.get(key);
-  if(warm&&!options.skip?.length){try {const stream=await abortable(warm,options.signal);options.signal?.throwIfAborted();if(!(stream.preview&&settings.source==='auto')&&(!options.fullOnly||(!stream.preview&&stream.kind!=='youtube-embed'))&&(allowEmbed||stream.kind!=='youtube-embed')&&(!options.cors||(stream.kind!=='youtube-embed'&&await corsOK(stream.url)))){const check=validateSourceCandidate(stream,{canPlay:mime=>!!probe?.canPlayType(mime),requireCors:options.cors,corsKnown:knownCors});if(check.ok){telemetry.recordCoalescedRequest();return {...refreshCachedRelay(t, stream, { interactive: !options.prewarm }),cacheLayer:'prewarm'};}}}catch {options.signal?.throwIfAborted();}}
+  if(warm&&!options.skip?.length&&!workerLimited()){try {const stream=await abortable(warm,options.signal);options.signal?.throwIfAborted();if(!(stream.preview&&settings.source==='auto')&&(!options.fullOnly||(!stream.preview&&stream.kind!=='youtube-embed'))&&(allowEmbed||stream.kind!=='youtube-embed')&&(!options.cors||(stream.kind!=='youtube-embed'&&await corsOK(stream.url)))){const check=validateSourceCandidate(stream,{canPlay:mime=>!!probe?.canPlayType(mime),requireCors:options.cors,corsKnown:knownCors});if(check.ok){telemetry.recordCoalescedRequest();return {...refreshCachedRelay(t, stream, { interactive: !options.prewarm }),cacheLayer:'prewarm'};}}}catch {options.signal?.throwIfAborted();}}
   // Single-flight foreground coalescing: identical concurrent resolves share one upstream call.
   const flightKey=!options.skip?.length?`${key}|${!!options.cors}|${!!options.fullOnly}|${allowEmbed}`:'';
   if(flightKey&&inFlightResolves.has(flightKey)){
@@ -2055,7 +2084,7 @@ export function onEmbedFound(fn){embedHook=typeof fn==='function'?fn:null;}
 export function prewarm(t,{interactive=false}={}){
   if(!t||t.local||t.direct||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||''))return;
   const settings=getSettings(),allowEmbed=settings.source==='youtube',key=streamKey(t,settings);if(warmups.has(key))return warmups.get(key);
-  const hit=cachedStream(key);if(hit&&!(hit.preview&&settings.source==='auto')&&(allowEmbed||hit.kind!=='youtube-embed')){if(hit.kind==='youtube-embed')try{embedHook?.(hit.videoId);}catch{}return Promise.resolve({...refreshCachedRelay(t, hit, { interactive, includePrimary: true }),cacheLayer:'memory'});}
+  const hit=cachedStream(key);if(hit&&!(hit.kind==='ytrelay'&&workerLimited())&&!(hit.preview&&settings.source==='auto')&&(allowEmbed||hit.kind!=='youtube-embed')){if(hit.kind==='youtube-embed')try{embedHook?.(hit.videoId);}catch{}return Promise.resolve({...refreshCachedRelay(t, hit, { interactive, includePrimary: true }),cacheLayer:'memory'});}
   warmConnections();
   // Keep up to two bounded predictive resolves (current/next).
   if(warmControllers.size>=2){const oldest=warmControllers.keys().next().value;warmControllers.get(oldest).abort();warmControllers.delete(oldest);warmups.delete(oldest);}

@@ -4417,12 +4417,6 @@ function pickSuggestion(it,input){
 suggest.attach($('#globalQ'),{data:suggestData,pick:pickSuggestion});
 new MutationObserver(()=>{const q=$('#q');if(q&&!q.dataset.suggest)suggest.attach(q,{data:suggestData,pick:pickSuggestion});}).observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
 
-// When the Spot+ servers reach the free plan's daily limit, say so plainly (once) instead of failing song by song.
-addEventListener('spotplus-limit',(e)=>{
-  const at=new Date(e.detail?.until||Date.now()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-  toast(`Spot+ servers are very busy today and hit their daily limit. Music is back at ${at}.`);
-});
-
 // Spot+ 4.0: once the app has settled, save the openings of the newest liked songs (iPhone, gently).
 setTimeout(() => { try { warmLiked(25); } catch { /* not ready */ } }, 9000);
 
