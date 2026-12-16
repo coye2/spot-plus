@@ -49,6 +49,27 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+.ui-group { margin: 0 0 8px; }
+.ui-group-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ui-group-toggle strong { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+.ui-group-toggle span { color: var(--muted); font-size: 13px; }
+.ui-group.is-closed .ui-style-cards,
+.ui-group.is-closed .ui-finish { display: none; }
 .ui-style-card {
   position: relative;
   text-align: left;

@@ -605,6 +605,17 @@ async function loadRelayHealth() {
   } catch { /* offline or GitHub unreachable: keep what we have */ }
 }
 if (globalThis.document && typeof fetch === 'function') setTimeout(loadRelayHealth, 1200);
+/** Germany stays out once this phone has seen it lose. Europe rests once its own recent answers are poor. */
+export function relayRegionKept(base, { odds = 1, samples = 0 } = {}) {
+  const id = String(base || '');
+  const de = id.includes('relay-de.');
+  const eu = id.includes('relay-eu.');
+  if (!de && !eu) return true;
+  if (samples < 1.5) return true;
+  return de ? odds >= 0.5 : odds >= 0.55;
+}
+const regionSamples = (base) => { const r = regionScore[base] || {ok: 0, fail: 0}; return (r.ok || 0) + (r.fail || 0); };
+const keepRegion = (base) => relayRegionKept(base, { odds: regionOdds(base), samples: regionSamples(base) });
 const regionOdds = (base) => {
   const r = regionScore[base] || {ok: 0, fail: 0}, p = healthPrior[base];
   return p == null ? (r.ok + 1) / (r.ok + r.fail + 2) : (r.ok + 1 + 6 * p) / (r.ok + r.fail + 2 + 6);
@@ -638,7 +649,7 @@ export const relayRegionsUp = () => RELAY_REGIONS.filter((b) => regionsUp.has(b)
 function relayRegion() {
   checkRelayRegions();
   // Best odds first; equal odds keep the measured order (Europe first).
-  const awake = RELAY_REGIONS.filter((b) => regionsUp.has(b) && !regionResting(b)).sort((a, b) => regionOdds(b) - regionOdds(a));
+  const awake = RELAY_REGIONS.filter((b) => regionsUp.has(b) && !regionResting(b) && keepRegion(b)).sort((a, b) => regionOdds(b) - regionOdds(a));
   return awake[0] || relayRegionsUp().sort((a, b) => (regionRest.get(a) || 0) - (regionRest.get(b) || 0))[0];
 }
 // Uploads YouTube just refused are tried last for a few minutes, so a retry lands on another upload.
@@ -678,7 +689,7 @@ export function relayHedgeUrls(url, trackId = '', n = 3) {
   return regionsFor(trackId).filter((b) => !url.startsWith(b)).slice(0, n).map((b) => b + u.pathname + u.search);
 }
 function regionsFor(trackId) {
-  return relayRegionsUp().filter((b) => !regionResting(b) && !refusedFor(trackId, b)).sort((a, b) => regionOdds(b) - regionOdds(a));
+  return relayRegionsUp().filter((b) => !regionResting(b) && !refusedFor(trackId, b) && keepRegion(b)).sort((a, b) => regionOdds(b) - regionOdds(a));
 }
 const relayReadyListeners = new Set();
 // Cloudflare's free plan allows 100,000 requests a day across all Spot+ servers. When it answers 429 (limit

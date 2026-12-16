@@ -60,6 +60,25 @@ test('no room for the next song: it is left out, the stream keeps going', async 
   assert.equal(logs.length, before, 'no second try within 30 s');
 });
 
+test('Safari refusing to move the buffer does not end the stream', async () => {
+  const errors = [];
+  const {st, logs} = stream(500, 20);
+  st.hooks.onError = (e) => errors.push(e);
+  st.segments = [{start: 0, end: 200, complete: true, blob: new Blob([new Uint8Array(10)]), meta: {title: 'Edward 40hands'}}];
+  st.cur = 0;
+  st.covered = () => false;
+  Object.defineProperty(st.sb, 'timestampOffset', {
+    configurable: true,
+    get() { return 200; },
+    set() { const e = new Error('The object is in an invalid state.'); e.name = 'InvalidStateError'; throw e; },
+  });
+  st.heal('missing audio at the playhead');
+  await st.queue;
+  assert.equal(errors.length, 0);
+  assert.deepEqual(st.sb.removed, []);
+  assert.ok(logs.some(l => /refill skipped/.test(l)));
+});
+
 test('a region that becomes ready joins the running race at once', async () => {
   const st = new SeamlessStream({});
   st.generation = 1;

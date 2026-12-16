@@ -413,15 +413,18 @@ function assignSrc(url, plainRetry = false) {
       const markIntroHit = () => {
         if (introMarked) return;
         introMarked = true;
-        telemetry.markStage(gen, 'introHit', {cacheLayer: 'intro-cache'});
+        if (state.source) state.source = {...state.source, cacheLayer: 'intro-cache'};
+        telemetry.markStage(gen, 'introHit', {cacheLayer: 'intro-cache', opening: true});
       };
       audio.src = seamless.beginStreaming(audio, url, api.streamKey(track),
         {title: track?.title, source: src, duration: Number(src.duration) || Number(track?.duration) || 0, hedge: api.relayHedgeUrls(url, track?.id),
           intro,
           introPromise,
+          onOpening: () => { if (pendingPlay && !userPaused) audio.play().catch(() => {}); },
           onIntroUsed: markIntroHit,
           onIntro: (headers, pieces) => { if (track?.id) saveIntro(track.id, fmt, headers, joinPieces(pieces)); },
           onIntroBad: (why) => { if (track?.id) { dropIntro(track.id, fmt); logPlayback(`saved opening dropped: ${why}`); } }});
+      if (intro) markIntroHit();
       logPlayback(`gapless stream on, ${intro ? 'opening from the phone' : introPromise ? 'loading saved opening' : 'streaming'} "${track?.title || '?'}"${intro || introPromise ? '' : ' as it downloads'}`);
     } catch (e) {
       logPlayback(`gapless stream unavailable (${e?.message || e})`);
@@ -1382,8 +1385,7 @@ async function load(opts = {}) {
     cold: !warmed && !bgSource && !t.local,
   });
   logPlayback(`load "${t.title}" by ${t.artist || '?'} (${opts.keepSkip ? 'retry' : opts.trigger || 'play'}${inBackground ? ', screen off' : ''}${prebuf ? ', from memory' : bgSource ? ', link ready' : warmed ? ', preloaded' : t.local ? ', local' : ', cold'})`);
-  // Spot+ 4.0.1/5.2.1: promote saved openings for upcoming songs immediately (local IndexedDB, zero network),
-  // and fetch missing openings gently shortly after play starts so skipping stays instant.
+  // Saved openings go back into memory immediately. Missing ones are fetched gently after play starts.
   if (!opts.keepSkip) {
     try { promoteIntros(upcomingTracks(10)); } catch { /* queue changed */ }
     setTimeout(() => { try { warmIntros(upcomingTracks(10), {front: true, limit: 10}); } catch { /* queue changed */ } }, 1500);
@@ -2043,8 +2045,7 @@ const seamless = new SeamlessStream({
     // A late error from the stream of a song already skipped: just close that stream, the new song is loading.
     const streamKey = seamless.current?.key || seamless.firstKey;
     if (streamKey && current() && streamKey !== api.streamKey(current())) { seamless.detach(); return; }
-    // Retry this attempt on a plain URL, even for network errors. Only repeated
-    // failures to open the media engine justify delaying another song's fast path.
+    // Retry this attempt on a plain URL. Only repeated failures to open the media engine delay the next fast start.
     if (!seamless.sb && !err?.network && ++openFailures >= 2) {
       retryAfter = Date.now() + 30000;
       openFailures = 0;
@@ -2363,7 +2364,20 @@ function bindAudio(media) {
     songFinished();
   });
   listen('error', () => {
-    if (isRealSrc() && !suppressError) failAttempt(mediaTicket, audio.error);
+    if (!isRealSrc() || suppressError) return;
+    // iOS reports media code 4 a few milliseconds after the screen locks, while the song is still the one
+    // that was playing. Reloading it made a cold start in the background (report, 2026-12-14).
+    const code = audio.error?.code;
+    if (globalThis.document?.hidden && code === 4 && seamless.active && (position() > 1 || state.phase === STATES.PLAYING)) {
+      logPlayback('gapless: screen off reported an unsupported codec, keeping the song');
+      suppressError = true;
+      setPhase(STATES.PLAYING);
+      audio.play().catch(() => {});
+      const release = setTimeout(() => { suppressError = false; }, 600);
+      release.unref?.();
+      return;
+    }
+    failAttempt(mediaTicket, audio.error);
   });
 }
 bindAudio(audio);

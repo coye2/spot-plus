@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.3.1 — Swipe to skip, and a shorter style list
+_2026-12-16_
+
+- Swiping the cover follows the finger and commits the skip when you let go. The next cover slides in. A short drag springs back. Hold for 2× and double-tap seek stay.
+- A saved opening can start playing before the rest of the file is appended. A codec error reported as the screen locks no longer reloads the song.
+- Themes groups layouts into Spot+, Classic, Retro, and Modern. The group you are using stays open. Pocket colors, including Liquid Glass, stay finishes on the Pocket card. Settings lists layouts, not every finish.
+- Germany is left out of playback once this phone has seen it lose. Europe rests when its own recent answers are poor.
+
 ## 5.3.0 — Pocket Liquid Glass
 _2026-12-15_
 

@@ -90,6 +90,25 @@ test('saveIntro keeps only a byte-0 response of a known upload', () => {
   assert.equal(joinPieces([new Uint8Array(INTRO_BYTES - 10), new Uint8Array(500)]).byteLength, INTRO_BYTES);
 });
 
+test('the saved opening is in the buffer before the rest of the file is appended', async () => {
+  const realFetch = globalThis.fetch;
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const {st} = streamWith(() => gate.then(() => new Response(new Uint8Array(300000), {status: 206, headers: relayHeaders(INTRO_BYTES, TOTAL - 1)})));
+  let openingAppended = 0;
+  const intro = {bytes: new Uint8Array(INTRO_BYTES).buffer, vid: VID, itag: '140', total: TOTAL};
+  const pending = st.appendStream(1, 'https://r.example/yta?id=abcdefghijk&fmt=aac', 'k', {
+    title: 'Song', intro, onOpening() { openingAppended = st.sb.appended.length; },
+  });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(openingAppended, 1);
+  assert.equal(st.sb.appended.length, 1);
+  release();
+  await pending;
+  assert.ok(st.sb.appended.length > 1);
+  globalThis.fetch = realFetch;
+});
+
 test('a saved opening plays first, then only the rest of the same file is fetched', async () => {
   const realFetch = globalThis.fetch;
   const asked = [];

@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.3.1 (2026-12-16): Swipe skip and grouped layouts
+Cover swipe commits on pointerup and slides the next artwork in (js/player-gestures.js). Themes groups layouts into Spot+, Classic, Retro, and Modern; Pocket Liquid Glass stays a finish row on the Pocket card (renderStyleCard). A saved opening can start playback before the rest of the file is appended. Germany and a poor Europe drop out of the relay race once this phone has samples. Shell spotplus-shell-v5310.
+
 ## 5.3.0 (2026-12-15) — Pocket AMOLED Liquid Glass and instant play
 Added eight true-black Pocket finishes alongside the metallic colors. A refused Safari refill now preserves the buffer, and a failed stream retries directly without disabling instant starts for subsequent songs. Checked all eight finishes in Chromium at 375×667 and 390×844 in both modes. With 270 synthetic AAC openings and a simulated 1.4 s relay delay, five play() calls resolved in 5–31 ms and playback advanced. Physical iPhone untested. Changelog, build, check and lint passed. Tests passed with 554 successes and four skips. Shell spotplus-shell-v5300.
 

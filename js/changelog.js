@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.3.1', date: '2026-12-16', title: 'Swipe to skip, and a shorter style list', items: [
+    'Swiping the cover follows the finger and commits the skip when you let go. The next cover slides in. A short drag springs back. Hold for 2× and double-tap seek stay.',
+    'A saved opening can start playing before the rest of the file is appended. A codec error reported as the screen locks no longer reloads the song.',
+    'Themes groups layouts into Spot+, Classic, Retro, and Modern. The group you are using stays open. Pocket colors, including Liquid Glass, stay finishes on the Pocket card. Settings lists layouts, not every finish.',
+    'Germany is left out of playback once this phone has seen it lose. Europe rests when its own recent answers are poor.',
+  ]},
   {version: '5.3.0', date: '2026-12-15', title: 'Pocket Liquid Glass', items: [
     'Choose from eight AMOLED finishes in Themes under Pocket, including Neon Green and Black. Each keeps a true black background with a glass wheel and matching controls.',
     'Skips can start on the first playable chunk. A buffer error during a song no longer switches off fast starts for the rest of the session.',
