@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.3.2 — The next cover moves with the swipe
+_2026-12-16_
+
+- Swiping the cover shows the next song’s artwork as your finger moves, and the title changes with it. Letting go finishes that motion. A short drag returns the cover you were on.
+
 ## 5.3.1 — Swipe to skip, and a shorter style list
 _2026-12-16_
 

@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.3.2', date: '2026-12-16', title: 'The next cover moves with the swipe', items: [
+    'Swiping the cover shows the next song’s artwork as your finger moves, and the title changes with it. Letting go finishes that motion. A short drag returns the cover you were on.',
+  ]},
   {version: '5.3.1', date: '2026-12-16', title: 'Swipe to skip, and a shorter style list', items: [
     'Swiping the cover follows the finger and commits the skip when you let go. The next cover slides in. A short drag springs back. Hold for 2× and double-tap seek stay.',
     'A saved opening can start playing before the rest of the file is appended. A codec error reported as the screen locks no longer reloads the song.',
