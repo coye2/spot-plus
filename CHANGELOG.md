@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.4.1 — Pocket, Stick and Wave colors
+_2026-12-16_
+
+- Choose Pocket, Stick or Wave colors right from Themes. Wave now has 16 choices, including eight AMOLED glass colors. Browse all layouts by group or search by name, with no page numbers.
+
 ## 5.4.0 — A simpler way to customize Spot+
 _2026-12-16_
 

@@ -1379,7 +1379,7 @@ const routes = [
   [/^#\/spotify-account\/(likes)$/, viewSpotifyAccountList],
   [/^#\/spotify-account\/playlist\/([a-zA-Z0-9]{22})$/, viewSpotifyAccountList],
   [/^#\/spotify\/(playlist|album|artist|track)\/([a-zA-Z0-9]{22})$/, viewSpotifyCollection],
-  [/^#\/themes$/, viewThemes],
+  [/^#\/themes(?:\/([a-z-]+))?$/, viewThemes],
   [/^#\/flow$/, viewCoverFlow],
   [/^#\/backgrounds(?:\/([A-Za-z0-9-]+))?$/, viewBackgrounds],
   [/^#\/linked\/([A-Za-z0-9]{22})$/, viewLinked],
@@ -1389,7 +1389,7 @@ const routes = [
 let routeTok = 0;
 async function route({ keepScroll = false } = {}) {
   const h = parseRoute(location.hash);
-  if(h!=='#/themes')themeUndo=null;
+  if(!/^#\/themes(\/|$)/.test(h))themeUndo=null;
   document.body.dataset.page = /^#\/?(home)?$/.test(h) ? 'home' : h.split('/')[1];
   if (npOpen && matchMedia(MOBILE_QUERY).matches) closeNP({ nav: true });
   closeSheet();
@@ -1424,7 +1424,14 @@ async function route({ keepScroll = false } = {}) {
   location.replace('#/home');
 }
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
-window.addEventListener('hashchange', () => route());
+window.addEventListener('hashchange', event => {
+  const parent=new URL(event.oldURL).hash;
+  if (!history.state && location.hash.startsWith('#/themes/') &&
+      (parent==='#/themes' || (parent==='#/themes/layouts' && location.hash!=='#/themes/layouts'))) {
+    history.replaceState({themeParent:parent}, '');
+  }
+  route();
+});
 
 /* ---------------- Actions ---------------- */
 async function startRadio(t) {
@@ -2014,32 +2021,28 @@ async function handleAct(act, el) {
     case 'like-current': { const t = player.current(); if (t) toast(store.toggleLike(t) ? 'Added to Liked Songs' : 'Removed from Liked Songs'); break; }
     case 'np-open': openNP(); break;
     case 'np-close': closeNP(); break;
-    case 'studio-tab':
-      studio.tab=el.dataset.name;
-      studio.detail='';
-      route();
+    case 'studio-back':
+      if(history.state?.themeParent)history.back();
+      else go('#/themes');
       break;
     case 'studio-reset':
-      studio.search='';studio.group='all';studio.page=0;
+      studio.search='';
       route();
-      break;
-    case 'studio-page':
-      studio.page+=Number(el.dataset.step);
-      updateGallery();
-      $('#stResults').scrollIntoView({block:'nearest'});
-      break;
-    case 'studio-finish':
-      studio.detail=studio.detail?'':uiEngine.layoutId(store.getSettings().uiStyle);
-      updateGallery();
       break;
     case 'ui-style': {
       const style=uiEngine.normalizeUISettings({uiStyle:el.dataset.style}).uiStyle;
       store.setSettings({uiStyle:style});
       applyPreferences();
-      const family=uiEngine.layoutId(style);
-      if(studio.detail!==family)studio.detail='';
-      if(finishesFor(family).length && el.classList.contains('st-card'))main.scrollTop=0;
-      if($('#stActive'))updateGallery();
+      $$('.st-room [data-act="ui-style"]').forEach(button=>{
+        const on=button.dataset.style===style;
+        button.setAttribute('aria-pressed',String(on));
+        if(button.classList.contains('st-card')){
+          const title=button.querySelector('.st-name');
+          title.querySelector('b')?.remove();
+          if(on)title.insertAdjacentHTML('beforeend','<b>✓</b>');
+        }
+      });
+      $$('.st-card[aria-current]').forEach(link=>link.removeAttribute('aria-current'));
       break;
     }
     case 'drive-toggle': {
@@ -3867,66 +3870,90 @@ async function viewBackgrounds(category = "") {
   await scene.loadCatalog();
   return scene.page({ category, settings: store.getSettings(), uploads: scene.listUploads(), esc });
 }
-const studio = {tab:'Layouts', group:'all', search:'', page:0, colors:'Signature', detail:''};
+const studio = {search:'', colors:'Signature', detail:''};
 const families = uiEngine.layoutStyles();
-const finishesFor = id => Object.values(uiEngine.UI_STYLES).filter(f => f.skin === id && f.color);
 const paletteGroups = {Signature:t=>!t.material&&!t.mode, Material:t=>t.material&&!t.mode, Light:t=>t.mode==='light'};
-function studioChoices(items, action, active) {
-  return `<div class="st-tabs">${items.map(name=>`<button data-act="${action}" data-name="${name}" aria-pressed="${active===name}">${name}</button>`).join('')}</div>`;
+const themeSections = {layouts:'All layouts',colors:'App colors',adjust:'Customize',saved:'Saved looks'};
+function themeHome(ui, palette) {
+  const active=uiEngine.UI_STYLES[ui.uiStyle];
+  const tile=id=>{
+    const choices=uiEngine.layoutColors(id);
+    const samples=choices.filter(f=>id==='pocket'?f.glass:!f.glass).slice(0,5);
+    return `<a class="st-direct" href="#/themes/${id}">
+      <strong>${choices[0].name} colors</strong>
+      <span class="st-dots" aria-hidden="true">${samples.map(f=>`<i style="--dot:${f.swatch}"></i>`).join('')}</span>
+      <small>${choices.length} colors <b aria-hidden="true">›</b></small>
+    </a>`;
+  };
+  const row=(id,subtitle,icon)=>`<a class="st-link" href="#/themes/${id}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>
+    <span><strong>${themeSections[id]}</strong><small>${esc(subtitle)}</small></span><b aria-hidden="true">›</b></a>`;
+  return `<div class="st-current"><span>Using <strong>${esc(active.name)}</strong></span><button data-act="theme-undo">Undo</button></div>
+    <div class="st-players">${tile('pocket')}${tile('stick')}${tile('wave')}</div>
+    <div class="st-links">
+      ${row('layouts',families.length+' layouts · Search by name','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')}
+      ${row('colors',palette+' · Light or dark','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18M16 7v10M19 10v4')}
+      ${row('adjust','Artwork, fonts, glass and gestures','M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z')}
+      ${row('saved','Apply, import or export','M6 3h12v18l-6-4-6 4z')}
+    </div>`;
+}
+function layoutPicker(id,ui) {
+  const choices=uiEngine.layoutColors(id);
+  const base=choices[0];
+  const buttons=items=>items.map(f=>{
+    const label=f===base ? (id==='wave'?'Orange':['pocket','stick'].includes(id)?'Silver':'Original') : f.name.replace(/^(Pocket|Wave) Glass · /,'').replace(base.name+' ','');
+    return `<button data-act="ui-style" data-style="${f.id}" aria-pressed="${ui.uiStyle===f.id}">
+      <i class="${f.glass?'st-glass':''}" style="--dot:${f.swatch}"></i>${esc(label)}</button>`;
+  }).join('');
+  const glass=choices.filter(f=>f.glass);
+  return `<p class="st-hint">Tap a color to apply ${base.name}.</p>
+    <div class="st-finishes">
+    ${glass.length?`<h3>AMOLED Liquid Glass</h3>${buttons(glass)}<h3>${id==='wave'?'Light &amp; dark':'Metallic'}</h3>`:''}
+    ${buttons(choices.filter(f=>!f.glass))}
+    </div>`;
 }
 function studioResults(ui) {
-  const all = uiEngine.browseLayouts(studio.search, studio.group);
-  const pages = Math.ceil(all.length/6);
-  studio.page = Math.max(0,Math.min(studio.page,pages-1));
-  const selected = uiEngine.layoutId(ui.uiStyle);
-  if (!all.length) return '<p class="muted">No matches in this collection.</p><button class="btn" data-act="studio-reset">Show all layouts</button>';
-  return `<div class="st-grid">${all.slice(studio.page*6,studio.page*6+6).map(s=>{
+  const query=studio.search.trim();
+  const all=uiEngine.browseLayouts(query);
+  const selected=uiEngine.layoutId(ui.uiStyle);
+  if(!all.length)return '<p class="muted">No matches. Try Pocket, Stick or a color.</p><button class="btn" data-act="studio-reset">Clear search</button>';
+  const grid=items=>`<div class="st-grid">${items.map(s=>{
     const base=uiEngine.layoutId(s.id), on=s.color ? ui.uiStyle===s.id : selected===base;
     const item=on ? uiEngine.UI_STYLES[ui.uiStyle] : s;
-    const count=s.color ? 0 : finishesFor(base).length;
-    return `<button class="st-card" data-act="ui-style" data-style="${item.id}" aria-pressed="${on}" title="${esc(s.tagline)}">
-      <span aria-hidden="true" class="ui-mini-preview ui-mini-player ui-mini-${base} ui-mini-${item.id}" style="--sample:${s.swatch||'var(--accent)'}"><i></i><b></b><span></span></span>
-      <span class="st-name">${esc(s.name)}${on?'<b>✓</b>':count?`<small>${count+1} finishes</small>`:''}</span>
-    </button>`;
-  }).join('')}</div>${pages>1?`<div class="st-pager"><button data-act="studio-page" data-step="-1" ${!studio.page?'disabled':''}>Previous</button><span>${studio.page+1} / ${pages}</span><button data-act="studio-page" data-step="1" ${studio.page+1===pages?'disabled':''}>Next</button></div>`:''}`;
-}
-function studioActive(ui) {
-  const base=uiEngine.layoutId(ui.uiStyle), active=uiEngine.UI_STYLES[ui.uiStyle], family=finishesFor(base);
-  const buttons=items=>items.map(f=>`<button data-act="ui-style" data-style="${f.id}" aria-pressed="${active.id===f.id}"><i style="background:${f.swatch||'var(--accent)'}"></i>${esc(f.name.replace(/^Pocket Glass · |^Pocket |^Stick /,''))}</button>`).join('');
-  const glass=family.filter(f=>f.glass);
-  return `<div class="st-now"><div><small>Current layout</small><strong>${esc(active.name)}</strong></div>${family.length?`<button class="btn" data-act="studio-finish" aria-expanded="${studio.detail===base}">Finishes ${studio.detail===base?'−':'+'}</button>`:''}</div>
-  ${studio.detail===base?`<div class="st-finishes">${glass.length?`<h3>AMOLED Liquid Glass</h3>${buttons(glass)}<h3>Metallic</h3>`:''}${buttons([uiEngine.UI_STYLES[base],...family.filter(f=>!f.glass)])}</div>`:''}`;
+    const count=s.color?0:uiEngine.layoutColors(base).length;
+    const tag=count>1?'a':'button';
+    const action=count>1?`href="#/themes/${base}"${on?' aria-current="true"':''}`:`data-act="ui-style" data-style="${item.id}" aria-pressed="${on}"`;
+    return `<${tag} class="st-card" ${action} title="${esc(s.tagline||s.name)}">
+      <span aria-hidden="true" class="ui-mini-preview ui-mini-player ui-mini-${base} ui-mini-${item.id}" style="--sample:${item.swatch||'var(--accent)'}"><i></i><b></b><span></span></span>
+      <span class="st-name">${esc(s.name)}${count>1?`<small>${count} colors ›</small>`:on?'<b>✓</b>':''}</span>
+    </${tag}>`;
+  }).join('')}</div>`;
+  if(query)return grid(all);
+  return uiEngine.UI_GROUP_ORDER.map(g=>{
+    const items=all.filter(s=>uiEngine.styleGroup(s.id)===g.id);
+    return `<details class="st-group" name="collections" ${studio.group===g.id?'open':''} data-group="${g.id}">
+      <summary><strong>${g.title}</strong><small>${items.length}</small></summary>${grid(items)}</details>`;
+  }).join('');
 }
 function studioLayouts(ui) {
-  return `<div id="stActive" aria-live="polite">${studioActive(ui)}</div>
-    <div class="st-tools"><input id="stFind" type="search" aria-label="Search all layouts and finishes" placeholder="Search looks" value="${esc(studio.search)}">
-    <select id="stGroup" aria-label="Layout collection">${[{id:'all',title:'All'},...uiEngine.UI_GROUP_ORDER].map(g=>`<option value="${g.id}" ${studio.group===g.id?'selected':''}>${g.title} (${g.id==='all'?families.length:families.filter(s=>uiEngine.styleGroup(s.id)===g.id).length})</option>`).join('')}</select></div>
-    <div id="stResults" aria-live="polite">${studioResults(ui)}</div>`;
+  return `<div class="st-tools"><input id="stFind" type="search" aria-label="Search layouts and colors" placeholder="Search layouts and colors" value="${esc(studio.search)}"></div>
+    <div id="stResults">${studioResults(ui)}</div>`;
 }
-function updateGallery() {
-  const ui=uiEngine.normalizeUISettings(store.getSettings());
-  $('#stActive').innerHTML=studioActive(ui);
-  $('#stResults').innerHTML=studioResults(ui);
-}
+document.addEventListener('toggle',e=>{
+  if(e.target.matches?.('.st-group[open]') && e.target.isConnected)studio.group=e.target.dataset.group;
+},true);
 document.addEventListener('input',e=>{
   if(e.target.id!=='stFind')return;
   studio.search=e.target.value;
-  studio.group=$('#stGroup').value='all';
-  studio.page=0;
-  updateGallery();
+  $('#stResults').innerHTML=studioResults(uiEngine.normalizeUISettings(store.getSettings()));
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='stCollection'){
     studio.colors=e.target.value;
     route({keepScroll:true});
-    return;
   }
-  if(e.target.id!=='stGroup')return;
-  studio.group=e.target.value;
-  studio.search=$('#stFind').value='';
-  studio.page=0;
-  updateGallery();
 });
+
 function fold(title, body) {
   return `<details class="st-fold" ${studio.detail===title?'open':''}><summary>${title}</summary>${body}</details>`;
 }
@@ -3953,13 +3980,13 @@ function viewCoverFlow(){
   if (!albums.length) return `<h1>Album flow</h1><p class="empty">Play a few songs and their albums show up here, from listening already saved on this device.</p>`;
   return `<h1>Album flow</h1><p class="ui-collection-note">Drag, or use the arrows and the keyboard. Only the nearby covers are drawn.</p><div id="flow" class="flow" tabindex="0"><div class="flow-nav"><button type="button" data-flow="prev" aria-label="Previous album">Prev</button><button type="button" data-flow="next" aria-label="Next album">Next</button></div><div class="flow-stage"></div><div class="flow-meta"><b data-flow="title"></b><span data-flow="artist"></span></div></div>`;
 }
-function viewThemes(){
+function viewThemes(section){
   const s=store.getSettings(),p=themes.palette(s),ui=uiEngine.normalizeUISettings(s);
   if(!themeUndo){
     themeUndo={...themeSettings(s),...ui,themeCustom:s.themeCustom||null,interfaceRules:s.interfaceRules||[],drivingMode:s.drivingMode,immersive:s.immersive};
     delete themeUndo.usePreset;
     studio.colors=Object.keys(paletteGroups).find(g=>themes.presets.some(t=>t.id===p.id&&paletteGroups[g](t)))||'Signature';
-    Object.assign(studio,{tab:'Layouts',detail:'',page:0,search:'',group:'all'});
+    Object.assign(studio,{detail:'',search:'',group:uiEngine.styleGroup(ui.uiStyle)});
   }
   const selUI=(key,opts)=>`<select data-setting="${key}">${opts.map(([v,l])=>`<option value="${v}"${ui[key]===v?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
   const tools=`<div class="ui-pack-row"><a class="btn" href="#/flow">Album flow</a><button type="button" class="btn" data-act="drive-toggle" aria-pressed="${store.getSettings().drivingMode?'true':'false'}">Driving layout</button><button type="button" class="btn" data-act="immersive-toggle" aria-pressed="${store.getSettings().immersive?'true':'false'}">Quieter player</button></div><h3>Automatic layout</h3><div class="ui-rule-row">${[['off','Off'],['night-paper','Paper at night'],['wide-desk','Desk on a wide screen'],['phone-stick','Stick on a phone']].map(([id,label])=>`<button type="button" class="btn" data-act="interface-rule" data-rule="${id}" aria-pressed="${JSON.stringify(s.interfaceRules||[])===JSON.stringify(RULE_PRESETS[id])}">${label}</button>`).join('')}</div>`;
@@ -3982,21 +4009,26 @@ ${fold('Lyrics and gestures',`<div class="sp-custom-grid">
           <label class="field"><span>Hold artwork for 2× speed<small>Press and hold cover art to fast-preview.</small></span><input type="checkbox" role="switch" data-setting="playerHold2x" ${ui.playerHold2x?'checked':''}></label>
           <label class="field"><span>Double-tap cover to seek<small>Double-tap left or right edge to jump ±10s.</small></span><input type="checkbox" role="switch" data-setting="playerDoubleTapSeek" ${ui.playerDoubleTapSeek?'checked':''}></label>
         </div>`)}`;
-  const panel=studio.tab==='Layouts'?studioLayouts(ui)
-    :studio.tab==='Colors'?`${themeModeSwitch(s)}
+  const family=families.find(f=>f.id===section && uiEngine.layoutColors(f.id).length>1);
+  const heading=family ? family.name+' colors' : Object.hasOwn(themeSections,section) ? themeSections[section] : '';
+  const panel=!heading?themeHome(ui,s.themeCustom?'Custom':p.name)
+    :family?layoutPicker(section,ui)
+    :section==='layouts'?studioLayouts(ui)
+    :section==='colors'?`${themeModeSwitch(s)}
       <label class="st-collection"><strong>Palette collection</strong><select id="stCollection">${Object.keys(paletteGroups).map(name=>`<option ${name===studio.colors?'selected':''}>${name}</option>`).join('')}</select></label>
       ${fold('Custom colors and surfaces',`<section class="studio-controls"><label class="field"${p.mode==='light'?' hidden':''}><span>Pure black<small>True black backgrounds for OLED screens.</small></span><input type="checkbox" role="switch" data-setting="amoled" ${s.amoled!==false?'checked':''}></label><div class="color-controls">${[['accent','Accent',p.accent],['surface','Surface tint',p.surface],['raised','Control tint',p.raised]].map(([key,label,value])=>`<label><span>${label}</span><input type="color" data-theme-color="${key}" value="${value}" aria-label="${label} color"><small data-color-value="${key}">${value.toUpperCase()}</small></label>`).join('')}</div><div class="text-color-field"><span>Accent color<small>${esc(themes.ACCENT_COLORS.find(([h])=>h===p.accent.toLowerCase())?.[1]||"Custom")} · buttons, highlights and progress bars. Use the Accent box above for any color.</small></span><div class="text-swatches dots" role="radiogroup" aria-label="Accent color">${themes.ACCENT_COLORS.map(([hex,name])=>`<button type="button" role="radio" class="text-swatch${p.accent.toLowerCase()===hex?' on':''}" data-act="theme-accent" data-color="${hex}" aria-checked="${p.accent.toLowerCase()===hex}" title="${name}" style="--sw:${hex}"><i></i><b>${name}</b></button>`).join('')}</div></div><div class="text-color-field"><span>Text color<small>${esc(themes.TEXT_COLORS.find(([h])=>h===(s.textColor||""))?.[1]||"Custom")} · titles and labels; subtitles use a softer shade. Spot+ keeps it readable on every theme.</small></span><div class="text-swatches dots" role="radiogroup" aria-label="Text color">${themes.TEXT_COLORS.map(([hex,name])=>`<button type="button" role="radio" class="text-swatch${(s.textColor||'')===hex?' on':''}" data-act="theme-text" data-color="${hex}" aria-checked="${(s.textColor||'')===hex}" title="${name}" style="${hex?`--sw:${hex}`:''}"><i></i><b>${name}</b></button>`).join('')}<label class="text-swatch custom${s.textColor&&!themes.TEXT_COLORS.some(([h])=>h===s.textColor)?' on':''}" title="Any color"><input type="color" data-theme-text value="${themes.validHex(s.textColor)?s.textColor:'#a8dcff'}" aria-label="Pick any text color"><i style="--sw:${themes.validHex(s.textColor)?s.textColor:'#a8dcff'}"></i><b>Any</b></label></div></div><div class="row-btns" style="margin:4px 0 10px"><button type="button" class="btn small" data-act="theme-text-reset"${!s.textColor&&(s.textHalo||"auto")==="auto"?" disabled":""}>Reset text to default</button></div><label class="field"><span>Text over backgrounds<small>A soft shadow behind text so it stays readable on wallpapers and moving scenes.</small></span><select data-setting="textHalo"><option value="auto" ${(s.textHalo||'auto')==='auto'?'selected':''}>Automatic</option><option value="soft" ${s.textHalo==='soft'?'selected':''}>Always soft</option><option value="strong" ${s.textHalo==='strong'?'selected':''}>Strong</option><option value="off" ${s.textHalo==='off'?'selected':''}>Off</option></select></label><label class="field"><span>Corner shape<small><b data-range-value="cornerRadius">${p.radius}px</b> roundness.</small></span><input type="range" min="0" max="24" step="2" value="${p.radius}" data-setting="cornerRadius" aria-label="Corner roundness"></label><label class="field"><span>Album artwork</span><select data-setting="coverStyle"><option value="square" ${s.coverStyle!=='disc'?'selected':''}>Original square</option><option value="disc" ${s.coverStyle==='disc'?'selected':''}>Record circles</option></select></label><button class="btn studio-remix-btn" data-act="theme-remix">${I.shuffle}Remix a theme</button></section>`)}
       ${fold('Preview and contrast',`<section class="studio-preview"><div class="studio-preview-top"><b id="themeLiveName">${s.themeCustom?'Your mix':p.name}</b><span class="studio-live-label">Live preview</span></div><div class="mini-workspace" aria-hidden="true"><div class="mini-sidebar"><span class="mini-dot"></span><i></i><i></i><i></i></div><div class="mini-main"><span class="mini-chip">Your library</span><h3>Made for your music</h3><div class="mini-art-row">${img(player.current()?.cover||'icons/icon-512.png')}${img(store.getLikes()[0]?.cover||'icons/icon-512.png')}</div><div class="mini-track"><span></span><b>Spot+</b><i>${I.play}</i></div></div></div><div class="studio-preview-bottom"><span id="themeContrast">${themes.contrast(p.accentText,p.raised).toFixed(1)}:1 contrast</span><span>Auto readable</span></div></section>`)}
       ${themePresetGroups(s,p)}`
-    :studio.tab==='Adjust'?`${uiCustomSection}
+    :section==='adjust'?`${uiCustomSection}
       ${fold('Text, spacing and motion',`<section class="box"><div class="studio-comfort"><label class="field"><span>Spacing</span><select data-setting="density"><option value="comfortable" ${s.density==='comfortable'?'selected':''}>Comfortable</option><option value="compact" ${s.density==='compact'?'selected':''}>Compact</option></select></label><label class="field"><span>Text</span><select data-setting="textSize"><option value="normal" ${s.textSize==='normal'?'selected':''}>Default</option><option value="large" ${s.textSize==='large'?'selected':''}>Larger</option></select></label><label class="field"><span>Motion</span><select data-setting="motion"><option value="system" ${s.motion==='system'?'selected':''}>Follow system</option><option value="reduced" ${s.motion==='reduced'?'selected':''}>Reduced</option></select></label></div></section>`)}
       ${fold('Player shortcuts and automatic layouts',tools)}
       <a class="btn" href="#/backgrounds">Backgrounds</a>`
     :`<section class="box"><div class="sec-head"><h2>Saved looks</h2><div class="row-btns"><button class="btn small" data-act="theme-import">Import</button><button class="btn small" data-act="theme-export">Export</button></div></div>${store.getThemes().length?`<div class="saved-themes">${store.getThemes().map(t=>`<button class="btn" data-act="theme-load" data-id="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div>`:'<p class="muted">Tap Save look to keep your current layout and colors here.</p>'}</section>
       ${fold('Layout packs',`<p>Share a layout with its automatic rules and driving preferences.</p><div class="row-btns">${packs}</div>`)}`;
   return `<section class="st-room">
-    <div class="st-head"><h1>Themes</h1><button data-act="theme-undo">Undo</button><button class="btn primary" data-act="theme-save">Save look</button></div>
-    ${studioChoices(['Layouts','Colors','Adjust','Saved'],'studio-tab',studio.tab)}
+    <div class="st-head">${heading?'<button class="st-back" data-act="studio-back" aria-label="Back">‹</button>':''}<h1>${esc(heading||'Themes')}</h1>
+      ${heading?'<button data-act="theme-undo">Undo</button>':'<button class="btn primary" data-act="theme-save">Save look</button>'}
+    </div>
     ${panel}
   </section>`;
 }

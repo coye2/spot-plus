@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.4.1 (2026-12-16) — Direct player colors and Wave options
+Themes now opens with Pocket, Stick and Wave color pickers. Each choice applies the player and its color together. All layouts uses search and named groups without paging. Wave adds eight AMOLED glass colors and seven adaptive colors alongside orange. Chromium checks covered all 53 player choices, Back, search and Undo, plus Wave controls in both modes at 390×844 and 375×667 with sample art. No physical iPhone test. Changelog, build, check and lint passed. Tests had 565 passes and four skips. Shell spotplus-shell-v5410.
+
 ## 5.4.0 (2026-12-16) — Themes gallery and ten Studio layouts
 Replaced the long grouped picker with Layouts, Colors, Adjust and Saved. Search covers finishes, which otherwise stay behind the active layout’s Finishes button. Saved looks include the layout and older color files still load. Added ten Studio interfaces in css/ui-editions.css and kept the 5.3.3 swipe changes. Checked search, saving, undo, restoring Pocket, light mode and all ten players in Chromium at 390×844 and 375×667 with sample art in both modes. No physical iPhone check. Changelog, build, lint and check passed. Tests passed with 563 successes and four skips. Shell spotplus-shell-v5400.
 

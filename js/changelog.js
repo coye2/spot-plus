@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.4.1', date: '2026-12-16', title: 'Pocket, Stick and Wave colors', items: [
+    'Choose Pocket, Stick or Wave colors right from Themes. Wave now has 16 choices, including eight AMOLED glass colors. Browse all layouts by group or search by name, with no page numbers.',
+  ]},
   {version: '5.4.0', date: '2026-12-16', title: 'A simpler way to customize Spot+', items: [
     'Search layouts and finishes, pick colors, and save your whole look in Themes.',
     'Explore ten new layouts in the Studio collection, from the circular Orbit player to the split controls in Relay.',

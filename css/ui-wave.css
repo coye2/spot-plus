@@ -1,7 +1,7 @@
 /* Wave (4.5): in the style of the creator-first streaming sites. A waveform you scrub instead of a plain bar,
    a warm orange accent, square-ish covers and friendly bold type. */
-body[data-ui=wave] {--paper:#121212;--panel:#1f1f1f;--ink:#fff;--secondary:#b3b3b3;--rule:#ffffff1a;--mark:#ff6a1a;--play-ink:#fff}
-body[data-ui=wave][data-mode=light] {--paper:#fff;--panel:#f3f3f3;--ink:#111;--secondary:#666;--rule:#0000001a;--mark:#ff5a00;--play-ink:#fff}
+body[data-ui=wave] {--paper:#121212;--panel:#1f1f1f;--ink:#fff;--secondary:#b3b3b3;--rule:#ffffff1a;--mark:#ff6a1a;--play-ink:#121212}
+body[data-ui=wave][data-mode=light] {--paper:#fff;--panel:#f3f3f3;--ink:#111;--secondary:#666;--rule:#0000001a;--mark:#ae4000;--play-ink:#fff}
 body[data-ui=wave] :is(h1,h2,.mobile-top>span,#npTitle) {font-weight:800;letter-spacing:-.02em}
 body[data-ui=wave] #np :is(.np-top,.np-foot,.np-panel,.np-lyrics-mini) {background:transparent}
 body[data-ui=wave] #np[data-mode=art] #npArt {border-radius:4px!important;box-shadow:0 14px 34px #0007!important}
@@ -9,7 +9,7 @@ body[data-ui=wave] #np .np-text {display:flex;flex-direction:column;align-items:
 body[data-ui=wave] #np #npTitle {display:block;width:100%;background:transparent;color:var(--ink)!important;padding:0;font-size:22px;line-height:1.2}
 body[data-ui=wave] #np #npArtist {display:block;margin-top:0;background:transparent;color:var(--secondary)!important;padding:0;font-size:15px}
 
-/* The waveform: bars fill orange as the song plays */
+/* The waveform: bars fill with the selected accent as the song plays */
 body[data-ui=wave] #np .np-seek input[type=range] {
   -webkit-appearance:none;appearance:none;height:52px!important;margin-block:0!important;background:linear-gradient(90deg,var(--mark) var(--p,0%),color-mix(in srgb,var(--ink) 35%,transparent) var(--p,0%));
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='52'%3E%3Cg fill='%23000'%3E%3Crect x='0' y='20' width='3' height='12'/%3E%3Crect x='5' y='14' width='3' height='24'/%3E%3Crect x='10' y='8' width='3' height='36'/%3E%3Crect x='15' y='16' width='3' height='20'/%3E%3Crect x='20' y='4' width='3' height='44'/%3E%3Crect x='25' y='12' width='3' height='28'/%3E%3Crect x='30' y='18' width='3' height='16'/%3E%3Crect x='35' y='10' width='3' height='32'/%3E%3Crect x='40' y='2' width='3' height='48'/%3E%3Crect x='45' y='14' width='3' height='24'/%3E%3Crect x='50' y='20' width='3' height='12'/%3E%3Crect x='55' y='9' width='3' height='34'/%3E%3Crect x='60' y='15' width='3' height='22'/%3E%3Crect x='65' y='6' width='3' height='40'/%3E%3Crect x='70' y='12' width='3' height='28'/%3E%3Crect x='75' y='19' width='3' height='14'/%3E%3Crect x='80' y='11' width='3' height='30'/%3E%3Crect x='85' y='5' width='3' height='42'/%3E%3Crect x='90' y='16' width='3' height='20'/%3E%3Crect x='95' y='9' width='3' height='34'/%3E%3Crect x='100' y='21' width='3' height='10'/%3E%3Crect x='105' y='13' width='3' height='26'/%3E%3Crect x='110' y='7' width='3' height='38'/%3E%3Crect x='115' y='17' width='3' height='18'/%3E%3C/g%3E%3C/svg%3E") repeat-x left center / 120px 52px;
@@ -18,9 +18,9 @@ body[data-ui=wave] #np .np-seek input[type=range] {
 body[data-ui=wave] #np .np-seek input[type=range]::-webkit-slider-runnable-track {background:transparent;height:52px}
 body[data-ui=wave] #np .np-seek input[type=range]::-webkit-slider-thumb {-webkit-appearance:none;opacity:0;width:8px;height:52px}
 body[data-ui=wave] #np .np-seek input[type=range]::-moz-range-thumb {opacity:0}
-body[data-ui=wave] #np .icon.play.huge {background:var(--mark)!important;color:#fff!important;border-radius:50%!important}
+body[data-ui=wave] #np .icon.play.huge {background:var(--mark)!important;color:var(--play-ink)!important;border-radius:50%!important}
 body[data-ui=wave] #np .np-ctrls .icon.on {color:var(--mark)!important}
-body[data-ui=wave] #np .np-tabs button.on {background:var(--mark)!important;color:#fff!important}
+body[data-ui=wave] #np .np-tabs button.on {background:var(--mark)!important;color:var(--play-ink)!important}
 /* Lists */
 body[data-ui=wave] :is(.tcover,.library-art,.card img,.quick-item img) {border-radius:3px!important}
 body[data-ui=wave] .card.round img {border-radius:50%!important}
@@ -28,11 +28,56 @@ body[data-ui=wave] :is(.trow,.library-item) {border-bottom:1px solid var(--rule)
 body[data-ui=wave] .trow.playing .ttitle {color:var(--mark)!important}
 body[data-ui=wave] :is(.set-group,.sheet-panel,dialog,.box) {border-radius:8px;background:var(--panel)!important}
 body[data-ui=wave] .chip {border-radius:999px!important}
-body[data-ui=wave] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:var(--mark)!important;color:#fff!important;border-color:transparent}
+body[data-ui=wave] .chip:is(.on,[aria-pressed=true],[aria-selected=true]) {background:var(--mark)!important;color:var(--play-ink)!important;border-color:transparent}
 body[data-ui=wave] #bar.bar {border-radius:8px;background:var(--panel)!important}
 body[data-ui=wave] .bar #barProg {background:var(--mark)}
-body[data-ui=wave] #bar .icon.play {background:var(--mark)!important;color:#fff!important}
+body[data-ui=wave] #bar .icon.play {background:var(--mark)!important;color:var(--play-ink)!important}
 body[data-ui=wave] .nav a.on {color:var(--mark)}
 .ui-mini-wave {background:#121212;color:#ff6a1a}
 .ui-mini-wave i {border-radius:3px}
-.ui-mini-wave b {height:16px;background:repeating-linear-gradient(90deg,#ff6a1a 0 3px,transparent 3px 5px);-webkit-mask:linear-gradient(transparent 30%,#000 30% 70%,transparent 70%)}
+.ui-mini-wave b {height:16px;background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 5px);-webkit-mask:linear-gradient(transparent 30%,#000 30% 70%,transparent 70%)}
+
+/* Wave colors */
+body[data-ui=wave][data-finish=oledgreen] {--wave-glow:#59ff78;}
+body[data-ui=wave][data-finish=oledblack] {--wave-glow:#f1f4fa;}
+body[data-ui=wave][data-finish=oledice] {--wave-glow:#50eaff;}
+body[data-ui=wave][data-finish=oledblue] {--wave-glow:#7daaff;}
+body[data-ui=wave][data-finish=oledviolet] {--wave-glow:#c49aff;}
+body[data-ui=wave][data-finish=oledpink] {--wave-glow:#ff76c6;}
+body[data-ui=wave][data-finish=oledred] {--wave-glow:#ff626d;}
+body[data-ui=wave][data-finish=oledamber] {--wave-glow:#ffbb45;}
+body[data-ui=wave][data-finish=mint] {--mark:#65e6ba;--wave-day:#00684d;}
+body[data-ui=wave][data-finish=ocean] {--mark:#64baff;--wave-day:#005393;}
+body[data-ui=wave][data-finish=iris] {--mark:#c8a5ff;--wave-day:#6532a2;}
+body[data-ui=wave][data-finish=berry] {--mark:#ff8bc5;--wave-day:#a41055;}
+body[data-ui=wave][data-finish=coral] {--mark:#ff927e;--wave-day:#a63318;}
+body[data-ui=wave][data-finish=gold] {--mark:#ffcd58;--wave-day:#714900;}
+body[data-ui=wave][data-finish=slate] {--mark:#bbcee6;--wave-day:#364961;}
+body[data-ui=wave][data-finish] {
+  --play-ink:#080a0c;
+  --paper:color-mix(in srgb,var(--mark) 5%,#08090d);
+  --panel:color-mix(in srgb,var(--mark) 9%,#15161a);
+}
+body[data-ui=wave][data-finish][data-mode=light] {
+  --mark:var(--wave-day);--play-ink:white;
+  --paper:color-mix(in srgb,var(--mark) 4%,white);
+  --panel:color-mix(in srgb,var(--mark) 9%,white);
+}
+body[data-ui=wave][data-finish^=oled][data-mode] {
+  --paper:#000;--panel:#101114;--ink:#fafafa;--secondary:#c0c3cc;--rule:#ffffff24;--play-ink:#050607;
+  --mark:var(--wave-glow);color-scheme:dark;
+}
+body[data-ui=wave][data-finish^=oled] #np .np-ctrls {
+  background:linear-gradient(155deg,#ffffff20,transparent 56%),color-mix(in srgb,var(--mark) 6%,#08090c);
+  border:1px solid color-mix(in srgb,var(--mark) 42%,#fff1);
+  border-radius:48px;padding:6px 8px;box-shadow:inset 0 1px #fff3;
+}
+body[data-ui=wave][data-finish^=oled] #np .icon.play.huge {
+  box-shadow:0 0 24px color-mix(in srgb,var(--mark) 38%,transparent),inset 0 3px 4px #fffa;
+}
+body[data-ui=wave][data-finish] #np[data-mode=art] #npArt {
+  box-shadow:0 10px 38px color-mix(in srgb,var(--mark) 18%,transparent)!important;
+}
+body[data-ui=wave][data-finish] #np .np-tabs button.on {background:var(--mark)!important;color:var(--play-ink)!important}
+body[data-ui=wave][data-finish] :is(.btn.primary,.mode-switch button.on){background:var(--mark);color:var(--play-ink)}
+.st-card .ui-mini-wave{color:var(--sample)}

@@ -26,8 +26,35 @@ test('Studio has ten independent layouts, with no duplicates in the gallery', as
 
 test('search can reach a specific finish without filling the gallery with swatches', async () => {
   const {browseLayouts} = await import('../js/ui-engine.js');
-  assert.deepEqual(browseLayouts('  GrEeN neon ').map(s => s.id), ['pocket-oledgreen']);
-  assert.equal(browseLayouts('AMOLED', 'classic').filter(s => s.glass).length, 8);
+  assert.deepEqual(browseLayouts('  GrEeN neon ').map(s => s.id), ['pocket-oledgreen', 'wave-oledgreen']);
+  assert.equal(browseLayouts('AMOLED', 'classic').filter(s => s.glass).length, 16);
   assert.equal(browseLayouts('pocket').filter(s => s.color).length, 0);
   assert.deepEqual(browseLayouts('no-such-layout'), []);
+});
+
+test('Pocket, Stick and Wave color pickers include the original and every finish', async () => {
+  const {layoutColors, UI_STYLES} = await import('../js/ui-engine.js');
+  for (const [base, total] of [['pocket', 23], ['stick', 14], ['wave', 16]]) {
+    const choices = layoutColors(base);
+    assert.equal(choices[0].id, base);
+    assert.equal(new Set(choices.map(f => f.id)).size, total);
+    assert.ok(choices.every(f => f.swatch && layoutId(f.id) === base));
+    assert.deepEqual(layoutColors(choices.at(-1).id), choices);
+    assert.ok(Object.values(UI_STYLES).filter(f => f.skin === base).every(f => choices.includes(f)));
+  }
+  assert.equal(layoutColors('pocket').filter(f => f.glass).length, 8);
+});
+
+test('Wave colors keep the waveform layout and a specific search finds just that player', async () => {
+  const {browseLayouts, layoutColors, applyUIEngine} = await import('../js/ui-engine.js');
+  assert.deepEqual(browseLayouts('Wave Neon Green').map(s => s.id), ['wave-oledgreen']);
+  const node = () => ({dataset:{}, style:{setProperty(){}}});
+  const doc = {body:node(), documentElement:node()};
+  for (const option of layoutColors('wave')) {
+    applyUIEngine({uiStyle:option.id}, {doc, storage:null});
+    assert.equal(doc.body.dataset.ui, 'wave');
+    assert.equal(doc.body.dataset.finish, option.color);
+  }
+  applyUIEngine({uiStyle:'original'}, {doc, storage:null});
+  assert.equal(doc.body.dataset.finish, undefined);
 });

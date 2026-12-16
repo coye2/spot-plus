@@ -65,7 +65,22 @@ export const UI_STYLES = Object.freeze({
   glass: { id: 'glass', name: 'Glass', tagline: 'The cover’s colors blurred behind everything, a big rounded cover and clean white controls.' },
   stream: { id: 'stream', name: 'Stream', tagline: 'Near-black with pill chips, a white round play button and the song’s color fading in from the top.' },
   hifi: { id: 'hifi', name: 'Hi-Fi', tagline: 'Pure black, square covers, hairlines and one cool cyan accent.' },
-  wave: { id: 'wave', name: 'Wave', tagline: 'Scrub a waveform instead of a bar, with a warm orange accent.' },
+  wave: { id: 'wave', name: 'Wave', tagline: 'Scrub a waveform instead of a bar, with a warm orange accent.', swatch: '#ff6a1a' },
+  'wave-oledgreen': { id: 'wave-oledgreen', name: 'Wave Glass · Neon Green', skin: 'wave', color: 'oledgreen', swatch: '#59ff78', glass: true },
+  'wave-oledblack': { id: 'wave-oledblack', name: 'Wave Glass · Black', skin: 'wave', color: 'oledblack', swatch: '#f1f4fa', glass: true },
+  'wave-oledice': { id: 'wave-oledice', name: 'Wave Glass · Ice Blue', skin: 'wave', color: 'oledice', swatch: '#50eaff', glass: true },
+  'wave-oledblue': { id: 'wave-oledblue', name: 'Wave Glass · Blue', skin: 'wave', color: 'oledblue', swatch: '#7daaff', glass: true },
+  'wave-oledviolet': { id: 'wave-oledviolet', name: 'Wave Glass · Violet', skin: 'wave', color: 'oledviolet', swatch: '#c49aff', glass: true },
+  'wave-oledpink': { id: 'wave-oledpink', name: 'Wave Glass · Hot Pink', skin: 'wave', color: 'oledpink', swatch: '#ff76c6', glass: true },
+  'wave-oledred': { id: 'wave-oledred', name: 'Wave Glass · Cherry', skin: 'wave', color: 'oledred', swatch: '#ff626d', glass: true },
+  'wave-oledamber': { id: 'wave-oledamber', name: 'Wave Glass · Amber', skin: 'wave', color: 'oledamber', swatch: '#ffbb45', glass: true },
+  'wave-mint': { id: 'wave-mint', name: 'Wave Mint', skin: 'wave', color: 'mint', swatch: '#65e6ba' },
+  'wave-ocean': { id: 'wave-ocean', name: 'Wave Ocean', skin: 'wave', color: 'ocean', swatch: '#64baff' },
+  'wave-iris': { id: 'wave-iris', name: 'Wave Iris', skin: 'wave', color: 'iris', swatch: '#c8a5ff' },
+  'wave-berry': { id: 'wave-berry', name: 'Wave Berry', skin: 'wave', color: 'berry', swatch: '#ff8bc5' },
+  'wave-coral': { id: 'wave-coral', name: 'Wave Coral', skin: 'wave', color: 'coral', swatch: '#ff927e' },
+  'wave-gold': { id: 'wave-gold', name: 'Wave Gold', skin: 'wave', color: 'gold', swatch: '#ffcd58' },
+  'wave-slate': { id: 'wave-slate', name: 'Wave Slate', skin: 'wave', color: 'slate', swatch: '#bbcee6' },
   pulse: { id: 'pulse', name: 'Pulse', tagline: 'Violet-black, rounded, with a little dancing equalizer on the song that’s playing.' },
   atlas: { id: 'atlas', name: 'Atlas', tagline: 'Deep navy, a bright cyan accent and the song’s color pooled under the cover.' },
   radio: { id: 'radio', name: 'Radio', tagline: 'A calm blue gradient, soft rounded controls, made for letting a station play.' },
@@ -191,6 +206,11 @@ export function styleGroup(uiStyle) {
   if (style?.collection === 'Modern') return 'modern';
   if (CLASSIC_IDS.includes(base)) return 'classic';
   return 'classic';
+}
+
+export function layoutColors(id) {
+  const base = layoutId(id);
+  return [UI_STYLES[base], ...Object.values(UI_STYLES).filter(s => s.skin === base && s.color)];
 }
 
 /** One entry per layout. Color finishes stay on the layout's dots. */
