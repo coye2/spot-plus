@@ -20,3 +20,11 @@ test('plain artist and song requests are left alone', () => {
   assert.equal(moodFor('play drake'), null);
   assert.equal(moodFor('Whiskey Myers Stone'), null);
 });
+
+test('the DJ takes requests in Spanish', () => {
+  assert.equal(moodFor('pon algo para el gimnasio').query, 'workout');
+  assert.equal(moodFor('canciones tranqui para desconectarte').query, 'chill');
+  assert.equal(moodFor('clásicos de reggaetón de los 2000').query, '2000s reggaeton hits');
+  assert.equal(moodFor('música para estudiar').query, 'focus');
+  assert.equal(moodFor('canciones de los 90').query, '1990s hits');
+});

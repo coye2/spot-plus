@@ -6,16 +6,20 @@ import * as voice from './dj-voice.js';
 import * as liveVoice from './live-voice.js';
 import {isConversation} from './dj-dialogue.js';
 import { visibleTracks } from './library.js';
+import * as session from './dj-session.js';
+import {line,segmentIntro} from './dj-script.js';
+import {hostLang} from './dj-hosts.js';
+import {readHistory,cachedHistory} from './listening-history.js';
 export {localModel,voice,liveVoice};
 const conversation=[];
 export const liveReady=()=>liveVoice.state.phase==='ready'&&['ready','thinking'].includes(localModel.status.phase);
 export async function enableLive(){await liveVoice.load();await localModel.load();state.message='Live DJ is ready. Ask me anything about your music or your mood.';emit();}
 export function disableLive(){stop();liveVoice.release();localModel.release();conversation.length=0;}
-export const state={busy:false,active:false,tracks:[],message:'',engine:'Quick mix',request:'',seed:0};
+export const state={busy:false,active:false,tracks:[],message:'',engine:'Quick mix',request:'',seed:0,segments:[],ideas:[]};
 const listeners=new Set();let requestToken=0,announced='',trackCount=0;
 export const onChange=fn=>listeners.add(fn);
 function emit(){listeners.forEach(fn=>fn(state));}
-export function fallbackQuery(prompt){return String(prompt).trim().replace(/^(?:hey|hi)[,!]?\s+/i,'').replace(/^(?:can|could|would|will) you\s+/i,'').replace(/^(?:please\s+)?(?:play|give me|put on|find me|i want|i'd like)\s+(?:some\s+)?/i,'').slice(0,120);}
+export function fallbackQuery(prompt){return String(prompt).trim().replace(/^(?:hola|oye|dj)[,!]?\s+/i,'').replace(/^(?:pon(?:me)?|quiero (?:escuchar|oír)|ponme|toca|dame)\s+(?:algo de\s+|unas?\s+|un poco de\s+)?/i,'').replace(/^(?:hey|hi)[,!]?\s+/i,'').replace(/^(?:can|could|would|will) you\s+/i,'').replace(/^(?:please\s+)?(?:play|give me|put on|find me|i want|i'd like)\s+(?:some\s+)?/i,'').slice(0,120);}
 // Requests in plain words ("hype me up for the gym", "throwbacks from 2010 to 2017"): find the mood, decade or
 // "like what I played" anywhere in the sentence, so the search is for the vibe, not the literal words.
 const MOODS=[
@@ -28,12 +32,21 @@ const MOODS=[
  [/\b(chill|relax\w*|calm|mellow|less energy|calmer)\b/i,'chill','Chill mix: easy, laid-back songs.'],
  [/\b(happy|good mood|feel ?good|upbeat|more energy|sunny)\b/i,'feel good','Feel-good mix: bright, upbeat songs.'],
  [/\b(romantic|love songs|date night)\b/i,'love songs','Love songs for the mood.'],
+ // Requests in Spanish.
+ [/(gimnasio|gym|entrenar|ejercicio|correr|motivaci[oó]n)/i,'workout','Modo gimnasio: canciones con mucha energía.'],
+ [/(estudiar|concentrar|trabajar|enfocar)/i,'focus','Para concentrarte: música tranquila y sin distracciones.'],
+ [/(dormir|descansar|relajar|tranqui|calma|desconectar)/i,'chill','Algo tranqui para relajarte.'],
+ [/(manejar|carretera|viaje|en el carro|en el coche)/i,'road trip','Para el camino: canciones para manejar.'],
+ [/(triste|desamor|llorar|lluvia)/i,'sad songs','Para sentir: canciones lentas y emotivas.'],
+ [/(fiesta|bailar|perreo|antro|discoteca)/i,'party','Modo fiesta: para bailar.'],
+ [/(feliz|alegre|buen rollo|buena vibra)/i,'feel good','Buena vibra: canciones alegres.'],
+ [/(rom[aá]ntic|amor|enamorad)/i,'love songs','Canciones de amor.'],
 ];
 export function moodFor(prompt,{recent=[],likes=[]}={}){
  const q=String(prompt||'').toLowerCase().replace(/[’‘]/g,"'");
- const genreOf=()=>q.match(/\b(r&b|rnb|rap|hip[- ]?hop|country|rock|pop|edm|house|latin|k-?pop|jazz|indie|metal|punk|soul|reggaeton|afrobeats?)\b/)?.[1]||'';
- const decade=q.match(/\b(19|20)(\d)\d\b/)||q.match(/\b(?:the\s+)?'?(\d)0s\b/);
- if(/\bthrowbacks?\b|\b(19|20)\d0s\b|\b'?\d0s\b|\bfrom (19|20)\d\d\b/.test(q)&&decade){
+ const genreOf=()=>(q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/\b(r&b|rnb|rap|hip[- ]?hop|country|rock|pop|edm|house|latin|k-?pop|jazz|indie|metal|punk|soul|reggaeton|reguet[oó]n|regional mexicano|corridos|bachata|salsa|cumbia|afrobeats?)\b/)?.[1]||'').replace(/reguet[oó]n/,'reggaeton');
+ const decade=q.match(/\b(19|20)(\d)\d\b/)||q.match(/\b(?:the\s+)?'?(\d)0s\b/)||q.match(/\blos\s+(\d)0s?\b/);
+ if(/\bthrowbacks?\b|\bcl[aá]sicos\b|\bde los (19|20)?\d0s?\b|\b(19|20)\d0s\b|\b'?\d0s\b|\bfrom (19|20)\d\d\b/.test(q)&&decade){
   const d=decade[2]!=null&&decade[1]?`${decade[1]}${decade[2]}0`:(+decade[1]>=3?`19${decade[1]}0`:`20${decade[1]}0`);
   const g=genreOf();
   return {query:g?`${d}s ${g} hits`:`${d}s hits`,reason:`Throwbacks: the biggest ${g?g+' ':''}songs of the ${d}s.`,mix:true};
@@ -82,6 +95,7 @@ export async function start(prompt='',{change=false}={}){
  localModel.cancel();
  const action=parseCommand(prompt);
  if(action){++requestToken;state.busy=false;return command(action);}
+ if(!String(prompt).trim())return change&&isOn()?switchUp():startSession();
  if(isConversation(prompt))return talk(prompt);
  const my=++requestToken;voice.cancelSpeech();state.busy=true;state.request=prompt;state.message='Finding your next mix…';emit();
  try{
@@ -113,7 +127,9 @@ export async function start(prompt='',{change=false}={}){
   tracks=visibleTracks(uniqueTracks(tracks),store.getSettings()).slice(0,40);
   if(!tracks.length)throw new Error('No match yet. Try an artist, song, or a broader mood.');
   if(change&&tracks.length>1){const offset=(Math.max(0,tracks.findIndex(t=>t.id===player.current()?.id))+1)%tracks.length;tracks=[...tracks.slice(offset),...tracks.slice(0,offset)];}
-  state.active=true;state.tracks=tracks;state.message=reason;state.busy=false;announced=tracks[0].id;trackCount=0;
+  why.clear();spoken.clear();const reqLabel=session.LABELS.request;tracks=tracks.map(t=>({...t,why:reqLabel}));tracks.forEach(t=>why.set(String(t.id),reqLabel));
+  const reqSeg={kind:'request',label:reqLabel,title:prompt||reason,tracks};state.segments=[reqSeg];firsts.clear();firsts.set(String(tracks[0].id),reqSeg);spoken.add(String(tracks[0].id));
+  state.active=true;state.tracks=tracks;state.message=reason;state.busy=false;announced=tracks[0].id;trackCount=0;getProfile().then(p=>{plan=session.segmentPlan(p,state.seed++);planIndex=0;}).catch(()=>{});
   if (player.playList(tracks,0,{shuffle:false}) === false) {
     state.message = 'Could not start this mix. Try again.';
     emit();
@@ -125,7 +141,7 @@ export async function start(prompt='',{change=false}={}){
    const added=visibleTracks(uniqueTracks(more),store.getSettings()).filter(t=>!state.tracks.some(x=>x.id===t.id)).slice(0,25);
    if(added.length){state.tracks=[...state.tracks,...added];player.addToQueue(added);emit();}
   }).catch(()=>{});
-  await voice.speak(`${reason} First up, ${tracks[0].title}, by ${tracks[0].artist}.`);
+  await voice.speak(line('request',voice.host(),{reason,title:tracks[0].title,artist:tracks[0].artist})||`${reason} First up, ${tracks[0].title}, by ${tracks[0].artist}.`);
  }catch(error){if(my===requestToken){state.message=error.message;emit();}}
  finally{if(my===requestToken){state.busy=false;emit();}}
 }
@@ -141,9 +157,106 @@ export async function talk(prompt){
  }catch(error){if(my===requestToken&&error.name!=='AbortError')state.message=error.message;}
  finally{reply.end();await reply.done;if(my===requestToken){state.busy=false;emit();}}
 }
-export function stop(){++requestToken;localModel.cancel();state.active=false;state.busy=false;voice.stop();emit();}
+export function stop(){++requestToken;localModel.cancel();state.active=false;why.clear();state.busy=false;voice.stop();emit();}
 voice.bindRequest(start);
 voice.bindInterrupt(()=>{++requestToken;localModel.cancel();state.busy=false;emit();});
-player.on('state',()=>{const t=player.current();if(!state.active||!player.isPlaying()||player.state.loading||!t||t.id===announced||!state.tracks.some(x=>x.id===t.id))return;announced=t.id;trackCount++;if(trackCount%4===0&&store.getSettings().djCommentary!==false)void voice.speak(`Up next: ${t.title}, by ${t.artist}.`);});
+
+/* ---------------- DJ sessions (5.5) ---------------- */
+const why=new Map(),firsts=new Map(),spoken=new Set();
+let profile=null,profileAt=0,plan=[],planIndex=0,building=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/** Your taste for the DJ: listening history (imported + Spot+), likes and recent plays. Rebuilt at most every 10 minutes. */
+export async function getProfile(force=false){
+ if(profile&&!force&&Date.now()-profileAt<6e5)return profile;
+ const history=cachedHistory()||await Promise.race([readHistory().catch(()=>[]),sleep(2500).then(()=>[])]);
+ profile=session.tasteProfile({history,likes:store.getLikes(),recent:store.getRecent()});profileAt=Date.now();
+ state.ideas=session.promptIdeas(profile,{lang:hostLang(voice.host())});return profile;
+}
+const sameArtist=(a,b)=>String(a||'').toLowerCase().replace(/[^a-z0-9]/g,'')===String(b||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const lookup={
+ async resolve(artist,title){
+  const want=session.trackKey({artist,title}),mine=uniqueTracks([...store.getLikes(),...store.getRecent()]).find(t=>session.trackKey(t)===want);
+  if(mine)return mine;
+  const hits=await api.searchTracks(`${artist} ${title}`);
+  return hits.find(t=>session.trackKey(t)===want)||hits.find(t=>sameArtist(t.artist,artist))||null;
+ },
+ artistId:async name=>(await api.findArtist(name))?.id||null,
+ artistRadio:id=>api.artistRadio(id),artistTop:id=>api.artistTop(id),
+ artistReleases:(id,name)=>api.artistReleases(id,name),album:id=>api.album(id),
+};
+/** Is the DJ running right now (and is the song playing one of its picks)? */
+export function isOn(){const t=player.current();return state.active&&!!t&&why.has(String(t.id));}
+/** Why the DJ picked this song: "Throwback to 2019", "New to you"… */
+export const whyFor=id=>why.get(String(id))||'';
+export function currentSegment(){const t=player.current();if(!t)return null;return state.segments.find(seg=>seg.tracks.some(x=>String(x.id)===String(t.id)))||null;}
+async function buildNext(){
+ const p=await getProfile();if(!plan.length)plan=session.segmentPlan(p,state.seed++);
+ const avoid=new Set(state.tracks.map(session.trackKey));
+ const seg=await session.nextSegment(p,lookup,{plan,index:planIndex++,avoid,fallback:()=>api.searchTracks('popular hits')});
+ if(!seg)return null;
+ seg.tracks=visibleTracks(seg.tracks,store.getSettings());if(!seg.tracks.length)return null;
+ seg.tracks.forEach(t=>why.set(String(t.id),t.why||seg.label));firsts.set(String(seg.tracks[0].id),seg);
+ return seg;
+}
+function introFor(seg){return segmentIntro(seg,voice.host(),{facts:profile?session.factsFor(seg.tracks[0],profile):null});}
+const talks=()=>store.getSettings().djCommentary!==false;
+/** Start a DJ session: themed blocks of songs with a spoken intro, that keep coming. */
+export async function startSession(){
+ localModel.cancel();voice.unlockSynth?.();const my=++requestToken;voice.cancelSpeech();
+ state.busy=true;state.request='';state.message='Your DJ is picking your songs…';state.engine='DJ';emit();
+ try{
+  why.clear();firsts.clear();spoken.clear();state.segments=[];state.tracks=[];plan=[];planIndex=0;
+  const seg=await buildNext();if(my!==requestToken)return;
+  if(!seg)throw new Error('The DJ couldn’t reach the music catalog. Check your connection and try again.');
+  state.segments=[seg];state.tracks=[...seg.tracks];state.active=true;state.busy=false;state.message=seg.title;announced=seg.tracks[0].id;spoken.add(String(seg.tracks[0].id));
+  if(player.playList(seg.tracks,0,{shuffle:false})===false){state.message='Could not start the DJ. Try again.';emit();return;}
+  emit();
+  const welcome=line('welcome',voice.host());
+  void voice.speak([welcome,talks()?introFor(seg):''].filter(Boolean).join(' '));
+  void topUp();
+ }catch(error){if(my===requestToken){state.message=error.message;emit();}}
+ finally{if(my===requestToken){state.busy=false;emit();}}
+}
+/** The DJ button: a new block in a different style, starting now. */
+export async function switchUp(){
+ if(!isOn())return startSession();
+ voice.unlockSynth?.();const my=++requestToken;voice.cancelSpeech();state.busy=true;state.message='Switching it up…';emit();
+ try{
+  const current=currentSegment()?.kind;let seg=null;
+  for(let i=0;i<4&&!seg;i++){const s=await buildNext();if(!s)break;if(s.kind!==current||i===3)seg=s;}
+  if(my!==requestToken)return;if(!seg)throw new Error('Couldn’t find something different right now. Try again in a moment.');
+  player.clearUpNext();const at=state.tracks.findIndex(t=>String(t.id)===String(player.current()?.id));
+  state.tracks=[...state.tracks.slice(0,at+1),...seg.tracks];state.segments=[...state.segments.filter(x=>x.tracks.some(t=>state.tracks.includes(t))),seg];
+  player.addToQueue(seg.tracks);spoken.add(String(seg.tracks[0].id));announced=seg.tracks[0].id;player.next();
+  state.message=seg.title;state.busy=false;emit();
+  void voice.speak([line('switch',voice.host()),talks()?introFor(seg):''].filter(Boolean).join(' '));
+  void topUp();
+ }catch(error){if(my===requestToken){state.message=error.message;emit();}}
+ finally{if(my===requestToken){state.busy=false;emit();}}
+}
+/** Keep at least two blocks ahead so the music never runs out (like a radio station). */
+async function topUp(){
+ if(building)return building;
+ building=(async()=>{
+  try{
+   const at=state.tracks.findIndex(t=>String(t.id)===String(player.current()?.id));
+   if(!state.active||at<0||state.tracks.length-at>SEGMENT_AHEAD)return;
+   const seg=await buildNext();if(!seg||!state.active||!isOn())return;
+   state.tracks=[...state.tracks,...seg.tracks];state.segments=[...state.segments,seg].slice(-8);player.addToQueue(seg.tracks);emit();
+  }catch{}finally{building=null;}
+ })();
+ return building;
+}
+const SEGMENT_AHEAD=7;
+player.on('state',()=>{
+ const t=player.current();if(!state.active||!t||player.state.loading||!why.has(String(t.id)))return;
+ if(t.id===announced)return;announced=t.id;trackCount++;emit();void topUp();
+ if(!player.isPlaying()||document.hidden||!talks())return;
+ const seg=firsts.get(String(t.id));
+ if(seg&&!spoken.has(String(t.id))){spoken.add(String(t.id));void voice.speak(introFor(seg));return;}
+ // Now and then, a fact about a song you know well (never more than once every few songs).
+ const facts=profile&&session.factsFor(t,profile);
+ if(facts&&facts.plays>=10&&trackCount%3===0)void voice.speak(line('fact',voice.host(),{plays:facts.plays,firstYear:facts.firstYear,title:t.title}));
+});
 
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden){++requestToken;localModel.cancel();state.busy=false;emit();}});

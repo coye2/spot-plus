@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import * as player from './player.js';
-import {HOSTS,PHRASES,validHost,clipUrl} from './dj-hosts.js';
+import {HOSTS,PHRASES,validHost,clipUrl,hostById,previewLine} from './dj-hosts.js';
 import * as liveVoice from './live-voice.js';
 import {speechChunks} from './dj-dialogue.js';
 import {transcriptParts} from './dj-recognition.js';
@@ -26,6 +26,7 @@ function scheduleListen() {
 }
 export function cancelSpeech() {
   ++sequence;
+  try { if (synthSpeaking) synth.cancel(); } catch {} synthSpeaking = false;
   liveAbort?.abort();liveAbort=null;wakeReply?.();wakeReply=null;
   speechAudio?.pause();
   if (speechUrl) { URL.revokeObjectURL(speechUrl); speechUrl = null; }
@@ -77,6 +78,51 @@ export function listen() {
   catch { state.conversation = false; stopListening(); setPhase('idle', 'The microphone couldn’t start. Try again, or type below.'); }
 }
 export function host(){return validHost(store.getSettings().djHost);}
+
+/* Built-in voices (5.5): every host speaks with the phone's own text-to-speech, free and with nothing to download.
+   The best installed voice for the host's accent is chosen; music is lowered while the DJ talks. */
+const synth = globalThis.speechSynthesis;
+let synthSpeaking = false, voiceList = [];
+export const canSynth = () => !!synth && typeof globalThis.SpeechSynthesisUtterance === 'function';
+function systemVoices() { try { const v = synth?.getVoices?.() || []; if (v.length) voiceList = v; } catch {} return voiceList; }
+try { synth?.addEventListener?.('voiceschanged', systemVoices); } catch {}
+const quality = (v) => (/premium|enhanced|natural|neural|siri/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+export function pickVoice(h, voices = systemVoices()) {
+  const lang = h.lang.toLowerCase(), base = lang.slice(0, 2), norm = (v) => String(v.lang || '').toLowerCase().replace('_', '-');
+  const exact = voices.filter((v) => norm(v) === lang).sort((a, b) => quality(b) - quality(a));
+  const near = voices.filter((v) => norm(v).startsWith(base) && norm(v) !== lang).sort((a, b) => quality(b) - quality(a));
+  for (const name of h.voices) { const v = [...exact, ...near].find((x) => x.name === name || x.name.split(/[ (]/)[0] === name || x.name.startsWith(name + ' ')); if (v) return v; }
+  return exact[0] || near[0] || null;
+}
+/** The installed voice a host would use, for the host picker ("Uses Daniel"). */
+export const voiceNameFor = (id) => pickVoice(hostById(id))?.name || '';
+/** iOS only lets a page speak after a tap: call this from the tap that starts the DJ. */
+export function unlockSynth() { try { if (canSynth() && !synthSpeaking) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } } catch {} }
+export function synthSay(text, id = host()) {
+  text = String(text || '').trim();
+  if (!text || !canSynth() || document.hidden) return Promise.resolve(false);
+  stopListening(); cancelSpeech();
+  const mine = sequence, h = hostById(id), started = performance.now();
+  state.error = ''; state.caption = text.slice(0, 600); emit();
+  return new Promise((resolve) => {
+    const u = new SpeechSynthesisUtterance(text), v = pickVoice(h);
+    if (v) u.voice = v; u.lang = v?.lang || h.lang; u.rate = h.rate || 1; u.pitch = h.pitch || 1; u.volume = 1;
+    let done = false;
+    const finish = (ok) => { if (done) return; done = true; clearTimeout(timer); if (mine === sequence) { synthSpeaking = false; player.duck('dj', false); setPhase('idle'); scheduleListen(); } resolve(ok); };
+    const timer = setTimeout(() => finish(true), 4000 + text.length * 95);
+    finishSpeech = () => finish(false);
+    u.onstart = () => { if (mine !== sequence) return; state.lastVoice = h.name; state.responseMs = Math.round(performance.now() - started); player.duck('dj', true); setPhase('speaking'); };
+    u.onend = () => finish(true); u.onerror = () => finish(false);
+    synthSpeaking = true;
+    try { synth.cancel(); synth.speak(u); } catch { finish(false); }
+  });
+}
+/** A short rising tone: the DJ is ready to hear your request (press and hold the DJ button). */
+export function beep() {
+  try { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return; const c = beep.ctx ||= new C(); c.resume?.();
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(660, t); o.frequency.linearRampToValueAtTime(990, t + .12);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .22); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .24); } catch {}
+}
 async function prepare(cue,voice=host()){
  const url=clipUrl(voice,cue);if(!url)return null;
  if(!clips.has(url))clips.set(url,fetch(url).then(response=>{if(!response.ok)throw new Error('Voice unavailable');return response.blob();}).catch(error=>{clips.delete(url);throw error;}));
@@ -84,8 +130,9 @@ async function prepare(cue,voice=host()){
 }
 export function warmVoice(){prepare('preview').catch(()=>{});}
 export async function preview(id=host()){
- store.setSettings({djHost:validHost(id),djVoice:true});warmVoice();
- return playPreview(PHRASES.preview,{cue:'preview',force:true});
+ store.setSettings({djHost:validHost(id),djVoice:true});
+ if(!hostById(id).clip||!navigator.onLine){unlockSynth();return synthSay(previewLine(id),id);}
+ warmVoice();return playPreview(PHRASES.preview,{cue:'preview',force:true});
 }
 async function playPreview(text,{force=false,cue=null,detail=''}={}){
  if(!force&&!store.getSettings().djVoice){state.caption=text;emit();return;}
@@ -135,6 +182,9 @@ export function beginReply(){
   end(){closed=true;wakeReply?.();wakeReply=null;},done,
  };
 }
-export async function speak(text){const reply=beginReply();reply.push(String(text));reply.end();await reply.done;}
+export async function speak(text){
+ // Live voice (downloaded) when it's on; otherwise the phone's built-in voice. Spoken replies off: caption only.
+ if(liveVoice.state.phase!=='ready'){if(!store.getSettings().djVoice||!canSynth()){if(store.getSettings().djVoice)state.error='Enable live DJ to hear newly generated replies.';state.caption=String(text).slice(0,600);emit();return;}await synthSay(text);return;}
+ const reply=beginReply();reply.push(String(text));reply.end();await reply.done;}
 document.addEventListener?.('visibilitychange', () => { if (document.hidden) stop(); });
 window.addEventListener('pagehide', stop);

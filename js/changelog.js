@@ -1,6 +1,16 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.5.0', date: '2026-12-13', title: 'A DJ that plays sets, talks, and takes requests', items: [
+    "Your DJ now plays short themed sets: songs you have on repeat, throwbacks from your listening history (with the year), new artists picked for you, deep cuts, favorites you haven't played in a while, and new releases from artists you love. New sets keep coming, so the music never runs out.",
+    "Your DJ talks: a hello, an intro for each set, and facts from your history like how many times you've played a song since when. It uses your phone's built-in voices, so it's free and needs no download.",
+    'Pick your DJ: 11 hosts with American, Southern, British, Irish, Australian, Indian, Mexican and Spanish accents, each with their own personality and a preview.',
+    'Choose how much the DJ talks: intros and facts, or just a quick hello and when you switch it up.',
+    "A DJ button on Now Playing: tap to switch it up, press and hold (you'll hear a beep) to ask for anything by voice or text. Now Playing also shows why the DJ picked each song.",
+    'Ideas for you: request suggestions built from what you actually play and the time of day.',
+    "The DJ understands requests in Spanish, like 'clásicos de reggaetón de los 2000'.",
+    'A DJ button on Home starts your DJ in one tap.',
+  ]},
   {version: '5.4.3', date: '2026-12-16', title: 'Faster starts when a server is busy', items: [
     'One busy server no longer pauses backups for hours or shows a daily playback limit. Skipping cancels the old song’s outstanding audio requests.',
     'Saved openings can start without waiting for another song lookup. A failed download now tries a different route.',
