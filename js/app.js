@@ -2026,6 +2026,8 @@ async function handleAct(act, el) {
         if (fam) {
           const preview = c.querySelector('.ui-mini-preview');
           if (preview) preview.className = `ui-mini-preview ui-mini-player ui-mini-${fam}${on && style !== fam ? ` ui-mini-${style}` : ''}`;
+          const detail = c.querySelector('small');
+          if (detail && fam === 'pocket') detail.textContent = on && uiEngine.UI_STYLES[style].glass ? uiEngine.UI_STYLES[style].tagline : uiEngine.UI_STYLES[fam].tagline;
           const title = c.querySelector('strong');
           if (title) title.textContent = on ? uiEngine.UI_STYLES[style].name : uiEngine.UI_STYLES[fam].name;
         }
@@ -2295,7 +2297,7 @@ async function handleAct(act, el) {
         `Instant starts (under 0.5 s): ${c.fastStarts}/${c.startsSucceeded} · from a saved opening: ${c.introStarts} · openings saved: ${introCount()}`,
         `Starts: ${c.startsSucceeded}/${c.startsAttempted} · stalls ${c.stalls} · recoveries ${c.recoveriesSucceeded}/${c.recoveriesAttempted} · failures ${JSON.stringify(c.failureBreakdown)}`,
         `Storage: ${(()=>{let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length;}}catch{}return Math.round(n/1024)+' KB in local storage';})()} · account: ${account.signedIn()?'signed in, synced '+(account.accountState()?.syncedAt?new Date(account.accountState().syncedAt).toTimeString().slice(0,8):'never')+(account.accountState()?.lastError?', last error: '+account.accountState().lastError:''):'signed out'} · library: ${store.getLikes().length} likes, ${store.getPlaylists().length} playlists, Spotify import ${store.getSpotifyAccount()?'yes':'no'}`,
-        ...lat,'Relay regions: '+api.relayReport().join(' · '),'','Recent player steps:',...playbackLog()].join('\n');
+        ...lat,'Relay regions: '+api.relayReport().join(' · '),'','Recent player steps (newest first):',...playbackLog().reverse()].join('\n');
       try{await navigator.clipboard.writeText(text);toast('Playback report copied. Paste it to the developer.');}
       catch{openSheet({title:'Playback report',body:`<textarea class="report-text" readonly rows="14">${esc(text)}</textarea><p class="settings-note">Select all and copy.</p>`});}
       break;
@@ -3863,10 +3865,15 @@ function renderStyleCard(s, ui, checkMark) {
   const on = hasFinishes ? (ui.uiStyle === s.id || active?.skin === s.id) : ui.uiStyle === s.id;
   const previewClass = `ui-mini-preview ui-mini-player ui-mini-${s.id}${hasFinishes && on && ui.uiStyle !== s.id ? ` ui-mini-${ui.uiStyle}` : ''}`;
   const label = hasFinishes && on && active?.name ? active.name : s.name;
-  const card = `<button type="button" class="ui-style-card${on?' selected':''}" data-act="ui-style" data-style="${s.id}"${hasFinishes?` data-family="${s.id}"`:''} aria-pressed="${on}"><div class="${previewClass}" aria-hidden="true"><i></i><b></b><span></span></div><div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${esc(label)}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div><small>${esc(s.tagline)}</small></div></button>`;
+  const card = `<button type="button" class="ui-style-card${on?' selected':''}" data-act="ui-style" data-style="${s.id}"${hasFinishes?` data-family="${s.id}"`:''} aria-pressed="${on}"><div class="${previewClass}" aria-hidden="true"><i></i><b></b><span></span></div><div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${esc(label)}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div><small>${esc(on && active?.glass ? active.tagline : s.tagline)}</small></div></button>`;
   if (!hasFinishes) return card;
-  const dots = `<div class="ui-finish">${finishes.map((f) => `<button type="button" class="ui-finish-dot${ui.uiStyle===f.id?' on':''}" data-act="ui-style" data-style="${f.id}" style="--dot:${f.swatch}" title="${esc(f.name)}" aria-label="${esc(f.name)}" aria-pressed="${ui.uiStyle===f.id}"></button>`).join('')}</div>`;
-  return `<div class="ui-family${finishes.length > 5 ? ' ui-family-rich' : ''}">${card}${dots}</div>`;
+  const glass = finishes.filter(f => f.glass);
+  const glassPicker = glass.length ? `<div class="oled-picker" role="group" aria-label="AMOLED Liquid Glass">
+    <strong>AMOLED Liquid Glass</strong>
+    <div class="oled-choices">${glass.map(f => `<button type="button" class="ui-finish-dot${ui.uiStyle===f.id?' on':''}" data-act="ui-style" data-style="${f.id}" style="--dot:${f.swatch}" aria-label="${esc(f.name)}" aria-pressed="${ui.uiStyle===f.id}">${esc(f.name.split(' · ')[1])}</button>`).join('')}</div>
+  </div>` : '';
+  const dots = `<div class="ui-finish">${finishes.filter(f => !f.glass).map((f) => `<button type="button" class="ui-finish-dot${ui.uiStyle===f.id?' on':''}" data-act="ui-style" data-style="${f.id}" style="--dot:${f.swatch}" title="${esc(f.name)}" aria-label="${esc(f.name)}" aria-pressed="${ui.uiStyle===f.id}"></button>`).join('')}</div>`;
+  return `<div class="ui-family${finishes.length > 5 ? ' ui-family-rich' : ''}">${card}${glassPicker}${dots}</div>`;
 }
 function collectionGallery(ui, checkMark){
   const bases = Object.values(uiEngine.UI_STYLES).filter((s) => s.collection && !s.color);

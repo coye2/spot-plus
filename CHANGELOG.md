@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.3.0 — Pocket Liquid Glass
+_2026-12-15_
+
+- Choose from eight AMOLED finishes in Themes under Pocket, including Neon Green and Black. Each keeps a true black background with a glass wheel and matching controls.
+- Skips can start on the first playable chunk. A buffer error during a song no longer switches off fast starts for the rest of the session.
+
 ## 5.2.2 — Wave, Stick, and new player colors
 _2026-12-14_
 

@@ -141,6 +141,7 @@ export class SeamlessStream {
       URL.revokeObjectURL(this.url); // the element holds it now
       this.sb = this.ms.addSourceBuffer(AAC);
       this.sb.mode = 'sequence';
+      this.hooks.onOpen?.();
       this.sb.addEventListener('error', () => this.failIf(gen, new Error('stream buffer error')));
       // iPhone (ManagedMediaSource) may drop buffered audio when memory is short: refill before playback gets there.
       this.sb.addEventListener('bufferedchange', () => this.heal('iOS dropped buffered audio'));
@@ -218,10 +219,24 @@ export class SeamlessStream {
     this.hooks.log?.(`gapless: ${why}, refilling "${seg.meta?.title || seg.key}"`);
     this.queue = this.queue.then(async () => {
       if (gen !== this.generation || !this.sb) return;
+      if (seg !== this.current) return;
       const keep = this.segments.slice(this.cur);
-      await this.whenIdle(() => this.sb.remove(seg.start, Infinity));
+      // Safari may reject a seek while parsing a segment. Verify placement
+      // before removing playable bytes. Never truncate metadata on refusal.
+      const sb = this.sb;
+      try {
+        await this.whenIdle(() => {
+          if (gen !== this.generation || seg !== this.current) return;
+          sb.timestampOffset = seg.start;
+          sb.remove(seg.start, Infinity);
+        });
+      } catch (e) {
+        if (e?.name !== 'InvalidStateError' && !/invalid state/i.test(e?.message || '')) throw e;
+        this.hooks.log?.('gapless: refill skipped, Safari kept the buffer');
+        return;
+      }
+      if (gen !== this.generation || sb !== this.sb || seg !== this.current) return;
       this.segments.length = this.cur;
-      this.sb.timestampOffset = seg.start;
       for (const part of keep) {
         if (!part.blob || gen !== this.generation) break;
         const bytes = await part.blob.arrayBuffer();
@@ -318,12 +333,12 @@ export class SeamlessStream {
     this.segments.push(seg);
     const all = []; // the whole song, kept to refill the stream if iOS drops buffered audio
     if (intro) {
-      meta.onIntroUsed?.(intro);
       const head = new Uint8Array(intro.bytes);
       await this.appendWithRoom(head);
       if (gen !== this.generation) return;
       seg.end = Math.max(seg.end, this.bufferedEnd());
       all.push(head);
+      meta.onIntroUsed?.(intro);
       this.hooks.log?.(`gapless: first audio from the saved opening in ${Date.now() - t0} ms`);
     }
     let won;
@@ -352,17 +367,18 @@ export class SeamlessStream {
     let got = first.byteLength;
     for (;;) {
       if (!saved && got >= INTRO_SAVE_BYTES) { saved = true; try { meta.onIntro(headers, all); } catch { /* storage full */ } }
-      const {done, value} = await reader.read();
-      if (gen !== this.generation) return stop();
-      if (done) break;
-      parts.push(value); all.push(value); size += value.byteLength; got += value.byteLength;
-      // A small first piece so sound starts at once, then bigger ones (fewer buffer updates).
+      // The first read can already contain several seconds of audio. Do not
+      // block playback on the next network chunk in that case.
       if (size >= (isFirst ? 40960 : 262144)) {
         await flush();
         if (gen !== this.generation) return stop();
         if (isFirst) this.hooks.log?.(`gapless: first audio in ${Date.now() - t0} ms`);
         isFirst = false;
       }
+      const {done, value} = await reader.read();
+      if (gen !== this.generation) return stop();
+      if (done) break;
+      parts.push(value); all.push(value); size += value.byteLength; got += value.byteLength;
     }
     await flush();
     if (gen !== this.generation) return;
@@ -432,6 +448,7 @@ export class SeamlessStream {
       // A region that just said it has the song ready joins the race at once (instead of restarting the stream).
       this.joinRace = (u) => {
         if (done || !u || live.has(u)) return false;
+        if (intro) u = continueUrl(u, intro.vid);
         const at = urls.indexOf(u, launched);
         if (at >= 0) urls.splice(at, 1);
         else if (urls.slice(0, launched).includes(u)) return false;
@@ -455,10 +472,11 @@ export class SeamlessStream {
 
   /** Append; if memory is full, remove the audio already played (right now, not after this task) and try once more. */
   async appendWithRoom(bytes, {pace = false} = {}) {
+    const sb = this.sb;
     try {
       await this.whenIdle(() => this.sb.appendBuffer(bytes));
     } catch (e) {
-      if (!isQuota(e) || !this.sb) throw e;
+      if (!isQuota(e) || !sb || this.sb !== sb) throw e;
       // Keep only the last 15 s already heard (for a quick look back); the rest of what was played goes, even of the
       // current song: iPhones often hold just one song (2026-12-12 report). The song's copy in memory refills it.
       const raw = this.media ? this.rawTime() : 0;
@@ -467,7 +485,8 @@ export class SeamlessStream {
       // Nothing heard to clear: iPhones free the last stream's memory a moment after it closes, so a brand-new
       // stream can be "full" for a second (2026-12-12 report). Wait and retry instead of falling back (2.6 s+).
       for (let tries = keepFrom > 1 ? 1 : 3; ; tries--) {
-        try { await this.whenIdle(() => this.sb.appendBuffer(bytes)); return; } catch (again) {
+        if (sb !== this.sb) return;
+        try { await this.whenIdle(() => sb.appendBuffer(bytes)); return; } catch (again) {
           if (!isQuota(again) || !this.sb) throw again;
           if (tries <= 1 && pace) { await this.paceAppend(bytes, again); return; }
           if (tries <= 1) throw again;
@@ -527,6 +546,7 @@ export class SeamlessStream {
       const sb = this.sb;
       if (!sb) return resolve();
       const run = () => {
+        if (sb !== this.sb) return resolve();
         const done = () => { sb.removeEventListener('updateend', done); sb.removeEventListener('error', bad); resolve(); };
         const bad = () => { sb.removeEventListener('updateend', done); sb.removeEventListener('error', bad); reject(new Error('stream update failed')); };
         sb.addEventListener('updateend', done);

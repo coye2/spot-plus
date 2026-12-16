@@ -383,7 +383,7 @@ function failAttempt(ticket, mediaErr = null) {
   recoverMedia(mediaErr);
 }
 
-function assignSrc(url) {
+function assignSrc(url, plainRetry = false) {
   endBridge();
   const ticket = ++liveAttempt;
   mediaTicket = ticket;
@@ -392,7 +392,7 @@ function assignSrc(url) {
   suppressError = true;
   if (seamless.active) seamless.detach();
   const src = state.source;
-  if (src?.prefetched && src.blob && url === src.url && seamlessEligible() && streamableMime(src.mime, src.blob.type)) {
+  if (!plainRetry && src?.prefetched && src.blob && url === src.url && seamlessEligible() && streamableMime(src.mime, src.blob.type)) {
     try {
       audio.src = seamless.begin(audio, src.blob, api.streamKey(current()), {title: current()?.title, source: src});
       logPlayback(`gapless stream on with "${current()?.title || '?'}"`);
@@ -400,7 +400,7 @@ function assignSrc(url) {
       logPlayback(`gapless stream unavailable (${e?.message || e})`);
       audio.src = url;
     }
-  } else if (streamFirstEligible(src, url)) {
+  } else if (!plainRetry && streamFirstEligible(src, url)) {
     try {
       const track = current();
       const fmt = relayFmtOf(url);
@@ -422,7 +422,6 @@ function assignSrc(url) {
           onIntroUsed: markIntroHit,
           onIntro: (headers, pieces) => { if (track?.id) saveIntro(track.id, fmt, headers, joinPieces(pieces)); },
           onIntroBad: (why) => { if (track?.id) { dropIntro(track.id, fmt); logPlayback(`saved opening dropped: ${why}`); } }});
-      if (intro) markIntroHit();
       logPlayback(`gapless stream on, ${intro ? 'opening from the phone' : introPromise ? 'loading saved opening' : 'streaming'} "${track?.title || '?'}"${intro || introPromise ? '' : ' as it downloads'}`);
     } catch (e) {
       logPlayback(`gapless stream unavailable (${e?.message || e})`);
@@ -1621,7 +1620,7 @@ async function load(opts = {}) {
       }
       if (my !== token) return;
       ensureAudioAttached(audio);
-      assignSrc(src);
+      assignSrc(src, opts.trigger === 'gapless-fallback');
     }
 
     telemetry.markStage(my, 'mediaInit');
@@ -2009,21 +2008,19 @@ api.onEmbedFound?.((id) => {
 /* ---------- Gapless stream (js/seamless-stream.js) ---------- */
 // Songs that are downloaded in full play back to back from one continuous stream: no gap between songs and no new
 // source for iOS to refuse while the screen is locked. Anything unusual (AirPlay/Cast, effects, AutoMix, repeat-one,
-// a stream error) uses the classic one-song-per-source path. Two stream errors in a day turn it off on that phone.
-const GAPLESS_OFF_KEY = 'spotplus.gapless.offUntil';
-try { if (!localStorage.getItem('spotplus.gapless.reset521')) { localStorage.removeItem(GAPLESS_OFF_KEY); localStorage.setItem('spotplus.gapless.reset521', '1'); } } catch { /* storage blocked */ }
-const gaplessOffHere = () => { try { return Number(localStorage.getItem(GAPLESS_OFF_KEY) || 0) > Date.now(); } catch { return false; } };
-let gaplessErrors = [];
+// a stream error) uses the classic one-song-per-source path.
+// Old builds persisted a 24-hour block even for mid-song refill errors.
+// Keep the listener's gapless setting, but never carry that block into a new session.
+let openFailures = 0;
+let retryAfter = 0;
 function seamlessEligible() {
-  return isFeatureEnabled('sPlusGaplessStream') && store.getSettings().gapless !== false && seamlessSupported() && !gaplessOffHere()
+  return isFeatureEnabled('sPlusGaplessStream') && store.getSettings().gapless !== false && seamlessSupported() && Date.now() >= retryAfter
     && !isCaptured(audio) && !effectsOn() && !receiverFetchesSong() && !isWirelessOutputActive()
     && !mixSeconds && state.repeat !== 'one';
 }
 // iPhone: a plain relay src makes Safari probe with a 2-byte request and hold a big reserve before it plays.
 // Streaming the song into the gapless stream ourselves starts it on the first chunk. Android and desktop already
-// start instantly, so they keep the plain path. One failed stream turns this off for the rest of the session.
-let streamFirstBroken = false;
-let streamQuotaUntil = 0;
+// start instantly, so they keep the plain path.
 /** The relay format (fmt=) of a /yta URL; intros are saved per format. */
 function relayFmtOf(url) {
   try { return new URL(url, 'https://x').searchParams.get('fmt') || 'aac'; } catch { return 'aac'; }
@@ -2031,10 +2028,11 @@ function relayFmtOf(url) {
 loadIntros();
 
 function streamFirstEligible(src, url) {
-  return !streamFirstBroken && Date.now() > streamQuotaUntil && prefersAac() && src?.kind === 'ytrelay' && !src.prefetched && typeof url === 'string'
+  return prefersAac() && src?.kind === 'ytrelay' && !src.prefetched && typeof url === 'string'
     && url.includes('/yta?') && !/[?&]fmt=opus/.test(url) && streamableMime(src.mime) && seamlessEligible();
 }
 const seamless = new SeamlessStream({
+  onOpen: () => { openFailures = 0; },
   log: logPlayback,
   onBoundary: (segment, { skipped }) => seamlessAdvance(segment, skipped),
   onEnd: () => {
@@ -2045,18 +2043,12 @@ const seamless = new SeamlessStream({
     // A late error from the stream of a song already skipped: just close that stream, the new song is loading.
     const streamKey = seamless.current?.key || seamless.firstKey;
     if (streamKey && current() && streamKey !== api.streamKey(current())) { seamless.detach(); return; }
-    // A download that failed (YouTube blocking a server, a dropped connection) says nothing about the audio
-    // engine: retry the song the normal way, but keep streaming and gapless on. They used to switch off for the
-    // session, and after two such failures for a whole day, which left iPhones on the slow start (2026-12-12).
-    // A full audio buffer (iPhone memory limit) is not a broken engine either.
-    const quota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''));
-    const transient = !!err?.network || !!err?.transient || quota;
-    if (quota) streamQuotaUntil = Date.now() + 20000; // the retry starts normally instead of hitting the full buffer again
-    if (!transient && seamless.streaming && !streamFirstBroken) { streamFirstBroken = true; logPlayback('gapless: streaming start failed, using the normal start this session'); }
-    if (!transient) gaplessErrors = gaplessErrors.filter(t => Date.now() - t < 864e5).concat(Date.now());
-    if (!transient && gaplessErrors.length >= 2) {
-      try { localStorage.setItem(GAPLESS_OFF_KEY, String(Date.now() + 864e5)); } catch { /* storage blocked */ }
-      logPlayback('gapless stream turned off for a day on this phone after two errors');
+    // Retry this attempt on a plain URL, even for network errors. Only repeated
+    // failures to open the media engine justify delaying another song's fast path.
+    if (!seamless.sb && !err?.network && ++openFailures >= 2) {
+      retryAfter = Date.now() + 30000;
+      openFailures = 0;
+      logPlayback('gapless: two media open failures, retrying in 30 seconds');
     }
     const at = position();
     seamless.detach();

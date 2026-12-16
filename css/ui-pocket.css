@@ -195,3 +195,88 @@ body[data-ui=pocket][data-pocket][data-chrome=clear][data-scene=on] :is(.chip.on
 body[data-ui=pocket][data-pocket][data-chrome=clear][data-scene=on] #np {background:var(--shell)!important}
 body[data-ui=pocket][data-pocket][data-chrome=clear][data-scene=on] :is(.sheet-panel,dialog) :is(.sheet-title,.whats-new,.whats-new h3,.whats-new li,.whats-new small) {color:#f5f7fb!important}
 body[data-ui=pocket][data-pocket][data-chrome=clear][data-scene=on] .whats-new .link {color:#fff!important}
+
+/* Pocket Liquid Glass. Share each accent with its live miniature. */
+body[data-ui=pocket][data-pocket=oledgreen], .ui-mini-pocket-oledgreen {--oled:#59ff78}
+body[data-ui=pocket][data-pocket=oledblack], .ui-mini-pocket-oledblack {--oled:#f1f4fa}
+body[data-ui=pocket][data-pocket=oledice], .ui-mini-pocket-oledice {--oled:#50eaff}
+body[data-ui=pocket][data-pocket=oledblue], .ui-mini-pocket-oledblue {--oled:#7daaff}
+body[data-ui=pocket][data-pocket=oledviolet], .ui-mini-pocket-oledviolet {--oled:#c49aff}
+body[data-ui=pocket][data-pocket=oledpink], .ui-mini-pocket-oledpink {--oled:#ff76c6}
+body[data-ui=pocket][data-pocket=oledred], .ui-mini-pocket-oledred {--oled:#ff626d}
+body[data-ui=pocket][data-pocket=oledamber], .ui-mini-pocket-oledamber {--oled:#ffbb45}
+/* The AMOLED finish stays black in either system appearance. */
+body[data-ui=pocket][data-pocket^=oled][data-mode] {
+  --paper:#000000;--shell-head:#000000;--shell-foot:#000000;--shell:#000000;
+  --panel:#101012;--ink:#fafafa;--secondary:#bbc0c7;--lift-ink:var(--ink);
+  --mark:var(--oled);--play-ink:#050608;--rule:#ffffff26;--wheel-ink:#fff;
+  --screen-ink:var(--ink);--screen-edge:var(--rule);--seek:var(--oled);
+  --tint:color-mix(in srgb,var(--oled) 15%,transparent);
+  --rim:color-mix(in srgb,var(--oled) 46%,transparent);
+  --lift:linear-gradient(155deg,#ffffff15,transparent 40%),#101113e8;
+  --screen-bar:linear-gradient(110deg,var(--tint),#ffffff08);
+  --accent-ink:#000;--accent-text:var(--oled);--text:var(--ink);--muted:var(--secondary);
+  color-scheme:dark;
+}
+body[data-ui=pocket][data-pocket^=oled] :is(.set-group,.sheet-panel,dialog,.box,.searchbox,.quick-item,.browse-card,#bar.bar) {
+  background:var(--lift)!important;border:1px solid #ffffff1c;border-radius:20px;
+  box-shadow:inset 0 1px #ffffff16,inset 0 -1px #ffffff05;
+}
+body[data-ui=pocket][data-pocket^=oled] :is(.sheet-panel,dialog,#bar.bar) {
+  -webkit-backdrop-filter:blur(18px) saturate(1.35)!important;backdrop-filter:blur(18px) saturate(1.35)!important;
+}
+body[data-ui=pocket][data-pocket^=oled] #bar.bar {background:var(--screen-bar),#08090bf2!important;border-color:var(--rim)}
+body[data-ui=pocket][data-pocket^=oled] .nav {border-top:1px solid var(--rule)!important}
+body[data-ui=pocket][data-pocket^=oled] .nav > a.on,
+body[data-ui=pocket][data-pocket^=oled] .browse-card svg,
+body[data-ui=pocket][data-pocket^=oled] .trow.playing .ttitle {color:var(--oled)!important}
+body[data-ui=pocket][data-pocket^=oled] #bar.bar .icon.play,
+body[data-ui=pocket][data-pocket^=oled] :is(.chip,.mode-switch button):is(.on,[aria-pressed=true],[aria-selected=true]),
+body[data-ui=pocket][data-pocket^=oled] #np .np-tabs button.on {background:var(--oled)!important;color:#000!important;box-shadow:none}
+body[data-ui=pocket][data-pocket^=oled] #np .np-tabs button {border-radius:999px}
+body[data-ui=pocket][data-pocket^=oled] #np .np-top .np-label {color:var(--oled)!important;letter-spacing:.11em}
+body[data-ui=pocket][data-pocket^=oled] #np[data-mode=art] #npArt {
+  border-radius:18px!important;box-shadow:0 0 0 1px #ffffff24,0 8px 34px var(--tint)!important;
+}
+body[data-ui=pocket][data-pocket^=oled] #np .np-info {
+  padding:12px 16px 0;border-radius:22px 22px 0 0;background:linear-gradient(150deg,var(--tint),transparent 60%),linear-gradient(#191a1d,#101114);
+  box-shadow:inset 0 1px #ffffff47,inset 1px 0 #ffffff1c,inset -1px 0 #ffffff1c;
+}
+body[data-ui=pocket][data-pocket^=oled] #np .np-info::before {content:none}
+body[data-ui=pocket][data-pocket^=oled] #np #npArtist {color:var(--secondary)!important;font-size:15px}
+body[data-ui=pocket][data-pocket^=oled] #np .np-info .icon {color:var(--oled)!important}
+body[data-ui=pocket][data-pocket^=oled] #np .np-seek {
+  margin:0;padding:0 16px 12px;background:linear-gradient(#101114,#0b0c0e);border-radius:0 0 22px 22px;
+  box-shadow:inset 0 -1px #ffffff29,inset 1px 0 #ffffff1c,inset -1px 0 #ffffff1c;
+}
+body[data-ui=pocket][data-pocket^=oled] #np .np-ctrls {
+  width:clamp(162px,26dvh,228px);margin:16px auto 12px;padding:8px;
+  background:radial-gradient(circle,#010203 0 25%,var(--rim) 25.5%,transparent 27% 66%,var(--tint) 70%,transparent 71%),
+    linear-gradient(140deg,#ffffff30,transparent 38% 69%,#ffffff12),
+    linear-gradient(170deg,#191b1f,#08090b 70%,#121417);
+  box-shadow:0 0 0 1px var(--rim),inset 0 1.5px 1px #ffffff90,inset 0 -2px 4px var(--tint),0 8px 34px var(--tint);
+}
+body[data-ui=pocket][data-pocket^=oled] #np .np-ctrls>.icon:not(.big):not(.huge):not(.skip-btn) {
+  min-width:44px!important;min-height:44px!important;
+}
+body[data-ui=pocket][data-pocket^=oled] #np .np-ctrls>[data-role=shuffle] {grid-area:1/2}
+body[data-ui=pocket][data-pocket^=oled] #np .np-ctrls>[data-role=repeat] {grid-area:3/2}
+body[data-ui=pocket][data-pocket^=oled] #np .np-ctrls .icon.play.huge {
+  width:100%!important;height:auto!important;aspect-ratio:1;min-height:44px;
+  background:linear-gradient(155deg,#ffffffad,transparent 46%),var(--oled)!important;
+  color:#020303!important;box-shadow:inset 0 1px 1px white,0 0 20px var(--rim)!important;
+}
+body[data-ui=pocket][data-pocket^=oled] #np .np-ctrls .icon.play.huge svg {width:52%;height:52%}
+body[data-ui=pocket][data-pocket^=oled] #np .np-ctrls button:active {filter:brightness(.74)}
+@media(max-height:720px){
+  body[data-ui=pocket][data-pocket^=oled] #np .np-ctrls {margin-block:9px}
+}
+.oled-picker {border-radius:18px;background:#050507;color:white;padding:14px 8px 8px;border:1px solid #ffffff24;margin-block:6px}
+.oled-picker strong {display:block;padding-inline:6px;font-size:14px}
+.oled-choices {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}
+.oled-choices .ui-finish-dot {width:100%;height:auto;min-height:68px;gap:6px;padding:6px 0;border-radius:12px;color:#e6e8ec;font:500 11px/1.25 var(--sp-font,system-ui)}
+.oled-choices .ui-finish-dot::before {background:radial-gradient(circle,var(--dot) 0 23%,#101114 26% 60%,var(--dot) 65%,#060709 72%);box-shadow:inset 0 2px 2px #ffffff75,0 0 12px color-mix(in srgb,var(--dot) 24%,transparent)}
+.oled-choices .ui-finish-dot.on {color:var(--dot);background:color-mix(in srgb,var(--dot) 12%,#000);outline:1px solid var(--dot)}
+.ui-mini-player[class*="ui-mini-pocket-oled"] {background:#000!important}
+.ui-mini-player[class*="ui-mini-pocket-oled"] i {border-radius:8px;background:linear-gradient(135deg,var(--oled),#101215 60%,var(--oled))!important;box-shadow:none}
+.ui-mini-player[class*="ui-mini-pocket-oled"] span {background:radial-gradient(circle,var(--oled) 0 38%,#17191d 40%);box-shadow:0 0 0 1px var(--oled),0 0 14px var(--oled)}

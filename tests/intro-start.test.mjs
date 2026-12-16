@@ -207,3 +207,15 @@ test('truncated relay reply is marked as network error instead of blaming the au
     assert.equal(caught.network, true, 'truncated reply is classified as network error');
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('a large first network chunk starts playback without waiting on a second chunk', async () => {
+  let reads = 0;
+  const st = new SeamlessStream();
+  st.generation = 1;
+  st.sb = fakeBuffer();
+  st.race = async () => ({from: 'first', first: new Uint8Array(65536), reader: {
+    read() { reads++; assert.deepEqual(st.sb.appended, [65536]); return {done: true}; },
+  }});
+  await st.appendStream(1, 'first', 'new', {});
+  assert.equal(reads, 1);
+});

@@ -111,3 +111,32 @@ test('the playing song waits for the music to catch up instead of giving up when
   } finally { clearInterval(timer); }
   assert.ok(Array.isArray(logs));
 });
+
+test('Safari refusing to move the buffer does not end the stream', async () => {
+  const errors = [];
+  const {st, logs} = stream(500, 20);
+  st.hooks.onError = (e) => errors.push(e);
+  st.segments = [{start: 0, end: 200, complete: true, blob: new Blob([new Uint8Array(10)]), meta: {title: 'Edward 40hands'}}];
+  st.cur = 0;
+  st.covered = () => false;
+  Object.defineProperty(st.sb, 'timestampOffset', {
+    configurable: true,
+    get() { return 200; },
+    set() { const e = new Error('The object is in an invalid state.'); e.name = 'InvalidStateError'; throw e; },
+  });
+  st.heal('missing audio at the playhead');
+  await st.queue;
+  assert.equal(errors.length, 0);
+  assert.deepEqual(st.sb.removed, []);
+  assert.ok(logs.some(l => /refill skipped/.test(l)));
+});
+
+test('a delayed quota retry cannot append the skipped song to a replacement buffer', async () => {
+  const {st} = stream(0, 0);
+  const pending = st.appendWithRoom(new Uint8Array(30));
+  await new Promise(resolve => setTimeout(resolve, 10));
+  st.generation++;
+  st.sb = fakeBuffer(300);
+  await pending;
+  assert.equal(st.sb.buffered.length, 0);
+});

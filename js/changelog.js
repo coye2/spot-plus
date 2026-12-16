@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.3.0', date: '2026-12-15', title: 'Pocket Liquid Glass', items: [
+    'Choose from eight AMOLED finishes in Themes under Pocket, including Neon Green and Black. Each keeps a true black background with a glass wheel and matching controls.',
+    'Skips can start on the first playable chunk. A buffer error during a song no longer switches off fast starts for the rest of the session.',
+  ]},
   {version: '5.2.2', date: '2026-12-14', title: 'Wave, Stick, and new player colors', items: [
     'Wave now displays the song title and artist cleanly stacked without black background boxes.',
     'Stick players now use a centered round control wheel with balanced icon placement and centered song titles across every finish.',
