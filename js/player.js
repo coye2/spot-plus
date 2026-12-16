@@ -2535,11 +2535,11 @@ async function radioContinue() {
   emit('state');
 }
 let lastPrevAt = 0;
-export function prev() {
+export function prev({ swipe = false } = {}) {
   const now = performance.now();
   const doubleTapped = lastPrevAt > 0 && (now - lastPrevAt) <= 1800;
   // First tap past 3s cleanly restarts the current song; a second tap within 1.8s (or <= 3s) skips to previous track.
-  if ((!doubleTapped && position() > 3) || state.index <= 0) {
+  if ((!swipe && !doubleTapped && position() > 3) || state.index <= 0) {
     if (!allowRestricted('seek')) return false;
     lastPrevAt = now;
     seek(0, { user: false });

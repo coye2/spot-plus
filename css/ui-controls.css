@@ -245,3 +245,15 @@ body:is([data-ui=spotplus], [data-ui=pocket]) .nav :is(button, a).on {text-decor
   body[data-ui=disc] #np.has-canvas[data-mode=art] .np-canvas {border-radius: 50%}
   body[data-ui] #np[data-mode=art] .np-body {padding-inline: 12px}
 }
+
+/* A swipe preview stays in the same slot as the cover. Generic .np-art img
+   styles must never put the second picture in normal document flow. */
+#np[data-mode=art] .np-body {touch-action:none}
+#np .np-art img.np-art-next {position:absolute!important;inset:auto;margin:0;pointer-events:none}
+#np .np-art img.np-art-next[hidden] {display:none!important}
+#np .np-art[data-swiping] img {transform:var(--swipe-transform)!important;transition:none!important;will-change:translate;pointer-events:none}
+/* The footer can resize as metadata changes. Keep both sleeves the same size
+   until the handoff, including the paused player's scale. */
+body[data-ui] #np[data-mode=art] .np-art[data-swiping] #npArt {
+  width:var(--swipe-width)!important;height:var(--swipe-height)!important;
+}

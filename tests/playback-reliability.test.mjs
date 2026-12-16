@@ -204,3 +204,13 @@ test('check-update uses numeric version comparison and never downgrades preview 
   assert.match(src, /e\.data\?\.type\s*===\s*'preview-updated'/, 'app must reload when preview SW clears stale shell caches');
 });
 
+
+test('right swipe goes to the previous cover even past the button restart threshold', async () => {
+  const tracks = ['left','right'].map(id => ({id, title:id, artist:'Band', duration:200, local:true}));
+  player.playList(tracks, 1, {shuffle:false});
+  await settle();
+  player.el.currentTime=45;
+  player.prev({swipe:true});
+  assert.equal(player.current()?.id, 'left');
+  await settle();
+});

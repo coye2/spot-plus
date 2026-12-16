@@ -24,3 +24,12 @@ test('the cover tracks the finger across the frame', () => {
   const past = resistedOffset(-500, 390);
   assert.ok(past < -300 && past > -500);
 });
+
+test('release eases over a bounded time, with less travel for short or fast drags', async () => {
+  const {glideTime} = await import('../js/player-gestures.js');
+  assert.ok(glideTime(240,0) > glideTime(240,2));
+  assert.equal(glideTime(240,2),glideTime(240,-2));
+  assert.ok(glideTime(240,0) > glideTime(45,0));
+  assert.ok(glideTime(900,0)<=300);
+  assert.ok(glideTime(1,5)>=100);
+});

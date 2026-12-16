@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.4.2 — Smoother cover swipes
+_2026-12-16_
+
+- Covers glide side by side and slow down as they settle. Swipe right to go straight to the previous song, even after three seconds.
+
 ## 5.4.1 — Pocket, Stick and Wave colors
 _2026-12-16_
 

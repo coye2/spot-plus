@@ -2893,7 +2893,7 @@ window.addEventListener('pageshow', () => { if (npOpen) syncTime(); syncTimeLoop
       }, 420);
     }
   });
-  artWrap.addEventListener('spotplus-swipe', endHold);
+  artWrap.addEventListener('spotplus-swipe', () => { lastTap=0; endHold(); });
   artWrap.addEventListener('pointerup', (e) => {
     const wasHold = holding2x;
     const swiped = artWrap.dataset.swiping === '1';
@@ -4297,15 +4297,15 @@ setTimeout(()=>dj.voice.warmVoice(),1200);
 
 function queueNeighbor(dir){
   const q=player.state.queue||[], i=player.state.index||0;
-  const t=dir==='next'?q[i+1]:q[i-1];
+  const t=dir==='next'?(q[i+1] || (player.state.repeat==='all' && q[0])):q[i-1];
   return t&&t!==player.current()?t:null;
 }
 function paintSwipeLabel(track){
   const t=track||player.current();
   if(!t)return;
   const title=$('#npTitle'), artist=$('#npArtist');
-  if(title)title.textContent=t.title||'';
-  if(artist)artist.textContent=t.artist||'';
+  if(title&&title.textContent!==t.title)title.textContent=t.title||'';
+  if(artist&&artist.textContent!==t.artist)artist.textContent=t.artist||'';
 }
 bindPlayerDismiss(document.getElementById('np'),()=>closeNP(),{
   onArm:()=>{
@@ -4318,14 +4318,24 @@ bindPlayerDismiss(document.getElementById('np'),()=>closeNP(),{
   },
   coverFor:(dir)=>{
     const t=queueNeighbor(dir);
-    return t?(t.coverXl||t.cover||''):'';
+    return t?(t.coverXl||t.cover||'icons/icon-512.png'):'';
   },
   onSlide:(dir, shift, width)=>{
     paintSwipeLabel(dir && Math.abs(shift)>width*0.18 ? queueNeighbor(dir) : null);
   },
   onCommit:(dir)=>{
-    paintSwipeLabel(queueNeighbor(dir));
-    if(dir==='next')player.next(true); else player.prev();
+    const before=player.current();
+    const accepted=dir==='next'?player.next(true):player.prev({swipe:true});
+    return accepted!==false && player.current()!==before;
+  },
+  onSettled:()=>{
+    // Skip restrictions, queue edits and automatic advances can all change
+    // which track actually won while the artwork was moving.
+    const t=player.current();
+    if(!t)return;
+    const img=$('#npArt'), src=t.coverXl||t.cover||'icons/icon-512.png';
+    if(img.getAttribute('src')!==src)img.src=src;
+    paintSwipeLabel(t);
   },
   onCancel:()=>paintSwipeLabel(null),
 });

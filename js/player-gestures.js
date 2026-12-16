@@ -21,10 +21,15 @@ export function resistedOffset(dx, width = 360) {
   return sign * (limit + (ax - limit) * 0.12);
 }
 
-export function bindPlayerDismiss(element, close, { onNext, onPrev, onArm, coverFor, onSlide, onCommit, onCancel } = {}) {
+/** Recent release speed matters more than the time spent holding the sleeve. */
+export function glideTime(distance, speed) {
+  return Math.round(Math.max(110, Math.min(300, 105 + distance / (1.25 + Math.abs(speed)))));
+}
+
+export function bindPlayerDismiss(element, close, { onNext, onPrev, onArm, coverFor, onSlide, onCommit, onCancel, onSettled } = {}) {
   if (!element) return;
-  let drag = null, timer = 0, swipeTimer = 0, swipeGen = 0;
-  element.addEventListener('dragstart', (event) => {
+  let drag = null, timer = 0, landing = null, frame = 0;
+  element.addEventListener('dragstart', event => {
     if (event.target.closest('.np-art, .np-canvas')) event.preventDefault();
   });
   const reset = () => {
@@ -32,168 +37,190 @@ export function bindPlayerDismiss(element, close, { onNext, onPrev, onArm, cover
     element.style.transition = '';
     delete element.dataset.dragging;
   };
-  const coverImg = (art) => art?.querySelector('#npArt') || art?.querySelector('img:not(.np-art-next)');
-  const neighborImg = (art) => {
-    let img = art.querySelector('.np-art-next');
-    if (!img) {
-      img = document.createElement('img');
-      img.className = 'np-art-next';
-      img.alt = '';
-      img.draggable = false;
-      img.hidden = true;
-      art.appendChild(img);
-    }
-    return img;
-  };
-  const clearMotion = (art) => {
-    const img = coverImg(art);
-    const next = art?.querySelector('.np-art-next');
-    if (img) { img.style.transition = 'none'; img.style.transform = ''; }
-    if (next) { next.style.transition = 'none'; next.style.transform = ''; next.hidden = true; }
-    if (art) delete art.dataset.swiping;
-    delete element.dataset.swipeLock;
-  };
-  // The moving picture is already the next song. Copy it onto the real cover with no animation,
-  // then let the player catch up. Doing this after the slide is what made the old cover snap back.
-  const land = (art) => {
-    const img = coverImg(art);
-    const next = art?.querySelector('.np-art-next');
-    const url = next && !next.hidden ? (next.currentSrc || next.src) : '';
-    if (img && url) img.src = url;
-    clearMotion(art);
-  };
-  const paint = (art, shift) => {
-    const img = coverImg(art);
-    const next = neighborImg(art);
-    const width = img?.clientWidth || art.clientWidth || element.clientWidth || 360;
-    const dir = shift < -1 ? 'next' : shift > 1 ? 'prev' : '';
-    let url = '';
-    if (dir) { try { url = coverFor?.(dir) || ''; } catch { url = ''; } }
-    if (url) {
-      if (next.dataset.src !== url) { next.dataset.src = url; next.src = url; }
-      next.hidden = false;
-    } else next.hidden = true;
-    const from = dir === 'prev' ? -width : width;
-    if (img) { img.style.transition = 'none'; img.style.transform = `translate3d(${shift}px,0,0)`; }
-    next.style.transition = 'none';
-    next.style.transform = `translate3d(${from + shift}px,0,0)`;
-    element.dataset.swipeLock = '1';
-    try { onSlide?.(dir, shift, width); } catch { /* labels are optional */ }
-    return {width, img, next};
-  };
 
-  element.addEventListener('pointerdown', (event) => {
-    if (element.hidden || !matchMedia('(max-width:767px), (max-width:950px) and (max-height:500px) and (orientation:landscape)').matches || event.button > 0 || event.target.closest('button,input,a,select,textarea')) return;
-    const inTop = !!event.target.closest('.np-top');
-    const inCover = element.dataset.mode === 'art' && !!event.target.closest('.np-body,.np-art,.np-canvas,.np-lyric-line');
-    const artEl = inCover ? element.querySelector('.np-art') : null;
+  // Measure once before moving either image. Inset sleeves (Folio, Vinyl)
+  // and the panoramic Vista cover do not fill the artwork container.
+  function prepare(d) {
+    const {art} = d;
+    const img = art.querySelector('#npArt');
+    if (!img) return false;
+    const style = getComputedStyle(img);
+    const width = img.getBoundingClientRect().width || art.clientWidth;
+    if (!width) return false;
+    const frozenTransform = style.transform;
+    const box = {
+      left: img.offsetLeft+'px', top: img.offsetTop+'px',
+      width: style.width, height: style.height,
+      borderRadius: style.borderRadius, padding: style.padding,
+      objectFit: style.objectFit, backgroundColor: style.backgroundColor,
+    };
+    let next = art.querySelector('.np-art-next');
+    if (!next) {
+      next = document.createElement('img');
+      next.className = 'np-art-next';
+      next.alt = '';
+      next.draggable = false;
+      next.hidden = true;
+      art.appendChild(next);
+    }
+    Object.assign(next.style, box);
+    // Preserve the paused scale for both images until playback has settled.
+    art.style.setProperty('--swipe-transform', frozenTransform);
+    art.style.setProperty('--swipe-width', box.width);
+    art.style.setProperty('--swipe-height', box.height);
+    Object.assign(d, {img, next, width, shift:0, direction:'', preview:''});
+    art.dataset.swiping = '1';
+    element.dataset.swipeLock = '1';
+    art.dispatchEvent(new CustomEvent('spotplus-swipe', {bubbles:true}));
+    return true;
+  }
+
+  function paint(d) {
+    const {img, next, width} = d;
+    const x = d.dx + d.carry;
+    const direction = x < 0 ? 'next' : x > 0 ? 'prev' : '';
+    if (direction !== d.direction) {
+      d.direction = direction;
+      const url = direction && coverFor?.(direction);
+      if (url && next.getAttribute('src') !== url) next.src = url;
+      next.hidden = !url;
+    }
+    const offset = resistedOffset(x, width);
+    d.shift = next.hidden ? Math.sign(offset)*Math.min(45,Math.abs(offset)*0.25)
+      : Math.max(-width, Math.min(width, offset));
+    d.side = direction === 'prev' ? -width : width;
+    // Individual translate preserves the theme's scale and rotation.
+    img.style.translate = d.shift+'px 0';
+    if (!next.hidden) next.style.translate = (d.side+d.shift)+'px 0';
+    const preview = Math.abs(d.shift)>width*0.18 ? direction : '';
+    if (preview !== d.preview) {
+      d.preview = preview;
+      onSlide?.(preview, d.shift, width);
+    }
+  }
+
+  function settle(d, skip, reduced) {
+    const {art,img,next,side,shift} = d;
+    const target = skip && !next.hidden ? -side : 0;
+    const animations = [];
+    const finish = (grab = false) => {
+      if (landing !== finish) return;
+      // Re-grab the moving cover at its displayed position instead of
+      // snapping to center when two skips overlap.
+      const visible = target ? next : img;
+      const carry = grab ? parseFloat(getComputedStyle(visible).translate) || 0 : 0;
+      landing = null;
+      for (const a of animations) a.cancel();
+      if (skip && !next.hidden && !onSettled) img.src = next.src;
+      img.style.translate = '';
+      next.style.translate = '';
+      next.hidden = true;
+      art.style.removeProperty('--swipe-transform');
+      art.style.removeProperty('--swipe-width');
+      art.style.removeProperty('--swipe-height');
+      delete art.dataset.swiping;
+      delete element.dataset.swipeLock;
+      onSettled?.();
+      return carry;
+    };
+    landing = finish;
+    const distance = Math.abs(target-shift);
+    if (reduced || distance < 1 || !img.animate) return finish();
+    const duration = skip ? glideTime(distance, d.velocity) : Math.min(225,glideTime(distance,0));
+    const options = {duration, easing:'cubic-bezier(.18,.72,.24,1)', fill:'both'};
+    // Both layers start on the same timeline. Clean up only after the last
+    // frame, even when the skip kept the main thread busy.
+    for (const [node, start] of [[img,0],[next,side]]) {
+      if (node.hidden) continue;
+      animations.push(node.animate([
+        {translate:(start+shift)+'px 0'}, {translate:(start+target)+'px 0'},
+      ],options));
+    }
+    animations[0].onfinish = animations[0].oncancel = () => finish();
+  }
+
+  element.addEventListener('pointerdown', event => {
+    if (drag || event.isPrimary === false || element.hidden || !matchMedia('(max-width:767px), (max-width:950px) and (max-height:500px) and (orientation:landscape)').matches || event.button > 0 || event.target.closest('button,input,a,select,textarea')) return;
+    const inTop = event.target.closest('.np-top');
+    const inCover = element.dataset.mode === 'art' && event.target.closest('.np-body,.np-art,.np-canvas');
     if (!inTop && !inCover) return;
     clearTimeout(timer);
-    clearTimeout(swipeTimer);
-    swipeGen++;
     reset();
-    if (artEl && element.dataset.swipeLock === '1') land(artEl);
-    try { onArm?.(); } catch { /* the skip still uses whatever is already hot */ }
+    if (inCover) onArm?.();
     drag = {
-      id: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      time: performance.now(),
-      dx: 0,
-      dy: 0,
-      axis: null,
-      art: (artEl && (onNext || onPrev || onCommit)) ? artEl : null,
-      canvas: null,
+      id:event.pointerId, x:event.clientX, y:event.clientY,
+      time:event.timeStamp, last:event.timeStamp, dx:0, dy:0, velocity:0,
+      art:inCover && (onNext || onPrev || onCommit) ? element.querySelector('.np-art') : null,
     };
   });
 
-  element.addEventListener('pointermove', (event) => {
-    if (!drag || drag.id !== event.pointerId) return;
-    drag.dx = event.clientX - drag.x;
-    drag.dy = event.clientY - drag.y;
-    if (!drag.axis) {
-      if (Math.abs(drag.dx) > 10 && Math.abs(drag.dx) > Math.abs(drag.dy) * 1.15) {
-        if (drag.art) {
-          drag.axis = 'x';
-          drag.art.dataset.swiping = '1';
-          drag.art.dispatchEvent(new CustomEvent('spotplus-swipe', { bubbles: true }));
-          element.setPointerCapture?.(event.pointerId);
-          paint(drag.art, drag.dx);
-        } else {
-          drag = null;
-          return;
-        }
-      } else if (drag.dy > 8 && drag.dy > Math.abs(drag.dx)) {
-        drag.axis = 'y';
-        element.setPointerCapture?.(event.pointerId);
-        element.dataset.dragging = 'true';
-      } else {
-        return;
-      }
+  function sample(d, event) {
+    const x = event.clientX-d.x;
+    const dt = event.timeStamp-d.last;
+    if (dt>80) d.velocity=0;
+    else if (dt>0 && x!==d.dx) d.velocity=0.35*d.velocity+0.65*(x-d.dx)/dt;
+    d.last=event.timeStamp;
+    d.dx=x;
+    d.dy=event.clientY-d.y;
+  }
+  element.addEventListener('pointermove', event => {
+    const d=drag;
+    if (!d || d.id!==event.pointerId) return;
+    sample(d,event);
+    if (!d.axis) {
+      if (Math.abs(d.dx)>6 && Math.abs(d.dx)>Math.abs(d.dy)*1.15) {
+        d.carry = landing?.(true) || 0;
+        if (!d.art || !prepare(d)) { drag=null; return; }
+        d.axis='x';
+      } else if (d.dy>8 && d.dy>Math.abs(d.dx)) {
+        d.axis='y';
+        element.dataset.dragging='true';
+      } else return;
+      element.setPointerCapture?.(d.id);
     }
     if (event.cancelable) event.preventDefault();
-    if (drag.axis === 'y') {
-      const clampedY = Math.max(0, drag.dy);
-      element.style.transform = `translate3d(0,${clampedY}px,0)`;
-    } else if (drag.axis === 'x' && drag.art) {
-      const width = drag.art.clientWidth || element.clientWidth || 360;
-      paint(drag.art, resistedOffset(drag.dx, width));
-    }
-  }, { passive: false });
+    if (frame) return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      if (drag!==d) return;
+      if (d.axis==='x') paint(d);
+      else element.style.transform='translate3d(0,'+Math.max(0,d.dy)+'px,0)';
+    });
+  }, {passive:false});
 
-  const end = (event, cancelled = false) => {
-    if (!drag || drag.id !== event.pointerId) return;
-    const current = drag;
-    drag = null;
+  function end(event,cancelled=false) {
+    const d=drag;
+    if (!d || d.id!==event.pointerId) return;
+    drag=null;
+    cancelAnimationFrame(frame);
+    frame=0;
     delete element.dataset.dragging;
-    const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches || document.body.dataset.motion === 'reduced';
-    const elapsed = performance.now() - current.time;
-    const gen = ++swipeGen;
-
-    if (current.axis === 'x' && current.art) {
-      const art = current.art;
-      const img = coverImg(art);
-      const width = img?.clientWidth || art.clientWidth || element.clientWidth || 360;
-      const shift = resistedOffset(current.dx, width);
-      const dir = !cancelled ? shouldSkipTrack(current.dx, current.dy, elapsed, width) : null;
-      const next = art.querySelector('.np-art-next');
-      const settle = () => { if (gen !== swipeGen) return; land(art); };
-      if (!dir) {
-        try { onCancel?.(); } catch { /* restore labels */ }
-        const back = 'transform 160ms cubic-bezier(.2,.8,.2,1)';
-        if (img) { img.style.transition = reduced ? 'none' : back; img.style.transform = ''; }
-        if (next) {
-          const from = shift < 0 ? width : -width;
-          next.style.transition = reduced ? 'none' : back;
-          next.style.transform = `translate3d(${from}px,0,0)`;
-        }
-        swipeTimer = setTimeout(() => { if (gen === swipeGen) clearMotion(art); }, reduced ? 0 : 160);
-        return;
+    if (!d.axis) return;
+    if (!cancelled) sample(d,event);
+    const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches ||
+      document.body.dataset.motion==='reduced' || document.body.dataset.anim==='reduced';
+    const elapsed=event.timeStamp-d.time;
+    if (d.axis==='x') {
+      const dir=!cancelled && shouldSkipTrack(d.dx,d.dy,elapsed,d.width);
+      // Very fast repeated flicks may cross the release threshold before
+      // the previously incoming sleeve has fully entered the frame.
+      if (dir && (d.dx+d.carry)*d.dx<0) d.carry=-d.dx+Math.sign(d.dx);
+      paint(d);
+      let skip=false;
+      try {
+        if (dir) skip=(onCommit ? onCommit(dir) : dir==='next'?onNext?.():onPrev?.())!==false;
+        if (!skip) onCancel?.();
+      } finally {
+        settle(d,skip,reduced);
       }
-      try { onCommit?.(dir); } catch { /* the buttons still skip */ }
-      if (!onCommit) { if (dir === 'next') onNext?.(); else onPrev?.(); }
-      if (reduced) { settle(); return; }
-      const velocity = Math.abs(current.dx) / Math.max(1, elapsed);
-      const remain = Math.max(0, width - Math.abs(shift));
-      const ms = Math.max(80, Math.min(160, remain / Math.max(0.9, velocity)));
-      const travel = `transform ${Math.round(ms)}ms linear`;
-      const target = dir === 'next' ? -width : width;
-      if (img) { img.style.transition = travel; img.style.transform = `translate3d(${target}px,0,0)`; }
-      if (next && !next.hidden) { next.style.transition = travel; next.style.transform = 'translate3d(0,0,0)'; }
-      swipeTimer = setTimeout(settle, ms);
+    } else {
+      const dismiss=!cancelled && shouldDismissPlayer(d.dx,Math.max(0,d.dy),elapsed,element.clientHeight);
+      element.style.transition=reduced?'none':'transform 220ms cubic-bezier(.2,.8,.2,1)';
+      element.style.transform=dismiss?'translateY(100%)':'';
+      timer=setTimeout(()=>{if(dismiss)close();reset();},reduced?0:220);
     }
-
-    if (current.axis === 'y') {
-      const dismiss = !cancelled && shouldDismissPlayer(current.dx, Math.max(0, current.dy), elapsed, element.clientHeight);
-      element.style.transition = reduced ? 'none' : 'transform 220ms cubic-bezier(.2,.8,.2,1)';
-      element.style.transform = dismiss ? 'translate3d(0,100%,0)' : '';
-      timer = setTimeout(() => {
-        if (dismiss) close();
-        reset();
-      }, reduced ? 0 : 220);
-    }
-  };
-
-  element.addEventListener('pointerup', (event) => end(event));
-  element.addEventListener('pointercancel', (event) => end(event, true));
+  }
+  element.addEventListener('pointerup',event=>end(event));
+  element.addEventListener('pointercancel',event=>end(event,true));
+  element.addEventListener('lostpointercapture',event=>{if(event.target===element)end(event,true);});
 }

@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.4.2 (2026-12-16) — Smooth cover swipes
+Reproduced the diagonal jump from the iPhone recording in Wave. A later relative positioning rule put the next cover one image below the first. Keep both in the same slot, measure once, update at frame cadence, ease the release and reconcile with the current song. A right swipe goes to the previous track while the button still restarts after three seconds. Checked alignment in all 44 layouts at 390×844 and 375×667 in Chromium with sample covers, plus touch cancellation, short drags, rapid reversals and reduced motion. No physical iPhone test. Changelog, build, lint and check passed. Tests had 567 passes and four skips. Shell spotplus-shell-v5420.
+
 ## 5.4.1 (2026-12-16) — Direct player colors and Wave options
 Themes now opens with Pocket, Stick and Wave color pickers. Each choice applies the player and its color together. All layouts uses search and named groups without paging. Wave adds eight AMOLED glass colors and seven adaptive colors alongside orange. Chromium checks covered all 53 player choices, Back, search and Undo, plus Wave controls in both modes at 390×844 and 375×667 with sample art. No physical iPhone test. Changelog, build, check and lint passed. Tests had 565 passes and four skips. Shell spotplus-shell-v5410.
 

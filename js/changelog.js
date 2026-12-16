@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.4.2', date: '2026-12-16', title: 'Smoother cover swipes', items: [
+    'Covers glide side by side and slow down as they settle. Swipe right to go straight to the previous song, even after three seconds.',
+  ]},
   {version: '5.4.1', date: '2026-12-16', title: 'Pocket, Stick and Wave colors', items: [
     'Choose Pocket, Stick or Wave colors right from Themes. Wave now has 16 choices, including eight AMOLED glass colors. Browse all layouts by group or search by name, with no page numbers.',
   ]},
