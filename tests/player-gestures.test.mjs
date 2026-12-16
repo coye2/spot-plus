@@ -18,8 +18,9 @@ test('a flick skips and a short drag does not', () => {
   assert.equal(shouldSkipTrack(-80, 90, 80, 390), null);
 });
 
-test('the cover tracks the finger, then resists past the commit point', () => {
+test('the cover tracks the finger across the frame', () => {
   assert.equal(resistedOffset(-30, 390), -30);
-  const past = resistedOffset(-200, 390);
-  assert.ok(past < -56 && past > -200);
+  assert.equal(resistedOffset(-200, 390), -200);
+  const past = resistedOffset(-500, 390);
+  assert.ok(past < -300 && past > -500);
 });

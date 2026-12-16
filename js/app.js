@@ -4240,18 +4240,39 @@ document.addEventListener('pointerdown',event=>{const target=event.target.closes
 
 setTimeout(()=>dj.voice.warmVoice(),1200);
 
+function queueNeighbor(dir){
+  const q=player.state.queue||[], i=player.state.index||0;
+  const t=dir==='next'?q[i+1]:q[i-1];
+  return t&&t!==player.current()?t:null;
+}
+function paintSwipeLabel(track){
+  const t=track||player.current();
+  if(!t)return;
+  const title=$('#npTitle'), artist=$('#npArtist');
+  if(title)title.textContent=t.title||'';
+  if(artist)artist.textContent=t.artist||'';
+}
 bindPlayerDismiss(document.getElementById('np'),()=>closeNP(),{
-  onNext:()=>player.next(true),
-  onPrev:()=>player.prev(),
   onArm:()=>{
     const q=player.state.queue||[], i=player.state.index||0;
     promoteIntros([q[i-1], q[i+1], q[i+2]]);
+    for(const t of [q[i-1], q[i+1]]){
+      const url=t&&t!==player.current()?(t.coverXl||t.cover):'';
+      if(url){const img=new Image(); img.src=url;}
+    }
   },
   coverFor:(dir)=>{
-    const q=player.state.queue||[], i=player.state.index||0;
-    const t=dir==='next'?q[i+1]:q[Math.max(0,i-1)];
-    return t&&t!==player.current()?(t.coverXl||t.cover||''):'';
+    const t=queueNeighbor(dir);
+    return t?(t.coverXl||t.cover||''):'';
   },
+  onSlide:(dir, shift, width)=>{
+    paintSwipeLabel(dir && Math.abs(shift)>width*0.18 ? queueNeighbor(dir) : null);
+  },
+  onCommit:(dir)=>{
+    paintSwipeLabel(queueNeighbor(dir));
+    if(dir==='next')player.next(true); else player.prev();
+  },
+  onCancel:()=>paintSwipeLabel(null),
 });
 
 // Desktop: drag any sideways row (shelves, chips, collections) with the mouse, like Spotify. A drag never opens

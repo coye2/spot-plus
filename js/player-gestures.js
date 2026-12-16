@@ -12,16 +12,16 @@ export function shouldSkipTrack(dx, dy, elapsed, width = 360) {
   return dx < 0 ? 'next' : 'prev';
 }
 
-/** Drag tracks the finger until the commit point, then resists so a hard throw does not fly off the screen. */
+/** The cover tracks the finger. It only resists once it has nearly left the frame. */
 export function resistedOffset(dx, width = 360) {
-  const commit = Math.max(56, Math.min(110, width * 0.16));
+  const limit = Math.max(120, width * 0.92);
   const sign = dx < 0 ? -1 : 1;
   const ax = Math.abs(dx);
-  if (ax <= commit) return dx;
-  return sign * (commit + (ax - commit) * 0.28);
+  if (ax <= limit) return dx;
+  return sign * (limit + (ax - limit) * 0.12);
 }
 
-export function bindPlayerDismiss(element, close, { onNext, onPrev, onArm, coverFor } = {}) {
+export function bindPlayerDismiss(element, close, { onNext, onPrev, onArm, coverFor, onSlide, onCommit, onCancel } = {}) {
   if (!element) return;
   let drag = null, timer = 0, swipeTimer = 0, swipeGen = 0;
   element.addEventListener('dragstart', (event) => {
@@ -32,36 +32,58 @@ export function bindPlayerDismiss(element, close, { onNext, onPrev, onArm, cover
     element.style.transition = '';
     delete element.dataset.dragging;
   };
-  const resetArt = (art, canvas) => {
-    if (art) { art.style.transform = ''; art.style.transition = ''; art.style.visibility = ''; delete art.dataset.swiping; }
-    if (canvas) { canvas.style.transform = ''; canvas.style.transition = ''; }
-    const incoming = element.querySelector('.np-swipe-in');
-    if (incoming) { incoming.hidden = true; incoming.style.transform = ''; incoming.style.transition = ''; }
-  };
-  const incomingEl = () => {
-    let img = element.querySelector('.np-swipe-in');
-    if (!img) {
-      img = document.createElement('img');
-      img.className = 'np-swipe-in';
-      img.alt = '';
-      img.draggable = false;
-      img.hidden = true;
-      element.appendChild(img);
+  const stageEl = () => {
+    let stage = element.querySelector('.np-swipe-stage');
+    if (!stage) {
+      stage = document.createElement('div');
+      stage.className = 'np-swipe-stage';
+      stage.hidden = true;
+      stage.innerHTML = '<img class="np-swipe-out" alt="" draggable="false"><img class="np-swipe-next" alt="" draggable="false">';
+      element.appendChild(stage);
     }
-    return img;
+    return stage;
   };
-  const placeIncoming = (art, dir, url) => {
-    const img = incomingEl();
-    if (!url || !art) { img.hidden = true; return img; }
+  const resetArt = (art, canvas) => {
+    if (art) { art.style.visibility = ''; delete art.dataset.swiping; }
+    if (canvas) canvas.style.opacity = '';
+    const stage = element.querySelector('.np-swipe-stage');
+    if (stage) stage.hidden = true;
+  };
+  const placeStage = (art) => {
+    const stage = stageEl();
     const root = element.getBoundingClientRect();
     const box = art.getBoundingClientRect();
-    img.hidden = false;
-    if (img.src !== url) img.src = url;
-    img.style.left = `${box.left - root.left}px`;
-    img.style.top = `${box.top - root.top}px`;
-    img.style.width = `${box.width}px`;
-    img.style.height = `${box.height}px`;
-    return img;
+    stage.hidden = false;
+    stage.style.left = `${box.left - root.left}px`;
+    stage.style.top = `${box.top - root.top}px`;
+    stage.style.width = `${box.width}px`;
+    stage.style.height = `${box.height}px`;
+    stage.style.borderRadius = getComputedStyle(art).borderRadius;
+    return stage;
+  };
+  const paint = (art, shift) => {
+    const stage = placeStage(art);
+    const width = art.clientWidth || element.clientWidth || 360;
+    const dir = shift < -1 ? 'next' : shift > 1 ? 'prev' : '';
+    const currentUrl = art.querySelector('img')?.currentSrc || art.querySelector('img')?.src || '';
+    const out = stage.querySelector('.np-swipe-out');
+    const next = stage.querySelector('.np-swipe-next');
+    if (out.dataset.src !== currentUrl) { out.dataset.src = currentUrl; out.src = currentUrl; }
+    let url = '';
+    if (dir) { try { url = coverFor?.(dir) || ''; } catch { url = ''; } }
+    if (url) {
+      if (next.dataset.src !== url) { next.dataset.src = url; next.src = url; }
+      next.hidden = false;
+    } else next.hidden = true;
+    const from = dir === 'prev' ? -width : width;
+    out.style.transition = 'none';
+    next.style.transition = 'none';
+    out.style.transform = `translate3d(${shift}px,0,0)`;
+    next.style.transform = `translate3d(${from + shift}px,0,0)`;
+    art.style.visibility = 'hidden';
+    if (drag?.canvas) drag.canvas.style.opacity = '0';
+    try { onSlide?.(dir, shift, width); } catch { /* labels are optional */ }
+    return {stage, width, out, next};
   };
 
   element.addEventListener('pointerdown', (event) => {
@@ -84,7 +106,7 @@ export function bindPlayerDismiss(element, close, { onNext, onPrev, onArm, cover
       dx: 0,
       dy: 0,
       axis: null,
-      art: (artEl && (onNext || onPrev)) ? artEl : null,
+      art: (artEl && (onNext || onPrev || onCommit)) ? artEl : null,
       canvas: inCover ? element.querySelector('.np-canvas') : null,
     };
   });
@@ -100,11 +122,7 @@ export function bindPlayerDismiss(element, close, { onNext, onPrev, onArm, cover
           drag.art.dataset.swiping = '1';
           drag.art.dispatchEvent(new CustomEvent('spotplus-swipe', { bubbles: true }));
           element.setPointerCapture?.(event.pointerId);
-          const peek = drag.dx < 0 ? 'next' : 'prev';
-          let url = '';
-          try { url = coverFor?.(peek) || ''; } catch { url = ''; }
-          drag.incoming = placeIncoming(drag.art, peek, url);
-          drag.peek = peek;
+          paint(drag.art, drag.dx);
         } else {
           drag = null;
           return;
@@ -123,22 +141,7 @@ export function bindPlayerDismiss(element, close, { onNext, onPrev, onArm, cover
       element.style.transform = `translate3d(0,${clampedY}px,0)`;
     } else if (drag.axis === 'x' && drag.art) {
       const width = drag.art.clientWidth || element.clientWidth || 360;
-      const shift = resistedOffset(drag.dx, width);
-      const peek = drag.dx < 0 ? 'next' : 'prev';
-      if (peek !== drag.peek) {
-        drag.peek = peek;
-        let url = '';
-        try { url = coverFor?.(peek) || ''; } catch { url = ''; }
-        drag.incoming = placeIncoming(drag.art, peek, url);
-      }
-      drag.art.style.transition = 'none';
-      drag.art.style.transform = `translate3d(${shift}px,0,0)`;
-      if (drag.canvas) { drag.canvas.style.transition = 'none'; drag.canvas.style.transform = `translate3d(${shift}px,0,0)`; }
-      if (drag.incoming && !drag.incoming.hidden) {
-        const from = peek === 'next' ? width : -width;
-        drag.incoming.style.transition = 'none';
-        drag.incoming.style.transform = `translate3d(${from + shift}px,0,0)`;
-      }
+      paint(drag.art, resistedOffset(drag.dx, width));
     }
   }, { passive: false });
 
@@ -154,30 +157,37 @@ export function bindPlayerDismiss(element, close, { onNext, onPrev, onArm, cover
     if (current.axis === 'x' && current.art) {
       const art = current.art;
       const width = art.clientWidth || element.clientWidth || 360;
+      const shift = resistedOffset(current.dx, width);
       const dir = !cancelled ? shouldSkipTrack(current.dx, current.dy, elapsed, width) : null;
+      const stage = element.querySelector('.np-swipe-stage');
       const settle = () => { if (gen === swipeGen) resetArt(art, current.canvas); };
-      if (!dir) {
-        art.style.transition = reduced ? 'none' : 'transform 200ms cubic-bezier(.2,.8,.2,1)';
-        art.style.transform = '';
-        if (current.canvas) { current.canvas.style.transition = art.style.transition; current.canvas.style.transform = ''; }
-        if (current.incoming) { current.incoming.style.transition = art.style.transition; current.incoming.style.transform = ''; }
-        swipeTimer = setTimeout(settle, reduced ? 0 : 200);
+      if (!dir || !stage) {
+        try { onCancel?.(); } catch { /* restore labels */ }
+        const back = 'transform 160ms cubic-bezier(.2,.8,.2,1)';
+        stage?.querySelectorAll('img').forEach((img) => {
+          const from = img.classList.contains('np-swipe-next') ? (shift < 0 ? width : -width) : 0;
+          img.style.transition = reduced ? 'none' : back;
+          img.style.transform = `translate3d(${from}px,0,0)`;
+        });
+        swipeTimer = setTimeout(settle, reduced ? 0 : 160);
         return;
       }
-      // The skip is committed on release. The picture can still be traveling.
       art.dataset.swiping = '';
-      if (dir === 'next') onNext?.(); else onPrev?.();
+      try { onCommit?.(dir); } catch { /* the buttons still skip */ }
+      if (!onCommit) { if (dir === 'next') onNext?.(); else onPrev?.(); }
       if (reduced) { settle(); return; }
-      const out = dir === 'next' ? -1 : 1;
-      const travel = 'transform 180ms cubic-bezier(.2,.7,.2,1)';
-      art.style.transition = travel;
-      art.style.transform = `translate3d(${out * 110}%,0,0)`;
-      if (current.canvas) { current.canvas.style.transition = travel; current.canvas.style.transform = `translate3d(${out * 110}%,0,0)`; }
-      if (current.incoming && !current.incoming.hidden) {
-        current.incoming.style.transition = travel;
-        current.incoming.style.transform = 'translate3d(0,0,0)';
-      }
-      swipeTimer = setTimeout(settle, 180);
+      const velocity = Math.abs(current.dx) / Math.max(1, elapsed);
+      const remain = Math.max(0, width - Math.abs(shift));
+      const ms = Math.max(90, Math.min(180, remain / Math.max(0.8, velocity)));
+      const travel = `transform ${Math.round(ms)}ms cubic-bezier(.2,.7,.2,1)`;
+      const target = dir === 'next' ? -width : width;
+      const from = dir === 'next' ? width : -width;
+      const out = stage.querySelector('.np-swipe-out');
+      const next = stage.querySelector('.np-swipe-next');
+      if (out) { out.style.transition = travel; out.style.transform = `translate3d(${target}px,0,0)`; }
+      if (next && !next.hidden) { next.style.transition = travel; next.style.transform = 'translate3d(0,0,0)'; }
+      else if (next) next.style.transform = `translate3d(${from}px,0,0)`;
+      swipeTimer = setTimeout(settle, ms);
       return;
     }
 
