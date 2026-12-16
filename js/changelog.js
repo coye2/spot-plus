@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.3.3', date: '2026-12-16', title: 'The swipe lands on the next song', items: [
+    'The cover you drag is the real one, and the next cover rides in beside it. When you let go, that picture stays. It no longer slides the old cover back and then jumps.',
+  ]},
   {version: '5.3.2', date: '2026-12-16', title: 'The next cover moves with the swipe', items: [
     'Swiping the cover shows the next song’s artwork as your finger moves, and the title changes with it. Letting go finishes that motion. A short drag returns the cover you were on.',
   ]},

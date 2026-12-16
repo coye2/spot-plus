@@ -2797,7 +2797,7 @@ function syncNP() {
   if (np.dataset.id !== t.id) {
     np.dataset.id = t.id;
     const artUrl = t.coverXl || t.cover || 'icons/icon-512.png';
-    $('#npArt').src = artUrl;
+    if (np.dataset.swipeLock !== '1') $('#npArt').src = artUrl;
     $('#npBg').style.backgroundImage = `url("${safeImage(artUrl).replace(/"/g, '')}")`;
     $('#npTitle').textContent = t.title;
     $('#npArtist').textContent = t.artist;

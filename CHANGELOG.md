@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.3.3 — The swipe lands on the next song
+_2026-12-16_
+
+- The cover you drag is the real one, and the next cover rides in beside it. When you let go, that picture stays. It no longer slides the old cover back and then jumps.
+
 ## 5.3.2 — The next cover moves with the swipe
 _2026-12-16_
 

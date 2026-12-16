@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.3.3 (2026-12-16): Swipe lands on the next cover
+The next cover is a second image inside .np-art, so it uses the same shape as the cover on screen. The finger moves both. player.next() runs on release, but syncNP does not replace #npArt while data-swipe-lock is set. When the slide finishes, the next image is copied onto #npArt with transitions off, so the old cover does not snap back. Shell spotplus-shell-v5330.
+
 ## 5.3.2 (2026-12-16): Swipe shows the next cover
 The cover strip (.np-swipe-stage) holds the current artwork and the neighbor. The finger moves both. The title follows once the drag passes about a fifth of the cover. Commit animates the rest of the way and skips immediately. The old path slid the same cover out and back, then snapped the real next song in after the animation. Shell spotplus-shell-v5320.
 
