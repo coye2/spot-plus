@@ -136,7 +136,7 @@ export function plannedHeadroom(s = state, autoPreamp = 0) {
 }
 
 export function isDSPActive(s = state) {
-  if (!s?.enabled) return false;
+  if (!s?.enabled || s.pureAudio) return false;
   const hasEq = s.eqEnabled && s.bands.some((b) => Math.abs(b.gain) >= 0.05);
   const hasAutoEq = s.autoEqEnabled && !!s.autoEqId;
   return hasEq

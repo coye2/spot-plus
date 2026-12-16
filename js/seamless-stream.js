@@ -78,6 +78,7 @@ export class SeamlessStream {
     this.download = null;
     this.pendingKey = '';
     this.streaming = false;
+    this.openTimer = 0;
   }
 
   get active() { return !!this.media; }
@@ -127,14 +128,22 @@ export class SeamlessStream {
     this.url = URL.createObjectURL(this.ms);
     this.installShims(media);
     const opened = new Promise((resolve, reject) => {
-      this.ms.addEventListener('sourceopen', resolve, {once: true});
-      setTimeout(() => reject(new Error('stream did not open')), 3000); // fall back quickly if this phone won't open it
+      const done = () => { clearTimeout(this.openTimer); this.openTimer = 0; resolve(); };
+      this.ms.addEventListener('sourceopen', done, {once: true});
+      this.openTimer = setTimeout(() => {
+        this.openTimer = 0;
+        const e = new Error('stream did not open');
+        e.transient = true; // a slow wake or rapid skip should fall back once, not ban streaming all session
+        reject(e);
+      }, 4500);
+      this.openTimer.unref?.();
     });
     this.queue = opened.then(() => {
       if (gen !== this.generation) return;
       URL.revokeObjectURL(this.url); // the element holds it now
       this.sb = this.ms.addSourceBuffer(AAC);
       this.sb.mode = 'sequence';
+      this.hooks.onOpen?.();
       this.sb.addEventListener('error', () => this.failIf(gen, new Error('stream buffer error')));
       // iPhone (ManagedMediaSource) may drop buffered audio when memory is short: refill before playback gets there.
       this.sb.addEventListener('bufferedchange', () => this.heal('iOS dropped buffered audio'));
@@ -212,32 +221,24 @@ export class SeamlessStream {
     this.hooks.log?.(`gapless: ${why}, refilling "${seg.meta?.title || seg.key}"`);
     this.queue = this.queue.then(async () => {
       if (gen !== this.generation || !this.sb) return;
+      if (seg !== this.current) return;
       const keep = this.segments.slice(this.cur);
-      // Place the refill first. Safari's sequence buffer throws "The object is in an invalid state"
-      // if the offset cannot move. Removing first would delete the song and then fail the whole stream,
-      // which also turned off instant starts for the rest of the session (iPhone report, 2026-12-14).
+      // Safari may reject a seek while parsing a segment. Verify placement
+      // before removing playable bytes. Never truncate metadata on refusal.
+      const sb = this.sb;
       try {
-        await this.whenIdle(() => { this.sb.timestampOffset = seg.start; });
+        await this.whenIdle(() => {
+          if (gen !== this.generation || seg !== this.current) return;
+          sb.timestampOffset = seg.start;
+          sb.remove(seg.start, Infinity);
+        });
       } catch (e) {
-        if (!isInvalidState(e)) throw e;
-        this.hooks.log?.('gapless: refill skipped, Safari would not place the audio');
-        return;
-      }
-      if (gen !== this.generation || !this.sb) return;
-      try {
-        await this.whenIdle(() => this.sb.remove(seg.start, Infinity));
-      } catch (e) {
-        if (!isInvalidState(e)) throw e;
+        if (e?.name !== 'InvalidStateError' && !/invalid state/i.test(e?.message || '')) throw e;
         this.hooks.log?.('gapless: refill skipped, Safari kept the buffer');
         return;
       }
-      if (gen !== this.generation || !this.sb) return;
+      if (gen !== this.generation || sb !== this.sb || seg !== this.current) return;
       this.segments.length = this.cur;
-      try { this.sb.timestampOffset = seg.start; } catch (e) {
-        if (!isInvalidState(e)) throw e;
-        this.hooks.log?.('gapless: refill skipped, Safari would not place the audio');
-        return;
-      }
       for (const part of keep) {
         if (!part.blob || gen !== this.generation) break;
         const bytes = await part.blob.arrayBuffer();
@@ -265,6 +266,8 @@ export class SeamlessStream {
     if (!this.media) return;
     const media = this.media;
     this.generation++;
+    clearTimeout(this.openTimer);
+    this.openTimer = 0;
     try { this.download?.abort(); } catch { /* already done */ }
     this.download = null;
     this.pendingKey = '';
@@ -315,8 +318,16 @@ export class SeamlessStream {
   async appendStream(gen, url, key, meta) {
     if (gen !== this.generation || !this.sb) return;
     const t0 = Date.now();
-    // Spot+ 4.0: the song's opening is on the phone. Play it now; fetch only the rest of the SAME file behind it.
-    const intro = meta.intro && meta.intro.bytes?.byteLength ? meta.intro : null;
+    // Spot+ 4.0/5.2.1: the song's opening may be in hot RAM or IndexedDB (read in parallel with sourceopen).
+    // Play it now; fetch only the rest of the SAME file behind it.
+    let intro = meta.intro && meta.intro.bytes?.byteLength ? meta.intro : null;
+    if (!intro && meta.introPromise) {
+      try {
+        const fetched = await meta.introPromise;
+        if (gen !== this.generation || !this.sb) return;
+        if (fetched && fetched.bytes?.byteLength) intro = fetched;
+      } catch { /* proceed with normal stream */ }
+    }
     const from = intro ? intro.bytes.byteLength : 0;
     const urls = [url, ...(meta.hedge || [])].map((u) => (intro ? continueUrl(u, intro.vid) : u));
     const start = this.bufferedEnd();
@@ -329,6 +340,7 @@ export class SeamlessStream {
       if (gen !== this.generation) return;
       seg.end = Math.max(seg.end, this.bufferedEnd());
       all.push(head);
+      meta.onIntroUsed?.(intro);
       this.hooks.log?.(`gapless: first audio from the saved opening in ${Date.now() - t0} ms`);
       try { meta.onOpening?.(); } catch { /* the player starts from these bytes */ }
     }
@@ -366,11 +378,8 @@ export class SeamlessStream {
     let got = first.byteLength;
     for (;;) {
       if (!saved && got >= INTRO_SAVE_BYTES) { saved = true; try { meta.onIntro(headers, all); } catch { /* storage full */ } }
-      const {done, value} = await reader.read();
-      if (gen !== this.generation) return stop();
-      if (done) break;
-      parts.push(value); all.push(value); size += value.byteLength; got += value.byteLength;
-      // A small first piece so sound starts at once, then bigger ones (fewer buffer updates).
+      // The first read can already contain several seconds of audio. Do not
+      // block playback on the next network chunk in that case.
       if (size >= (isFirst ? 40960 : 262144)) {
         await flush();
         if (gen !== this.generation) return stop();
@@ -381,10 +390,18 @@ export class SeamlessStream {
         }
         isFirst = false;
       }
+      const {done, value} = await reader.read();
+      if (gen !== this.generation) return stop();
+      if (done) break;
+      parts.push(value); all.push(value); size += value.byteLength; got += value.byteLength;
     }
     await flush();
     if (gen !== this.generation) return;
-    if (!(seg.end > seg.start + 1)) throw new Error('song did not append');
+    if (!(seg.end > seg.start + 1)) {
+      const e = new Error('song did not append');
+      if (got < 32768) e.network = true; // truncated server reply, not a broken browser decoder
+      throw e;
+    }
     if (!saved && got >= INTRO_SAVE_BYTES) { try { meta.onIntro(headers, all); } catch { /* storage full */ } }
     seg.complete = true;
     seg.blob = new Blob(all, {type: 'audio/mp4'});
@@ -446,6 +463,7 @@ export class SeamlessStream {
       // A region that just said it has the song ready joins the race at once (instead of restarting the stream).
       this.joinRace = (u) => {
         if (done || !u || live.has(u)) return false;
+        if (intro) u = continueUrl(u, intro.vid);
         const at = urls.indexOf(u, launched);
         if (at >= 0) urls.splice(at, 1);
         else if (urls.slice(0, launched).includes(u)) return false;
@@ -490,10 +508,11 @@ export class SeamlessStream {
 
   /** Append; if memory is full, remove the audio already played (right now, not after this task) and try once more. */
   async appendWithRoom(bytes, {pace = false} = {}) {
+    const sb = this.sb;
     try {
       await this.whenIdle(() => this.sb.appendBuffer(bytes));
     } catch (e) {
-      if (!isQuota(e) || !this.sb) throw e;
+      if (!isQuota(e) || !sb || this.sb !== sb) throw e;
       // Keep only the last 15 s already heard (for a quick look back); the rest of what was played goes, even of the
       // current song: iPhones often hold just one song (2026-12-12 report). The song's copy in memory refills it.
       const raw = this.media ? this.rawTime() : 0;
@@ -502,7 +521,8 @@ export class SeamlessStream {
       // Nothing heard to clear: iPhones free the last stream's memory a moment after it closes, so a brand-new
       // stream can be "full" for a second (2026-12-12 report). Wait and retry instead of falling back (2.6 s+).
       for (let tries = keepFrom > 1 ? 1 : 3; ; tries--) {
-        try { await this.whenIdle(() => this.sb.appendBuffer(bytes)); return; } catch (again) {
+        if (sb !== this.sb) return;
+        try { await this.whenIdle(() => sb.appendBuffer(bytes)); return; } catch (again) {
           if (!isQuota(again) || !this.sb) throw again;
           if (tries <= 1 && pace) { await this.paceAppend(bytes, again); return; }
           if (tries <= 1) throw again;
@@ -562,6 +582,7 @@ export class SeamlessStream {
       const sb = this.sb;
       if (!sb) return resolve();
       const run = () => {
+        if (sb !== this.sb) return resolve();
         const done = () => { sb.removeEventListener('updateend', done); sb.removeEventListener('error', bad); resolve(); };
         const bad = () => { sb.removeEventListener('updateend', done); sb.removeEventListener('error', bad); reject(new Error('stream update failed')); };
         sb.addEventListener('updateend', done);

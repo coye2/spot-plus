@@ -14,8 +14,8 @@ import {recentPlaysAsHistory} from './stats-api.js';
 import {fetchSnapshot,newSyncKey,validSyncKey} from './relay-sync.js';
 // app.js — Spot+ UI: router, views, player bar, now-playing screen.
 import * as api from './api.js';
-import { primeIntros, warmIntros, warmLiked } from './intro-warm.js';
-import { introCount } from './intro-cache.js';
+import { warmIntros, warmLiked } from './intro-warm.js';
+import { introCount, promoteIntro, promoteIntros } from './intro-cache.js';
 import * as notify from './notify.js';
 import * as fx from './fx.js';
 import * as dsp from './dsp.js';
@@ -1065,6 +1065,8 @@ function scheduleListPrewarm(view) {
   const btn = view.querySelector('[data-act="play-all"]') || (location.hash.startsWith('#/search/') ? view.querySelector('[data-act="track-play"][data-key]') : null);
   if (!btn || store.getSettings().preloadNext === false || navigator.connection?.saveData || isFeatureRestricted('preload')) return;
   const here = location.hash;
+  // Pull any already-saved openings on this page into hot RAM immediately (local IndexedDB only, zero network).
+  try { promoteIntros(visibleTracks(listOf(btn.dataset.key)?.tracks || [], store.getSettings()).slice(0, 12)); } catch { /* ignore */ }
   listPrewarmTimer = setTimeout(() => {
     if (location.hash !== here || !btn.isConnected) return;
     const tracks = listOf(btn.dataset.key)?.tracks || [];
@@ -2026,9 +2028,18 @@ async function handleAct(act, el) {
       applyPreferences();
       const family = uiEngine.UI_STYLES[style]?.skin || style;
       $$('.ui-style-card').forEach((c) => {
-        const on = c.dataset.style === style || c.dataset.family === family;
+        const fam = c.dataset.family;
+        const on = c.dataset.style === style || fam === family;
         c.classList.toggle('selected', on);
         c.setAttribute('aria-pressed', String(on));
+        if (fam) {
+          const preview = c.querySelector('.ui-mini-preview');
+          if (preview) preview.className = `ui-mini-preview ui-mini-player ui-mini-${fam}${on && style !== fam ? ` ui-mini-${style}` : ''}`;
+          const detail = c.querySelector('small');
+          if (detail && fam === 'pocket') detail.textContent = on && uiEngine.UI_STYLES[style].glass ? uiEngine.UI_STYLES[style].tagline : uiEngine.UI_STYLES[fam].tagline;
+          const title = c.querySelector('strong');
+          if (title) title.textContent = on ? uiEngine.UI_STYLES[style].name : uiEngine.UI_STYLES[fam].name;
+        }
         const badge = c.querySelector('.ui-style-badge');
         if (badge) badge.textContent = on ? 'Active' : (c.dataset.style === 'spotplus' ? 'Liquid Glass' : 'Classic');
       });
@@ -2295,7 +2306,7 @@ async function handleAct(act, el) {
         `Instant starts (under 0.5 s): ${c.fastStarts}/${c.startsSucceeded} · from a saved opening: ${c.introStarts} · openings saved: ${introCount()}`,
         `Starts: ${c.startsSucceeded}/${c.startsAttempted} · stalls ${c.stalls} · recoveries ${c.recoveriesSucceeded}/${c.recoveriesAttempted} · failures ${JSON.stringify(c.failureBreakdown)}`,
         `Storage: ${(()=>{let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length;}}catch{}return Math.round(n/1024)+' KB in local storage';})()} · account: ${account.signedIn()?'signed in, synced '+(account.accountState()?.syncedAt?new Date(account.accountState().syncedAt).toTimeString().slice(0,8):'never')+(account.accountState()?.lastError?', last error: '+account.accountState().lastError:''):'signed out'} · library: ${store.getLikes().length} likes, ${store.getPlaylists().length} playlists, Spotify import ${store.getSpotifyAccount()?'yes':'no'}`,
-        ...lat,'Relay regions: '+api.relayReport().join(' · '),'','Recent player steps:',...playbackLog()].join('\n');
+        ...lat,'Relay regions: '+api.relayReport().join(' · '),'','Recent player steps (newest first):',...playbackLog().reverse()].join('\n');
       try{await navigator.clipboard.writeText(text);toast('Playback report copied. Paste it to the developer.');}
       catch{openSheet({title:'Playback report',body:`<textarea class="report-text" readonly rows="14">${esc(text)}</textarea><p class="settings-note">Select all and copy.</p>`});}
       break;
@@ -2648,6 +2659,7 @@ document.addEventListener('pointerdown', (e) => {
     track = listOf(key).tracks[idx] || null;
   }
   if (!track || store.isDownloaded(track.id)) return;
+  if (track.id) { promoteIntro(track.id, 'aac'); promoteIntro(track.id, 'low'); }
   const conn = navigator.connection;
   const ok = intentPrewarm.shouldPrewarm(track.id, {
     saveData: !!conn?.saveData,
@@ -3593,7 +3605,7 @@ $('#bgUpload').addEventListener('change',async e=>{const file=e.target.files?.[0
 // Start finding the audio the moment a finger or mouse touches a song, before the tap finishes.
 // On computers, hovering a song for a moment also starts finding it.
 let hoverTimer=0;document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const row=e.target.closest?.('.trow[data-list]');clearTimeout(hoverTimer);if(!row)return;hoverTimer=setTimeout(()=>{const t=listOf(row.dataset.list)?.tracks?.[Number(row.dataset.i)];if(t)api.prewarm(t);},180);},{passive:true});
-document.addEventListener('pointerdown',e=>{const row=e.target.closest('.trow[data-list]');if(!row)return;const t=listOf(row.dataset.list)?.tracks?.[Number(row.dataset.i)];if(t)api.prewarm(t,{interactive:true});},{passive:true,capture:true});
+document.addEventListener('pointerdown',e=>{const row=e.target.closest('.trow[data-list]');if(!row)return;const t=listOf(row.dataset.list)?.tracks?.[Number(row.dataset.i)];if(t){if(t.id){promoteIntro(t.id,'aac');promoteIntro(t.id,'low');}api.prewarm(t,{interactive:true});}},{passive:true,capture:true});
 document.addEventListener('contextmenu',e=>{const libraryRow=e.target.closest('[data-library-id]');if(libraryRow?.querySelector('[data-act="library-menu"]')){e.preventDefault();libraryMenu(libraryRow.dataset.libraryId);return;}const row=e.target.closest('[data-list]');if(row){const {tracks,meta}=listOf(row.dataset.list),index=+row.dataset.i;if(tracks[index]){e.preventDefault();trackSheet(tracks[index],{...meta,index});}}});
 $('#libraryResize').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();const bar=e.currentTarget;bar.setPointerCapture(e.pointerId);const move=ev=>{const width=Math.max(224,Math.min(420,ev.clientX-8));document.documentElement.style.setProperty('--sidebar',`${width}px`);bar.setAttribute('aria-valuenow',String(width));};const end=()=>{bar.removeEventListener('pointermove',move);bar.removeEventListener('pointerup',end);bar.removeEventListener('pointercancel',end);store.setSettings({sidebarWidth:Number(bar.getAttribute('aria-valuenow'))});};bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);});
 $('#libraryResize').addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();store.setSettings({sidebarWidth:Math.max(224,Math.min(420,Number($('#libraryResize').getAttribute('aria-valuenow'))+(e.key==='ArrowRight'?16:-16)))});applyPreferences();}});
@@ -3884,8 +3896,9 @@ function interfaceSwitcher(ui, checkMark) {
       ? `<div class="ui-mini-preview ui-mini-original" aria-hidden="true"><div class="ui-mini-orig-chips"><span class="on"></span><span></span><span></span></div><div class="ui-mini-orig-tiles"><span></span><span></span><span></span><span></span></div><div class="ui-mini-orig-bottom"><div class="ui-mini-orig-bar"><i></i><b></b></div><div class="ui-mini-orig-nav"><i class="on"></i><i></i><i></i><i></i></div></div></div>`
       : s.id === 'spotplus'
         ? `<div class="ui-mini-preview ui-mini-spotplus" aria-hidden="true"><div class="ui-mini-sp-glow"></div><div class="ui-mini-sp-stage"><div class="ui-mini-sp-hero"></div><div class="ui-mini-sp-lines"><span></span><i></i></div></div><div class="ui-mini-sp-bottom"><div class="ui-mini-sp-pill"><i></i><span></span><b></b></div><div class="ui-mini-sp-dock"><i class="on"></i><i></i><i></i><i></i></div></div></div>`
-        : `<div class="ui-mini-preview ui-mini-player ui-mini-${s.id}" aria-hidden="true"><i></i><b></b><span></span></div>`;
-    return `<div class="ui-family"><button type="button" class="ui-style-card${on?' selected':''}" data-act="ui-style" data-style="${s.id}" data-family="${s.id}" aria-pressed="${on}">${preview}<div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${esc(s.name)}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div>${tagline ? `<small>${esc(s.tagline)}</small>` : ''}</div></button>${dots(s.id)}</div>`;
+        : '';
+    if (s.id !== 'original' && s.id !== 'spotplus') return renderStyleCard(s, ui, checkMark);
+    return `<div class="ui-family"><button type="button" class="ui-style-card${on?' selected':''}" data-act="ui-style" data-style="${s.id}" data-family="${s.id}" aria-pressed="${on}">${preview}<div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${esc(s.name)}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div>${tagline ? `<small>${esc(s.tagline)}</small>` : ''}</div></button></div>`;
   };
   const groups = uiEngine.UI_GROUP_ORDER.map((group) => {
     const styles = uiEngine.layoutStyles().filter((s) => uiEngine.styleGroup(s.id) === group.id);
@@ -3897,6 +3910,23 @@ function interfaceSwitcher(ui, checkMark) {
     return `<section class="ui-group${shown ? '' : ' is-closed'}" data-group="${group.id}"><button type="button" class="ui-group-toggle" data-act="ui-group" data-group="${group.id}" aria-expanded="${shown}"><strong>${group.title}</strong><span>${label}</span></button><div class="ui-style-cards">${ordered.map((s) => card(s, { tagline: group.id === 'spotplus' })).join('')}</div></section>`;
   }).join('');
   return `<section class="ui-switcher-box" aria-label="Interface Style"><div class="ui-switcher-head"><div><h2>Interface Style</h2><p>The group you are using stays open. Open another to see its layouts. A color is a finish, not another layout.</p></div></div>${groups}</section>`;
+function renderStyleCard(s, ui, checkMark) {
+  const active = uiEngine.UI_STYLES[ui.uiStyle];
+  const finishes = [{ id: s.id, swatch: s.swatch, name: s.name }, ...Object.values(uiEngine.UI_STYLES).filter((f) => f.skin === s.id && f.color)];
+  const hasFinishes = finishes.length > 1;
+  const on = hasFinishes ? (ui.uiStyle === s.id || active?.skin === s.id) : ui.uiStyle === s.id;
+  const previewClass = `ui-mini-preview ui-mini-player ui-mini-${s.id}${hasFinishes && on && ui.uiStyle !== s.id ? ` ui-mini-${ui.uiStyle}` : ''}`;
+  const label = hasFinishes && on && active?.name ? active.name : s.name;
+  const card = `<button type="button" class="ui-style-card${on?' selected':''}" data-act="ui-style" data-style="${s.id}"${hasFinishes?` data-family="${s.id}"`:''} aria-pressed="${on}"><div class="${previewClass}" aria-hidden="true"><i></i><b></b><span></span></div><div class="ui-style-card-meta"><div class="ui-style-card-top"><strong>${esc(label)}</strong><span class="ui-style-check" aria-hidden="true">${checkMark}</span></div><small>${esc(on && active?.glass ? active.tagline : s.tagline)}</small></div></button>`;
+  if (!hasFinishes) return card;
+  const glass = finishes.filter(f => f.glass);
+  const glassPicker = glass.length ? `<div class="oled-picker" role="group" aria-label="AMOLED Liquid Glass">
+    <strong>AMOLED Liquid Glass</strong>
+    <div class="oled-choices">${glass.map(f => `<button type="button" class="ui-finish-dot${ui.uiStyle===f.id?' on':''}" data-act="ui-style" data-style="${f.id}" style="--dot:${f.swatch}" aria-label="${esc(f.name)}" aria-pressed="${ui.uiStyle===f.id}">${esc(f.name.split(' · ')[1])}</button>`).join('')}</div>
+  </div>` : '';
+  const dots = `<div class="ui-finish">${finishes.filter(f => !f.glass).map((f) => `<button type="button" class="ui-finish-dot${ui.uiStyle===f.id?' on':''}" data-act="ui-style" data-style="${f.id}" style="--dot:${f.swatch}" title="${esc(f.name)}" aria-label="${esc(f.name)}" aria-pressed="${ui.uiStyle===f.id}"></button>`).join('')}</div>`;
+  return `<div class="ui-family${finishes.length > 5 ? ' ui-family-rich' : ''}">${card}${glassPicker}${dots}</div>`;
+}
 }
 function viewCoverFlow(){
   const albums = coverAlbums(store.getRecent());
@@ -4206,7 +4236,7 @@ function whatsNew(releases){
 {const fresh=unseenReleases();if(fresh.length&&!$('.lp'))setTimeout(()=>{if(sheet.hidden)whatsNew(fresh);},2200);markReleasesSeen();}
 let intentTimer;
 document.addEventListener('pointerover',event=>{const target=event.target.closest('[data-act="track-play"]');if(!target||store.getSettings().preloadNext===false)return;clearTimeout(intentTimer);intentTimer=setTimeout(()=>api.prewarm(listOf(target.dataset.key).tracks[+target.dataset.i]),140);});
-document.addEventListener('pointerdown',event=>{const target=event.target.closest('[data-act="track-play"]');if(target&&store.getSettings().preloadNext!==false)api.prewarm(listOf(target.dataset.key).tracks[+target.dataset.i],{interactive:true});},{passive:true});
+document.addEventListener('pointerdown',event=>{const target=event.target.closest('[data-act="track-play"]');if(target&&store.getSettings().preloadNext!==false){const t=listOf(target.dataset.key).tracks[+target.dataset.i];if(t?.id){promoteIntro(t.id,'aac');promoteIntro(t.id,'low');}api.prewarm(t,{interactive:true});}},{passive:true});
 
 setTimeout(()=>dj.voice.warmVoice(),1200);
 
@@ -4215,7 +4245,7 @@ bindPlayerDismiss(document.getElementById('np'),()=>closeNP(),{
   onPrev:()=>player.prev(),
   onArm:()=>{
     const q=player.state.queue||[], i=player.state.index||0;
-    primeIntros([q[i-1], q[i+1], q[i+2]]);
+    promoteIntros([q[i-1], q[i+1], q[i+2]]);
   },
   coverFor:(dir)=>{
     const q=player.state.queue||[], i=player.state.index||0;

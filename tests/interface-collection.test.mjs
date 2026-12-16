@@ -27,6 +27,31 @@ test('the interface collection is registered and named as Spot+', async () => {
   assert.equal(silver.uiStyle, 'carry-silver');
 });
 
+test('all Pocket and Stick finishes are wired in UI_STYLES and CSS', async () => {
+  const [pocketCss, infinityCss] = await Promise.all([
+    readFile('css/ui-pocket.css', 'utf8'),
+    readFile('css/ui-infinity.css', 'utf8'),
+  ]);
+  const pocketFinishes = Object.values(UI_STYLES).filter((s) => s.skin === 'pocket' && s.color);
+  const stickFinishes = Object.values(UI_STYLES).filter((s) => s.skin === 'stick' && s.color);
+  assert.ok(pocketFinishes.length >= 14, `expected at least 14 Pocket color finishes, got ${pocketFinishes.length}`);
+  assert.ok(stickFinishes.length >= 13, `expected at least 13 Stick color finishes, got ${stickFinishes.length}`);
+  for (const s of pocketFinishes) {
+    assert.match(s.color, /^[a-z]+$/, s.id);
+    assert.ok(s.swatch, `${s.id} should define a swatch`);
+    assert.equal(normalizeUISettings({ uiStyle: s.id }).uiStyle, s.id);
+    assert.match(pocketCss, new RegExp(`\\[data-pocket=${s.color}\\]`), s.id);
+    assert.match(pocketCss, new RegExp(`\\.ui-mini-pocket-${s.color}\\b`), s.id);
+  }
+  for (const s of stickFinishes) {
+    assert.match(s.color, /^[a-z]+$/, s.id);
+    assert.ok(s.swatch, `${s.id} should define a swatch`);
+    assert.equal(normalizeUISettings({ uiStyle: s.id }).uiStyle, s.id);
+    assert.match(infinityCss, new RegExp(`body\\[data-ui=stick\\]\\[data-finish=${s.color}\\]`), s.id);
+    assert.match(infinityCss, new RegExp(`\\.ui-mini-stick-${s.color}\\b`), s.id);
+  }
+});
+
 test('automatic looks match one condition and ignore the rest', () => {
   assert.equal(matchRule(RULE_PRESETS['night-paper'], { hour: 23 }), 'paper');
   assert.equal(matchRule(RULE_PRESETS['night-paper'], { hour: 10 }), null);

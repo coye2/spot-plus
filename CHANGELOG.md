@@ -2,20 +2,34 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
-## 5.3.0 — Faster starts, a swipe that commits, a shorter style list
+## 5.3.1 — Swipe to skip, and a shorter style list
+_2026-12-16_
+
+- Swiping the cover follows the finger and commits the skip when you let go. The next cover slides in. A short drag springs back. Hold for 2× and double-tap seek stay.
+- A saved opening can start playing before the rest of the file is appended. A codec error reported as the screen locks no longer reloads the song.
+- Themes groups layouts into Spot+, Classic, Retro, and Modern. The group you are using stays open. Pocket colors, including Liquid Glass, stay finishes on the Pocket card. Settings lists layouts, not every finish.
+- Germany is left out of playback once this phone has seen it lose. Europe rests when its own recent answers are poor.
+
+## 5.3.0 — Pocket Liquid Glass
 _2026-12-15_
 
-- A saved opening is played before the rest of the file is appended, and the next songs’ openings are loaded into memory as soon as the queue moves. The playback report keeps the opening label instead of calling it a memory start.
-- Germany is left out of playback once this phone has seen it lose. Europe rests when its own recent answers are poor.
-- A codec error reported as the screen locks no longer reloads the song.
-- Swiping the cover follows the finger, commits the skip on release, and brings in the next cover. A short drag springs back. Hold for 2× and double-tap seek stay.
-- Themes groups layouts into Spot+, Classic, Retro, and Modern. The group you are using stays open. Pocket colors are finishes on one Pocket card. Settings lists layouts, not every finish.
+- Choose from eight AMOLED finishes in Themes under Pocket, including Neon Green and Black. Each keeps a true black background with a glass wheel and matching controls.
+- Skips can start on the first playable chunk. A buffer error during a song no longer switches off fast starts for the rest of the session.
 
-## 5.2.1 — Instant starts stay on
+## 5.2.2 — Wave, Stick, and new player colors
 _2026-12-14_
 
-- A mid-song refill that Safari refuses no longer turns off instant starts for the rest of the session. Skips keep using the saved opening instead of waiting about four seconds.
-- That refill no longer deletes the song before it knows Safari will accept the audio back.
+- Wave now displays the song title and artist cleanly stacked without black background boxes.
+- Stick players now use a centered round control wheel with balanced icon placement and centered song titles across every finish.
+- Added 8 new Pocket colors (Noir, Cobalt, Teal, Lime, Yellow, Orange, Coral, Rose Gold) and 10 new Stick colors (Black, Indigo, Teal, Lime, Gold, Orange, Copper, Coral, Red, Purple) with live metallic swatch previews in Themes.
+
+## 5.2.1 — Instant play and skip fixes
+_2026-12-14_
+
+- All saved song openings on your phone now start immediately on tap or skip, not just the 40 kept in RAM. Opening a list or touching a song pulls its saved opening ready before the tap lands, and long gapless sessions keep warming the next songs in your queue.
+- Pure Audio now truly bypasses saved equalizer and sound effects so it never turns off instant start or gapless playback.
+- Cached songs now check live relay health and warm a backup region on tap instead of waiting on a cold or slow region, and temporary stream hiccups no longer lock out instant start for the session or the day.
+- The next song starts downloading into memory sooner while the current one plays, so skipping early starts from memory instead of waiting on the network.
 
 ## 5.2.0 — Lyrics follow the song
 _2026-12-14_

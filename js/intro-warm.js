@@ -13,7 +13,7 @@ const GAP_MS = 2500;
 let spent = 0;
 let running = false;
 const wanted = []; // tracks waiting, most important first
-const tried = new Set();
+const attempts = new Map(); // trackId -> tries (max 2 for transient errors, 99 once saved or ineligible)
 const urgent = new Set(); // ids from the play queue: saved even with the screen off
 
 function allowed() {
@@ -24,18 +24,18 @@ function allowed() {
 }
 
 const fmtOf = (url) => { try { return new URL(url, 'https://x').searchParams.get('fmt') || 'aac'; } catch { return 'aac'; } };
-const usable = (t) => t && t.id && !t.local && !t.direct && !tried.has(t.id) && !store.isDownloaded?.(t.id);
+const usable = (t) => t && t.id && !t.local && !t.direct && (attempts.get(t.id) || 0) < 2 && !store.isDownloaded?.(t.id);
 
 async function warmOne(track) {
-  tried.add(track.id);
+  attempts.set(track.id, (attempts.get(track.id) || 0) + 1);
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 20000);
   try {
-    const src = await api.resolve(track, {signal: ctl.signal});
-    if (src?.kind !== 'ytrelay' || typeof src.url !== 'string' || !src.url.includes('/yta?')) return;
+    const src = await api.resolve(track, {signal: ctl.signal, prewarm: true});
+    if (src?.kind !== 'ytrelay' || typeof src.url !== 'string' || !src.url.includes('/yta?')) { attempts.set(track.id, 99); return; }
     const fmt = fmtOf(src.url);
-    if (fmt.includes('opus')) return;
-    if (hasIntro(track.id, fmt)) { await promoteIntro(track.id, fmt); return; }
+    if (fmt.includes('opus')) { attempts.set(track.id, 99); return; }
+    if (hasIntro(track.id, fmt)) { await promoteIntro(track.id, fmt); attempts.set(track.id, 99); return; }
     spent++;
     const res = await fetch(src.url, {signal: ctl.signal, cache: 'no-store', headers: {Range: `bytes=0-${INTRO_BYTES - 1}`}});
     if (res.status !== 206 || !res.body) { res.body?.cancel?.().catch?.(() => {}); return; }
@@ -48,7 +48,7 @@ async function warmOne(track) {
       pieces.push(value); got += value.byteLength;
     }
     reader.cancel().catch(() => {});
-    if (got >= INTRO_BYTES) saveIntro(track.id, fmt, res.headers, joinPieces(pieces));
+    if (got >= INTRO_BYTES && saveIntro(track.id, fmt, res.headers, joinPieces(pieces))) attempts.set(track.id, 99);
   } catch { /* skipped: it just starts the normal way */ } finally { clearTimeout(timer); }
 }
 

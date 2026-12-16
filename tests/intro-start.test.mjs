@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const {SeamlessStream, continueUrl} = await import('../js/seamless-stream.js');
-const {saveIntro, getIntro, joinPieces, INTRO_BYTES} = await import('../js/intro-cache.js');
+const {saveIntro, getIntro, getIntroAsync, promoteIntro, loadIntros, joinPieces, INTRO_BYTES, _resetIntroCacheForTests} = await import('../js/intro-cache.js');
 
 function fakeBuffer() {
   const ranges = [];
@@ -14,6 +14,49 @@ function fakeBuffer() {
       const s = this.timestampOffset; ranges.push([s, s + bytes.byteLength / 1024]); this.timestampOffset = s + bytes.byteLength / 1024;
     },
     remove() {},
+  };
+}
+
+function fakeIndexedDB(rows, {hangGet = false} = {}) {
+  const map = new Map(rows.map((r) => [r.k, r]));
+  const store = {
+    openCursor() {
+      const req = {};
+      const list = [...map.values()];
+      let idx = 0;
+      const step = () => {
+        if (idx < list.length) {
+          req.result = {value: list[idx++], continue: () => queueMicrotask(step)};
+        } else {
+          req.result = null;
+        }
+        req.onsuccess?.();
+      };
+      queueMicrotask(step);
+      return req;
+    },
+    get(k) {
+      const req = {};
+      if (!hangGet) {
+        queueMicrotask(() => { req.result = map.get(k); req.onsuccess?.(); });
+      }
+      return req;
+    },
+    put(rec) { map.set(rec.k, rec); return {}; },
+    delete(k) { map.delete(k); return {}; },
+  };
+  return {
+    open() {
+      const req = {};
+      queueMicrotask(() => {
+        req.result = {
+          createObjectStore() {},
+          transaction() { return {objectStore: () => store}; },
+        };
+        req.onsuccess?.();
+      });
+      return req;
+    },
   };
 }
 
@@ -107,4 +150,91 @@ test('a normal stream saves its opening once enough has arrived', async () => {
       {title: 'Song', onIntro: (headers, pieces) => { saved = {vid: headers.get('x-spotplus-video'), size: joinPieces(pieces).byteLength}; }});
     assert.deepEqual(saved, {vid: VID, size: INTRO_BYTES});
   } finally { globalThis.fetch = realFetch; }
+});
+
+test('saved openings evicted past HOT_MAX still load from IndexedDB and start instantly via introPromise', async () => {
+  const realIDB = globalThis.indexedDB;
+  const realFetch = globalThis.fetch;
+  const rows = [];
+  for (let i = 0; i < 60; i++) {
+    rows.push({
+      k: `cold-${i}|aac`, trackId: `cold-${i}`, fmt: 'aac', vid: VID, itag: '140', total: TOTAL,
+      bytes: new Uint8Array(INTRO_BYTES).buffer, at: 1000 + i, used: 1000 + i,
+    });
+  }
+  globalThis.indexedDB = fakeIndexedDB(rows);
+  _resetIntroCacheForTests();
+  const asked = [];
+  let usedCalled = false;
+  const {st, logs} = streamWith((u, init) => {
+    asked.push({u, range: init?.headers?.Range});
+    return Promise.resolve(new Response(new Uint8Array(300000), {status: 206, headers: relayHeaders(INTRO_BYTES, TOTAL - 1)}));
+  });
+  try {
+    const count = await loadIntros();
+    assert.equal(count, 60);
+    // cold-0 is older than the 40-slot hot RAM window: sync getIntro misses, async getIntroAsync hits!
+    assert.equal(getIntro('cold-0', 'aac'), null);
+    const introPromise = getIntroAsync('cold-0', 'aac');
+    await st.appendStream(1, 'https://r.example/yta?id=other000000&alt=x&fmt=aac', 'k', {
+      title: 'Cold Saved Song', introPromise, onIntroUsed: () => { usedCalled = true; },
+    });
+    assert.equal(usedCalled, true, 'onIntroUsed fires when IndexedDB opening is applied');
+    assert.equal(st.sb.appended[0], INTRO_BYTES, 'evicted saved opening played first');
+    assert.equal(asked[0].range, `bytes=${INTRO_BYTES}-`);
+    assert.ok(logs.some(l => /saved opening/.test(l)));
+  } finally {
+    globalThis.indexedDB = realIDB;
+    globalThis.fetch = realFetch;
+    _resetIntroCacheForTests();
+  }
+});
+
+test('promoteIntro works before loadIntros completes and getIntroAsync bounds a hung IndexedDB', async () => {
+  const realIDB = globalThis.indexedDB;
+  const row = {
+    k: 'early-1|aac', trackId: 'early-1', fmt: 'aac', vid: VID, itag: '140', total: TOTAL,
+    bytes: new Uint8Array(INTRO_BYTES).buffer, at: 5000, used: 5000,
+  };
+  try {
+    // 1. Pre-boot promoteIntro works even before loadIntros() finishes.
+    globalThis.indexedDB = fakeIndexedDB([row]);
+    _resetIntroCacheForTests();
+    assert.equal(await promoteIntro('early-1', 'aac'), true);
+    assert.equal(getIntro('early-1', 'aac')?.vid, VID);
+
+    // 2. Hung IndexedDB resolves null cleanly within timeoutMs without stalling playback.
+    globalThis.indexedDB = fakeIndexedDB([row], {hangGet: true});
+    _resetIntroCacheForTests();
+    const t0 = Date.now();
+    const res = await getIntroAsync('early-1', 'aac', {timeoutMs: 35});
+    assert.equal(res, null);
+    assert.ok(Date.now() - t0 < 500, 'bounded timeout returns promptly');
+  } finally {
+    globalThis.indexedDB = realIDB;
+    _resetIntroCacheForTests();
+  }
+});
+
+test('truncated relay reply is marked as network error instead of blaming the audio engine', async () => {
+  const realFetch = globalThis.fetch;
+  const {st} = streamWith(() => Promise.resolve(new Response(new Uint8Array(128), {status: 206, headers: relayHeaders(0, 127)})));
+  try {
+    let caught = null;
+    try { await st.appendStream(1, 'https://r.example/yta?id=abcdefghijk&fmt=aac', 'k', {title: 'Truncated'}); } catch (e) { caught = e; }
+    assert.ok(caught, 'expected append error on truncated reply');
+    assert.equal(caught.network, true, 'truncated reply is classified as network error');
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('a large first network chunk starts playback without waiting on a second chunk', async () => {
+  let reads = 0;
+  const st = new SeamlessStream();
+  st.generation = 1;
+  st.sb = fakeBuffer();
+  st.race = async () => ({from: 'first', first: new Uint8Array(65536), reader: {
+    read() { reads++; assert.deepEqual(st.sb.appended, [65536]); return {done: true}; },
+  }});
+  await st.appendStream(1, 'first', 'new', {});
+  assert.equal(reads, 1);
 });

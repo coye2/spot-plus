@@ -5,8 +5,9 @@ body[data-ui=wave][data-mode=light] {--paper:#fff;--panel:#f3f3f3;--ink:#111;--s
 body[data-ui=wave] :is(h1,h2,.mobile-top>span,#npTitle) {font-weight:800;letter-spacing:-.02em}
 body[data-ui=wave] #np :is(.np-top,.np-foot,.np-panel,.np-lyrics-mini) {background:transparent}
 body[data-ui=wave] #np[data-mode=art] #npArt {border-radius:4px!important;box-shadow:0 14px 34px #0007!important}
-body[data-ui=wave] #np #npTitle {display:inline;background:#000;color:#fff!important;padding:2px 8px;font-size:20px;box-decoration-break:clone;-webkit-box-decoration-break:clone;line-height:1.55}
-body[data-ui=wave] #np #npArtist {display:inline-block;margin-top:4px;background:#000c;color:#ccc!important;padding:1px 8px;font-size:14px}
+body[data-ui=wave] #np .np-text {display:flex;flex-direction:column;align-items:flex-start}
+body[data-ui=wave] #np #npTitle {display:block;width:100%;background:transparent;color:var(--ink)!important;padding:0;font-size:22px;line-height:1.2}
+body[data-ui=wave] #np #npArtist {display:block;margin-top:0;background:transparent;color:var(--secondary)!important;padding:0;font-size:15px}
 
 /* The waveform: bars fill orange as the song plays */
 body[data-ui=wave] #np .np-seek input[type=range] {

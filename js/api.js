@@ -1974,6 +1974,23 @@ export function warmConnections(){
   preconnect('https://cdnt-preview.dzcdn.net');
   for (const base of Object.values(lastGood())) preconnect(base);
 }
+function refreshCachedRelay(track, hit, { interactive = false, includePrimary = false } = {}) {
+  if (!hit || hit.kind !== 'ytrelay' || typeof hit.url !== 'string' || !hit.url.includes('/yta')) return hit;
+  const path = hit.url.slice(hit.url.indexOf('/yta'));
+  const liveWarm = track?.id ? warmRegion(track.id) : '';
+  const curRegion = hit.relayRegion || '';
+  const curHealthy = curRegion && regionsUp.has(curRegion) && !regionResting(curRegion) && !(track?.id && refusedFor(track.id, curRegion));
+  const region = liveWarm || (curHealthy ? curRegion : ((track?.id && regionsFor(track.id)[0]) || relayRegion()));
+  const updated = region !== curRegion
+    ? { ...hit, url: region + path, relayRegion: region, warm: !!liveWarm }
+    : { ...hit, warm: !!liveWarm };
+  if (interactive && !liveWarm && track?.id && !relayWarming.has(track.id) && !workerLimited()) {
+    const candidates = regionsFor(track.id);
+    const hedge = (includePrimary ? candidates : candidates.filter((b) => b !== region)).slice(0, 2);
+    if (hedge.length) probeRegions(track.id, hedge, path).catch(() => {});
+  }
+  return updated;
+}
 export async function resolve(t,options={}) {
   // Podcasts and audiobooks come with their own direct audio link.
   if(t?.direct){options.signal?.throwIfAborted();return {url:t.direct,mime:t.mime||'audio/mpeg',bitrate:128000,kind:'direct',instance:host(t.direct),cacheLayer:'direct'};}
@@ -1981,10 +1998,14 @@ export async function resolve(t,options={}) {
   let hit=!options.skip?.length&&cachedStream(key);
   // A saved 30-second clip must not block a new search for the full song.
   if(hit?.preview && settings.source==='auto') hit=null;
-  if(hit&&(!options.fullOnly||(!hit.preview&&hit.kind!=='youtube-embed'))&&(allowEmbed||hit.kind!=='youtube-embed')&&(!options.cors||(hit.kind!=='youtube-embed'&&await corsOK(hit.url)))){options.signal?.throwIfAborted();return {...hit,cacheLayer:'memory'};}
+  if(hit&&(!options.fullOnly||(!hit.preview&&hit.kind!=='youtube-embed'))&&(allowEmbed||hit.kind!=='youtube-embed')&&(!options.cors||(hit.kind!=='youtube-embed'&&await corsOK(hit.url)))){
+    options.signal?.throwIfAborted();
+    const fresh = refreshCachedRelay(t, hit, { interactive: !options.prewarm });
+    return {...fresh,cacheLayer:'memory'};
+  }
   if(options.skip?.length)forget(key);
   const warm=warmups.get(key);
-  if(warm&&!options.skip?.length){try {const stream=await abortable(warm,options.signal);options.signal?.throwIfAborted();if(!(stream.preview&&settings.source==='auto')&&(!options.fullOnly||(!stream.preview&&stream.kind!=='youtube-embed'))&&(allowEmbed||stream.kind!=='youtube-embed')&&(!options.cors||(stream.kind!=='youtube-embed'&&await corsOK(stream.url)))){const check=validateSourceCandidate(stream,{canPlay:mime=>!!probe?.canPlayType(mime),requireCors:options.cors,corsKnown:knownCors});if(check.ok){telemetry.recordCoalescedRequest();return {...stream,cacheLayer:'prewarm'};}}}catch {options.signal?.throwIfAborted();}}
+  if(warm&&!options.skip?.length){try {const stream=await abortable(warm,options.signal);options.signal?.throwIfAborted();if(!(stream.preview&&settings.source==='auto')&&(!options.fullOnly||(!stream.preview&&stream.kind!=='youtube-embed'))&&(allowEmbed||stream.kind!=='youtube-embed')&&(!options.cors||(stream.kind!=='youtube-embed'&&await corsOK(stream.url)))){const check=validateSourceCandidate(stream,{canPlay:mime=>!!probe?.canPlayType(mime),requireCors:options.cors,corsKnown:knownCors});if(check.ok){telemetry.recordCoalescedRequest();return {...refreshCachedRelay(t, stream, { interactive: !options.prewarm }),cacheLayer:'prewarm'};}}}catch {options.signal?.throwIfAborted();}}
   // Single-flight foreground coalescing: identical concurrent resolves share one upstream call.
   const flightKey=!options.skip?.length?`${key}|${!!options.cors}|${!!options.fullOnly}|${allowEmbed}`:'';
   if(flightKey&&inFlightResolves.has(flightKey)){
@@ -2034,7 +2055,7 @@ export function onEmbedFound(fn){embedHook=typeof fn==='function'?fn:null;}
 export function prewarm(t,{interactive=false}={}){
   if(!t||t.local||t.direct||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||''))return;
   const settings=getSettings(),allowEmbed=settings.source==='youtube',key=streamKey(t,settings);if(warmups.has(key))return warmups.get(key);
-  const hit=cachedStream(key);if(hit&&!(hit.preview&&settings.source==='auto')&&(allowEmbed||hit.kind!=='youtube-embed')){if(hit.kind==='youtube-embed')try{embedHook?.(hit.videoId);}catch{}return Promise.resolve({...hit,cacheLayer:'memory'});}
+  const hit=cachedStream(key);if(hit&&!(hit.preview&&settings.source==='auto')&&(allowEmbed||hit.kind!=='youtube-embed')){if(hit.kind==='youtube-embed')try{embedHook?.(hit.videoId);}catch{}return Promise.resolve({...refreshCachedRelay(t, hit, { interactive, includePrimary: true }),cacheLayer:'memory'});}
   warmConnections();
   // Keep up to two bounded predictive resolves (current/next).
   if(warmControllers.size>=2){const oldest=warmControllers.keys().next().value;warmControllers.get(oldest).abort();warmControllers.delete(oldest);warmups.delete(oldest);}

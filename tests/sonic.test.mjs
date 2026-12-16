@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveStreamQuality, signalStages, exportAudioPack, importAudioPack } from '../js/sonic.js';
-import { DSP_DEFAULTS, plannedHeadroom, normalizeDSP, isDSPActive } from '../js/dsp.js';
+import { DSP_DEFAULTS, plannedHeadroom, normalizeDSP, isDSPActive, setDSP } from '../js/dsp.js';
+import * as fx from '../js/fx.js';
 
 test('stream quality stays lossy and keeps High on the best relay file', () => {
   const high = resolveStreamQuality('high', { apple: false, opus: true });
@@ -19,9 +20,13 @@ test('stream quality stays lossy and keeps High on the best relay file', () => {
   assert.equal(resolveStreamQuality('nope', { apple: true, opus: false }).format, 'aac');
 });
 
-test('Pure Audio reports processing off even when an equalizer is saved', () => {
+test('Pure Audio reports processing off even when an equalizer or sound effect is saved', () => {
   const dsp = normalizeDSP({ ...DSP_DEFAULTS, enabled: true, eqEnabled: true, pureAudio: true, bands: DSP_DEFAULTS.bands.map((b, i) => ({ ...b, gain: i === 0 ? 6 : 0 })) });
   assert.equal(isDSPActive({ ...dsp, pureAudio: false }), true);
+  assert.equal(isDSPActive(dsp), false, 'Pure Audio must disable DSP so instant start and gapless stay active');
+  setDSP(dsp);
+  assert.equal(fx.needsAudioGraph({ ...fx.DEFAULTS, reverb: 0.4 }), false, 'Pure Audio must bypass Web Audio graph even with saved effects');
+  setDSP({ ...DSP_DEFAULTS });
   const stages = signalStages({ dsp, source: { kind: 'ytrelay', mime: 'audio/webm', bitrate: 160000 }, audioContext: 'running' });
   assert.equal(stages.find((s) => s.name === 'Processing').state, 'off');
   assert.match(stages.find((s) => s.name === 'Processing').detail, /Pure Audio/);
