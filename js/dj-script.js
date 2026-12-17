@@ -67,3 +67,16 @@ export function segmentIntro(seg,hostId,{facts=null,rnd=Math.random,reason=''}={
  const fact=facts&&facts.plays>=5&&seg.kind!=='throwback'?line('fact',hostId,{plays:facts.plays,firstYear:facts.firstYear,title:first.title},{rnd}):'';
  return [base,fact].filter(Boolean).join(' ');
 }
+
+/**
+ * The line as the voice should read it (the words on screen stay as written): all-caps titles in normal case so they
+ * aren't spelled out, symbols in words, straight apostrophes, no emoji. Short real acronyms (DJ, USA) stay.
+ */
+export function forVoice(text){
+ return String(text||'')
+  .replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"')
+  .replace(/Spot\+/g,'Spot Plus').replace(/\s&\s/g,' and ').replace(/\bw\/\s/gi,'with ')
+  .replace(/\b([A-Z][A-Z']{3,})\b/g,(w)=>w[0]+w.slice(1).toLowerCase())
+  .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'')
+  .replace(/[_*#~|]/g,' ').replace(/\s{2,}/g,' ').trim();
+}

@@ -90,3 +90,9 @@ test('the DJ says song names like a person would', async () => {
   assert.equal(sayable('clarity in kerosene (one take)'), 'clarity in kerosene');
   assert.equal(sayable('731'), '731');
 });
+
+test('the voice reads titles and symbols like a person', async () => {
+  const {forVoice} = await import('../js/dj-script.js');
+  assert.equal(forVoice('Here’s PILLOWTALK, from ZAYN.'), "Here's Pillowtalk, from Zayn.");
+  assert.equal(forVoice('Spot+ & BTS'), 'Spot Plus and BTS');
+});

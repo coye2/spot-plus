@@ -37,3 +37,20 @@ test('Aura-2 voices are used when asked for, and checked against their own list'
   assert.equal(r.status, 200); assert.equal(model, '@cf/deepgram/aura-2-en');
   assert.equal((await djVoice(new Request('https://x.dev/dj-voice?v=angus&m=2&t=Hi'), {env: env2, cache})).status, 400);
 });
+
+test('a quiet line is brought up to a steady level, without clipping or clicks', async () => {
+  const {polishWav} = await import('../canvas-bridge/dj-voice.js');
+  const rate = 24000, n = rate, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  const s = new Int16Array(buf, 44, n);
+  for (let i = 0; i < n; i++) s[i] = Math.round(Math.sin(i / 12) * 1600); // a quiet voice, about -26 dBFS
+  const rms = (a) => Math.sqrt(a.reduce((t, x) => t + (x / 32768) ** 2, 0) / a.length);
+  const before = rms(s);
+  polishWav(buf);
+  assert.ok(rms(s) > before * 2.5, 'louder');
+  assert.ok(Math.max(...s.map(Math.abs)) < 32767, 'no clipping');
+  assert.equal(s[0], 0, 'fades in');
+  assert.equal(polishWav(new ArrayBuffer(20)).byteLength, 20, 'not a WAV: left alone');
+});

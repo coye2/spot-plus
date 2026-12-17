@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.7.4 (2026-12-13): A steadier, clearer DJ voice
+5.7.4: canvas-bridge/dj-voice.js polishWav() levels each WAV line to about -16 dBFS (speech RMS), soft-limits peaks, 12 ms fades; cache path /v2/. Client sends forVoice(text) (dj-script.js): straight quotes, Spot+ → Spot Plus, & → and, all-caps words of 4+ letters in normal case, no emoji. Needs the worker redeploy (gh-deploy coye2/spot-plus canvas-bridge).
+
 ## 5.7.3 (2026-12-13): Smoother, more human DJ voices
 5.7.3: canvas-bridge/dj-voice.js asks Aura for linear16/wav at 24 kHz (MP3 from Aura is low bitrate); cache keys gain 'wav24:' (worker redeploy needed for WAV; until then MP3 still plays). HOSTS: all Aura-2, none of the breathy voices (pandora, delia, juno, cora); Sunny thalia, Quinn selene, Harper aurora (was Poppy, id dublin), Atlas atlas (was Finn, id mumbai), Jade harmonia, Phoebe phoebe (was Delia, id delia). Milo apollo and Ollie draco unchanged (owner asked to keep them). EN lines in dj-script.js rewritten shorter, with contractions.
 

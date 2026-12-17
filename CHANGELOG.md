@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.7.4 — A steadier, clearer DJ voice
+_2026-12-13_
+
+- Every DJ line is brought to a steady, radio-like volume, so the DJ is as easy to hear as your music, with no clicks at the start or end.
+- The DJ reads song names the way a person would: all-caps titles like PILLOWTALK aren't spelled out letter by letter anymore, and symbols like & are read as words.
+
 ## 5.7.3 — Smoother, more human DJ voices
 _2026-12-13_
 

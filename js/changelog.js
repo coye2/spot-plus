@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.7.4', date: '2026-12-13', title: 'A steadier, clearer DJ voice', items: [
+    'Every DJ line is brought to a steady, radio-like volume, so the DJ is as easy to hear as your music, with no clicks at the start or end.',
+    "The DJ reads song names the way a person would: all-caps titles like PILLOWTALK aren't spelled out letter by letter anymore, and symbols like & are read as words.",
+  ]},
   {version: '5.7.3', date: '2026-12-13', title: 'Smoother, more human DJ voices', items: [
     'DJ voices now come in full audio quality instead of compressed audio, so they sound smoother and less robotic.',
     'No more breathy voices: Poppy, Delia and Finn are replaced by Harper, Phoebe and Atlas, with clear, energetic voices. Sunny, Quinn and Jade have new, clearer voices too. Milo and Ollie stay as they are.',
