@@ -59,6 +59,8 @@ async function poolRemove(id) { await tx('readwrite', (s) => req(s.delete(id)), 
 /* ---------------- Feed ---------------- */
 let feedTab = 'public', publicPosts = [], publicCursor = null;
 let stopLive = null, friendsNow = [];
+// 5.8.3: the feed never holds the page: after 6 s it shows what it has (the page sat on “Loading music…”).
+const within = (p, ms, fallback) => Promise.race([Promise.resolve(p).catch(() => fallback), new Promise((r) => setTimeout(() => r(fallback), ms))]);
 export async function viewMoments(tab) {
   await ready;
   if (tab === 'yours' || tab === 'public' || tab === 'following') feedTab = tab;
@@ -68,7 +70,7 @@ export async function viewMoments(tab) {
   <div class="chips mo-tabs"><button class="chip${feedTab === 'public' ? ' on' : ''}" data-tab="public">For you</button><button class="chip${feedTab === 'following' ? ' on' : ''}" data-tab="following">Following</button><button class="chip${feedTab === 'yours' ? ' on' : ''}" data-tab="yours">Yours</button></div>`;
   if (feedTab === 'following') {
     const people = social.following();
-    const [posts, listening] = await Promise.all([social.fetchFeed({ authors: people.map((f) => f.pubkey) }).catch(() => []), social.friendsListening().catch(() => [])]);
+    const [posts, listening] = await Promise.all([within(social.fetchFeed({ authors: people.map((f) => f.pubkey) }), 6000, []), within(social.friendsListening(), 6000, [])]);
     publicPosts = posts; publicCursor = null;
     const share = `<label class="mo-share"><input type="checkbox" id="moShare"${social.sharingListening() ? ' checked' : ''}><span><b>Share what I’m playing</b><small>Anyone on Moments can see the song you’re playing right now, under your Moments name. Off unless you turn it on.</small></span></label>`;
     const strip = listening.length ? `<div class="mo-listening"><h2>Listening now</h2><div class="mo-listening-row">${listening.map((f, i) => `<button class="mo-friend" data-friend="${i}">${f.song.cover ? `<img src="${esc(f.song.cover)}" alt="">` : `<span class="mo-friend-blank">${I.note}</span>`}<b>${esc(f.name)}</b><small>${esc(f.song.title)}${f.song.artist ? ' · ' + esc(f.song.artist) : ''}</small></button>`).join('')}</div></div>` : '';
@@ -78,7 +80,7 @@ export async function viewMoments(tab) {
     return later(`${head}${share}${strip}<div class="mo-feed" id="moFeed" data-kind="following">${posts.map(publicCard).join('')}</div>`);
   }
   if (feedTab === 'public') {
-    publicPosts = await social.fetchFeed().catch(() => []);
+    publicPosts = await within(social.fetchFeed(), 6000, []);
     publicCursor = publicPosts.length ? Math.floor(publicPosts[publicPosts.length - 1].created / 1000) - 1 : null;
     if (!publicPosts.length) return later(`${head}<div class="empty mo-empty">${I.note}<h2>Be the first to post</h2><p class="muted">Moments people post from Spot+ show up here. Make one and tap Post.</p><button class="btn white" data-mo="new">Make a Moment</button></div>`);
     return later(`${head}<div class="mo-feed" id="moFeed" data-kind="public">${publicPosts.map(publicCard).join('')}</div><div class="mo-more" id="moMore"></div>`);

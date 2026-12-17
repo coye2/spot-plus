@@ -2,6 +2,14 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.8.3 — Loops fixed on Pocket and every player, plus a UI bug pass
+_2026-12-13_
+
+- Loops now sit exactly where the cover goes and fill it, on Pocket and every other player: round on Disc and Orbit, inside the screen on Carry and Cartridge, and inside the rings on Sonar (where they were hidden before). No more extra zoom or dark fade on music videos.
+- With a loop playing, players keep their own background, and the panel under the controls is a rounded card with room around the text.
+- The Video button on Now Playing is an icon on phones, so the title no longer gets cut to "NOW…".
+- Fixed: Moments could get stuck on "Loading music…", the Settings search box was too narrow, Cartridge’s header label was unreadable, Join a Jam’s text touched its card edge, Paper’s Start DJ button was dark on dark, and Downloads showed "No matching items" when empty.
+
 ## 5.8.2 — Songs start faster when a server is slow
 _2026-12-13_
 

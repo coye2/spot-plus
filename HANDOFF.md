@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.8.3 (2026-12-13): Loops fixed on Pocket and every player, plus a UI bug pass
+5.8.3: js/app.js frameLoop() (MutationObserver on #np class/data-mode + ResizeObserver on .np-art): on phones, layouts other than original/spotplus get .loop-framed and --loop-x/y/w/h/radius from #npArt (fallback .np-art); css/dj-polish.css places .np-canvas there (z 3, cover, no scale, no shade), keeps .np-bg, rounds/pads .np-foot. Disc/orbit radius 50%. New css/ui-fixes.css (loaded last): icon-only #npVideo on phones, settings search full width, chip fades, .box.jam-join padding, cartridge label colour, white .dj-go on the always-dark DJ stage. moments.js within() caps fetchFeed/friendsListening at 6 s. Downloads hides the empty 'Downloaded playlists' section. Checked: all 48 base players' Now Playing with a loop + Video + lyric line, and 20 pages × original/pocket/paper at 390×844 in Chromium.
+
 ## 5.8.2 (2026-12-13): Songs start faster when a server is slow
 5.8.2: player.js watchStall: first relay start waits 3 s when warm (was 5) and 6.5 s cold (was max(ms,12 s)). Owner's 5.8.1 report: every first attempt sent nothing for 5 s (NETWORK_STARVATION, ready 0/1) and the retry on the hedge-warmed region played in ~1 s (Can't Lie: asia 5 s dead → west 5 s dead → canvas 967 ms). The plain <audio> path has no race (seamless.race only runs in gapless mode). If buffered grew >0.5 s during the window, one rearm (slowStartRearmed, reset in load). Not addressed yet: one 6.3 s RESOLVING (Congratulations, cold lookup).
 

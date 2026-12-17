@@ -1053,7 +1053,7 @@ function viewDownloads() {
     + `<div class="pad dl-all-lib"><button class="btn white" data-act="download-library">${I.download}<span>Download my whole library</span></button></div>`
     + (dls.length ? actions(k) : '')
     + (dls.length ? `<p class="muted pad dl-storage" id="dlStorage" aria-live="polite"></p>` : '')
-    + (lists ? `<section class="dl-folder"><h2>Downloaded playlists</h2><div class="library-list">${lists}</div></section>` : '')
+    + (lists.includes('library-item') ? `<section class="dl-folder"><h2>Downloaded playlists</h2><div class="library-list">${lists}</div></section>` : '')
     + (dls.length ? `${lists ? '<h2 class="dl-all-head">All downloaded songs</h2>' : ''}${trackRows(dls, k)}` : '<p class="muted pad">Tap the download button on Liked Songs or any playlist, like on Spotify, to keep it on this device. New songs you add download by themselves.</p>');
 }
 // How much room downloads take, and whether the phone has promised to keep them (Safari can clear site data
@@ -2943,6 +2943,23 @@ const canvasPlayer=new CanvasPlayer($('#npCanvas'),{media:clipSource,lookup:(tra
   status.textContent=({loading:'Finding a loop…',fallback:'Finding a matching video…',deferred:player.isPlaying()?'Starting your music first…':'Loops play with your music',waiting:'Loop ready · Press play',ready:clip?.kind==='music-video'?`${clip.height?clip.height+'p · ':''}Music video loop · `:'Spotify Canvas',missing:'No matching clip found · Cover shown',error:'Clips unavailable right now · Cover shown',blocked:'Tap Loops to start the clip'})[state]||'';
   if(state==='ready'&&clip?.kind==='music-video'){const link=document.createElement('a');link.href=clip.sourceURL;link.target='_blank';link.rel='noopener';link.textContent='Watch video';status.append(link);}
 }});
+// 5.8.3: on framed layouts (Pocket and the rest) a loop sits exactly in the cover's slot: measured, not guessed.
+const FULL_BLEED_LOOPS=new Set(['original','spotplus']);
+function frameLoop(){
+ const np=$('#np'),box=np?.querySelector('.np-art'),img=$('#npArt');if(!np||!box)return;
+ // The visible cover picture (inside a device frame on Carry, Cartridge…), else the cover's box.
+ const art=img&&img.getBoundingClientRect().width>=40?img:box;
+ const framed=np.classList.contains('has-canvas')&&np.dataset.mode==='art'&&matchMedia('(max-width:767px)').matches&&!FULL_BLEED_LOOPS.has(document.body.dataset.ui||'original');
+ const r=art.getBoundingClientRect(),n=np.getBoundingClientRect();
+ if(!framed||r.width<40||r.height<40){np.classList.remove('loop-framed');return;}
+ np.style.setProperty('--loop-x',`${r.left-n.left}px`);np.style.setProperty('--loop-y',`${r.top-n.top}px`);
+ np.style.setProperty('--loop-w',`${r.width}px`);np.style.setProperty('--loop-h',`${r.height}px`);
+ const ui=document.body.dataset.ui||'';np.style.setProperty('--loop-radius',/^(disc|orbit)/.test(ui)?'50%':(getComputedStyle(art).borderRadius||'8px'));
+ np.classList.add('loop-framed');
+}
+{const np=$('#np');if(np){new MutationObserver(()=>requestAnimationFrame(frameLoop)).observe(np,{attributes:true,attributeFilter:['class','data-mode','data-visual-kind']});
+ const art=np.querySelector('.np-art');if(art&&globalThis.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(frameLoop)).observe(art);
+ addEventListener('resize',()=>requestAnimationFrame(frameLoop));}}
 function syncCanvas(retry=false){
   const inCover=npMode==='art';
   $('#npCoverButton').classList.toggle('on',inCover&&!canvasPreference);

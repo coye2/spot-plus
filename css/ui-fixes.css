@@ -1,0 +1,26 @@
+/* 5.8.3 UI bug pass. */
+/* Now Playing header: on phones the Video button is an icon like its neighbors, so the title never gets cut to "NOW…". */
+@media(max-width:767px){
+ #np .np-top #npVideo{gap:0;padding:0;width:40px;height:40px;min-width:40px;border-radius:50%;display:inline-grid;place-items:center}
+ #np .np-top #npVideo[hidden]{display:none}
+ #np .np-top #npVideo span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ #np .np-top #npVideo svg{width:22px;height:22px}
+}
+/* Cartridge's header label: light text on its dark label (a later rule had made it dark on dark). */
+body[data-ui^=cartridge] #np .np-top .np-label{color:#b7f0c8!important}
+/* Settings search: on phones the box takes the full width under its label, so its hint isn't cut off. */
+@media(max-width:767px){
+ .field:has(#settingsQ){flex-wrap:wrap;row-gap:8px}
+ .field:has(#settingsQ)>span{flex:1 1 100%}
+ .field #settingsQ{flex:1 1 100%;width:100%;max-width:none}
+}
+/* Library and other chip rows fade at the edge instead of cutting a chip in half. */
+@media(max-width:767px){
+ :is(.view-toolbar.chips,.search-filters){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+}
+/* Join a Jam: its card keeps its text off the edge on layouts that give it a background (Pocket, Paper…). */
+.box.jam-join{padding:16px;border-radius:18px}
+.box.jam-join>h2{margin-top:0}
+/* The DJ panel is always dark, so its Start button is always light, whatever the layout (Paper made it dark on dark). */
+body[data-ui] .dj-stage .dj-go.btn.primary,.dj-stage .dj-go.btn{background:#fff!important;color:#000!important;border-color:#fff!important}
+.dj-stage .dj-go.btn svg{fill:#000}

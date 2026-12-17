@@ -43,3 +43,16 @@
 @media(max-width:767px){body[data-sub=true] .top-back{display:grid}body[data-sub=true] .mobile-top .avatar{display:none}}
 body:has(.st-back) .top-back{display:none!important}
 body:has(.st-back) .mobile-top .avatar{display:revert-layer}
+
+/* 5.8.3 Loops on framed layouts: exactly in the cover's slot, filling it, no extra zoom or dark fade. */
+@media(max-width:767px){
+ body[data-ui] #np.loop-framed.has-canvas[data-mode=art] .np-canvas{top:var(--loop-y)!important;left:var(--loop-x)!important;width:var(--loop-w)!important;height:var(--loop-h)!important;right:auto!important;bottom:auto!important;transform:none!important;border-radius:var(--loop-radius,8px)!important;background:#000!important;z-index:3!important}
+ /* The layout's own background stays; only full-screen loops black it out. */
+ body[data-ui] #np.loop-framed.has-canvas[data-mode=art] .np-bg{opacity:1!important}
+ /* The reading panel behind the controls is a proper card: inner padding and rounded corners, so text never sits
+    against its edge (Disc, Mono, Paper, Pocket…). */
+ body[data-ui] #np.loop-framed.has-canvas[data-mode=art] .np-foot{padding-inline:14px;border-radius:20px}
+ body[data-ui] #np.loop-framed.has-canvas[data-mode=art] .np-top{border-radius:14px}
+ body[data-ui] #np.loop-framed.has-canvas[data-mode=art] .np-canvas video{inset:0!important;top:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;transform:translateZ(0)!important}
+ body[data-ui] #np.loop-framed.has-canvas[data-mode=art] .np-canvas-shade{background:none!important}
+}

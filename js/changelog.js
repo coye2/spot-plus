@@ -1,6 +1,12 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.8.3', date: '2026-12-13', title: 'Loops fixed on Pocket and every player, plus a UI bug pass', items: [
+    'Loops now sit exactly where the cover goes and fill it, on Pocket and every other player: round on Disc and Orbit, inside the screen on Carry and Cartridge, and inside the rings on Sonar (where they were hidden before). No more extra zoom or dark fade on music videos.',
+    'With a loop playing, players keep their own background, and the panel under the controls is a rounded card with room around the text.',
+    'The Video button on Now Playing is an icon on phones, so the title no longer gets cut to "NOW…".',
+    'Fixed: Moments could get stuck on "Loading music…", the Settings search box was too narrow, Cartridge’s header label was unreadable, Join a Jam’s text touched its card edge, Paper’s Start DJ button was dark on dark, and Downloads showed "No matching items" when empty.',
+  ]},
   {version: '5.8.2', date: '2026-12-13', title: 'Songs start faster when a server is slow', items: [
     'When a server sends nothing, Spot+ now moves to another one after 3 seconds instead of 5, or 6.5 instead of 12 on a first play. The backup is already warmed up, so it usually starts in about a second.',
     'A song whose audio is arriving slowly gets a little more time instead of being restarted somewhere else.',
