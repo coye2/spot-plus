@@ -79,3 +79,11 @@ test('ideas come from what you actually play', () => {
   assert.ok(ideas.includes('What I was playing in 2019'));
   assert.ok(promptIdeas(profile, {lang: 'es'}).some((x) => /Más como/.test(x)));
 });
+
+test('the DJ says song names like a person would', async () => {
+  const {sayable} = await import('../js/dj-script.js');
+  assert.equal(sayable('Island in the Sun (feat. Cory Castro of Free Throw)'), 'Island in the Sun');
+  assert.equal(sayable('Here Comes the Sun - Remastered 2009'), 'Here Comes the Sun');
+  assert.equal(sayable('clarity in kerosene (one take)'), 'clarity in kerosene');
+  assert.equal(sayable('731'), '731');
+});

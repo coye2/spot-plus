@@ -1,6 +1,15 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.5.3', date: '2026-12-13', title: 'Your DJ talks again', items: [
+    'Fixed: the DJ was silent on iPhone. Its voice now plays through its own audio channel that your tap on Start DJ or the DJ button unlocks, which iPhone allows alongside your music.',
+    "On iPhone the DJ talks between songs: the music pauses for a few seconds while the DJ introduces the next set, then carries on. iPhone doesn't let web apps turn music down, so this keeps the DJ clear instead of talking over a loud song. On other devices the music just gets quieter.",
+    'The DJ says hello first, then your music starts, like a radio show. Your next hello is made ahead of time, so the DJ starts talking the moment you tap.',
+    "The DJ gets its voice ready while you're on the DJ page, so it can talk from the first song.",
+    'Song names are read the way a person says them, without things like (feat. …) or - Remastered 2009.',
+    'New listeners start with Sunny, the most natural-sounding voice. Pick any DJ in Pick your DJ.',
+    'The playback report now shows what the DJ voice did, to make any problem easy to find.',
+  ]},
   {version: '5.5.2', date: '2026-12-13', title: 'The DJ no longer crashes Safari', items: [
     "Fixed: starting the DJ on iPhone could crash Safari. The DJ's natural voice now uses a model about a quarter of the size (about 90 MB instead of 400 MB), downloaded once and saved after that. The old 400 MB download is removed from your phone to free the space.",
     '10 DJ voices, American and British, each with its own personality.',

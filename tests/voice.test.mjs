@@ -30,7 +30,7 @@ test('interruption ignores a late synthesized result and restores volume',async(
  holdSpeech=true;const playback=voice.speak('This is a newly generated sentence.');await settle();voice.cancelSpeech();voiceWorker.onmessage({data:{id:delayedJob.id,result:{blob:new Blob(['late'])}}});await playback;assert.equal(latestAudio.paused,true);assert.equal(player.el.volume,.7);holdSpeech=false;voice.stop();
 });
 test('disabled live voice keeps text and never silently substitutes a recorded clip',async()=>{
- live.release();const count=generatedTexts.length;await voice.speak('A song name never heard before.');assert.equal(generatedTexts.length,count);assert.match(voice.state.error,/Enable live DJ/);assert.equal(voice.state.caption,'A song name never heard before.');
+ live.release();const count=generatedTexts.length;await voice.speak('A song name never heard before.');assert.equal(generatedTexts.length,count);assert.match(voice.state.error,/voice is getting ready/);assert.equal(voice.state.caption,'A song name never heard before.');
 });
 test('mixed final and interim segments are never dispatched as a cut-off request',async()=>{
  const requests=[];voice.bindRequest(text=>requests.push(text));voice.listen();const first=Object.assign([{transcript:'play some'}],{isFinal:true}),partial=Object.assign([{transcript:'Taylor'}],{isFinal:false});

@@ -3,6 +3,7 @@ import * as player from './player.js';
 import {HOSTS,PHRASES,validHost,clipUrl,hostById,previewLine} from './dj-hosts.js';
 import * as liveVoice from './live-voice.js';
 import {speechChunks} from './dj-dialogue.js';
+import {logPlayback} from './playback-log.js';
 import {transcriptParts} from './dj-recognition.js';
 export {HOSTS};
 
@@ -98,7 +99,7 @@ export function pickVoice(h, voices = systemVoices()) {
 export function ensureNatural() {
   if (store.getSettings().djVoice === false) return;
   const phase = liveVoice.state.phase;
-  if (phase === 'idle' || phase === 'error') liveVoice.load().catch(() => {});
+  if (phase === 'idle' || phase === 'error') { logPlayback('DJ voice: getting ready'); const t = performance.now(); liveVoice.load().then(() => logPlayback(`DJ voice: ready in ${Math.round((performance.now() - t) / 1000)} s`), (e) => logPlayback(`DJ voice: couldn’t load (${e?.message || e})`)); }
 }
 export const naturalReady = () => liveVoice.state.phase === 'ready';
 /** The installed voice a host would use, for the host picker ("Uses Daniel"). */
@@ -139,7 +140,7 @@ export function warmVoice(){prepare('preview').catch(()=>{});}
 export async function preview(id=host()){
  store.setSettings({djHost:validHost(id),djVoice:true});
  ensureNatural();
- if(naturalReady()){const r=beginReply();r.push(previewLine(id));r.end();return r.done;}
+ unlockAudio();if(naturalReady())return sayNatural(previewLine(id),{deadline:30000});
  if(hostById(id).clip){warmVoice();return playPreview(PHRASES.preview,{cue:'preview',force:true});}
  unlockSynth();if(await synthSay(previewLine(id),id))return true;
  state.caption=previewLine(id);state.error='';emit();return false;
@@ -164,6 +165,67 @@ async function playPreview(text,{force=false,cue=null,detail=''}={}){
 }
 
 // The only recorded audio is the host picker preview. All replies below are synthesized.
+/* 5.5.3: the DJ's natural voice plays through its own Web Audio channel. iOS lets that mix with the music once a tap
+   has unlocked it (Start DJ, the DJ button), where a second audio element would be blocked or pause the music.
+   iOS also ignores volume changes from a page, so there the DJ talks between songs: music pauses, the DJ talks,
+   music carries on. Elsewhere the music just gets quieter. */
+const IOS=/iP(hone|ad|od)/.test(globalThis.navigator?.userAgent||'')||(globalThis.navigator?.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let djCtx=null;
+export function unlockAudio(){
+ try{const C=globalThis.AudioContext||globalThis.webkitAudioContext;if(!C)return;
+  djCtx||=new C({latencyHint:'playback'});if(djCtx.state!=='running')djCtx.resume().catch(()=>{});
+  const src=djCtx.createBufferSource();src.buffer=djCtx.createBuffer(1,1,22050);src.connect(djCtx.destination);src.start(0);
+ }catch{}
+}
+function playElement(blob,mine){
+ speechAudio||=new Audio();player.unlockElement(speechAudio);
+ if(speechUrl)URL.revokeObjectURL(speechUrl);speechUrl=URL.createObjectURL(blob);speechAudio.src=speechUrl;
+ return new Promise((resolve,reject)=>{const timer=setTimeout(resolve,30000);const done=()=>{clearTimeout(timer);resolve();};finishSpeech=done;
+  speechAudio.onended=done;speechAudio.onerror=()=>{clearTimeout(timer);reject(new Error('Tap the DJ button to hear your DJ.'));};
+  speechAudio.play().catch(error=>{clearTimeout(timer);if(mine===sequence)reject(error);else resolve();});});
+}
+function playBlob(blob,mine){
+ return (async()=>{
+  const ctx=djCtx;
+  if(!ctx)return playElement(blob,mine); // no Web Audio here: the plain audio player
+  if(ctx.state!=='running')await ctx.resume().catch(()=>{});
+  if(ctx.state!=='running')throw new Error('Tap the DJ button to hear your DJ.');
+  const buffer=await ctx.decodeAudioData(await blob.arrayBuffer());if(mine!==sequence)return;
+  await new Promise(resolve=>{const src=ctx.createBufferSource(),gain=ctx.createGain();gain.gain.value=1;src.buffer=buffer;src.connect(gain).connect(ctx.destination);
+   const timer=setTimeout(resolve,buffer.duration*1000+1500);src.onended=()=>{clearTimeout(timer);resolve();};
+   finishSpeech=()=>{clearTimeout(timer);try{src.stop();}catch{}resolve();};src.start();});
+ })();
+}
+/** Say a line in the host's natural voice. Resolves true if it was heard. `deadline`: give up (words stay on screen) if
+    the voice isn't ready to start by then. `hold`: on iPhone, pause the music while the DJ talks. */
+export async function sayNatural(text,{deadline=8000,hold=true}={}){
+ text=String(text||'').trim();if(!text)return false;
+ stopListening();cancelSpeech();const mine=sequence,id=host(),started=performance.now();
+ state.error='';state.caption=text.slice(0,600);emit();
+ const jobs=speechChunks(text).map(chunk=>takePrepared(chunk)||liveVoice.generate(chunk,id).catch(error=>({error})));
+ let spoke=false,pausedOn=null;
+ try{
+  for(let i=0;i<jobs.length;i++){
+   const result=i?await jobs[i]:await Promise.race([jobs[0],new Promise(r=>setTimeout(()=>r({late:true}),deadline))]);
+   if(mine!==sequence)return spoke;
+   if(result?.late){logPlayback(`DJ voice: not ready in ${Math.round(deadline/1000)} s, showing the words`);return false;}
+   if(result?.error)throw result.error;
+   if(i===0){
+    if(document.hidden)return false;
+    if(IOS&&hold&&player.isPlaying()){pausedOn=player.current()?.id??null;player.pause();}else player.duck('dj',true);
+    state.lastVoice=hostById(id).name;state.responseMs=Math.round(performance.now()-started);setPhase('speaking');
+    logPlayback(`DJ voice: ${hostById(id).name} speaking (${state.responseMs} ms to start)`);
+   }
+   await playBlob(result.blob,mine);spoke=true;
+  }
+  return spoke;
+ }catch(error){logPlayback(`DJ voice: couldn’t play (${error?.message||error})`);if(mine===sequence){state.error=error?.message||'';emit();}return spoke;}
+ finally{
+  player.duck('dj',false);if(mine===sequence)setPhase('idle');
+  // Carry on with the song the DJ paused, unless you've moved to another song or are on one that's loading.
+  if(pausedOn!=null&&player.current()?.id===pausedOn&&!player.isPlaying()&&!player.state.loading)player.toggle();
+ }
+}
 /* Lines the DJ will say soon (a set's intro) are made ahead, while songs play, so they start the moment they're needed. */
 const prepared=new Map();
 export function prepareLine(text,id=host()){
@@ -201,9 +263,12 @@ export function beginReply(){
   end(){closed=true;wakeReply?.();wakeReply=null;},done,
  };
 }
-export async function speak(text){
- // Live voice (downloaded) when it's on; otherwise the phone's built-in voice. Spoken replies off: caption only.
- if(liveVoice.state.phase!=='ready'){const on=store.getSettings().djVoice!==false;if(on)ensureNatural();if(on&&canSynth()&&await synthSay(text))return;if(on&&!canSynth())state.error='Enable live DJ to hear newly generated replies.';state.caption=String(text).slice(0,600);emit();return;}
- const reply=beginReply();reply.push(String(text));reply.end();await reply.done;}
+export async function speak(text,opts={}){
+ // The natural voice when it's ready; otherwise the words on screen while it gets ready (never a robotic voice).
+ const on=store.getSettings().djVoice!==false;
+ if(on&&liveVoice.state.phase==='ready')return sayNatural(text,opts);
+ if(on){ensureNatural();if(canSynth()&&await synthSay(text))return true;state.error='Your DJ’s voice is getting ready. Its words show here until then.';}
+ state.caption=String(text).slice(0,600);emit();return false;
+}
 document.addEventListener?.('visibilitychange', () => { if (document.hidden) stop(); });
 window.addEventListener('pagehide', stop);

@@ -1916,7 +1916,7 @@ async function handleAct(act, el) {
     case 'dj-start': await dj.start();break;
     case 'dj-change': await dj.switchUp();break;
     case 'dj-session': await dj.startSession();break;
-    case 'dj-pick': openDJPicker();break;
+    case 'dj-pick': dj.voice.unlockAudio();openDJPicker();break;
     case 'dj-lang': openDJPicker(el.dataset.lang);break;
     case 'dj-talk': store.setSettings({djCommentary:el.dataset.value==='full'});$$('[data-act="dj-talk"]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));break;
     case 'model-load': await dj.localModel.load().catch(e=>toast(e.message));break;
@@ -3313,6 +3313,8 @@ function djSessionHtml(){
 function viewDJ(){
  const s=store.getSettings(),v=dj.voice.state,on=dj.isOn(),seg=dj.currentSegment();
  dj.getProfile().then(()=>{const el=$('#djIdeas');if(el)el.outerHTML=djIdeasHtml();}).catch(()=>{});
+ // Get the DJ's voice ready while you look around, so it can talk as soon as you start.
+ dj.voice.ensureNatural?.();
  return `<section class="dj-stage" id="djStage" data-phase="${v.phase}" data-on="${on}"><div class="dj-stage-top"><span class="dj-dots dj-stage-dots" aria-hidden="true">${DJ_DOTS}</span><h1>DJ</h1>${djHostChip()}</div><p class="dj-voice-note" id="djVoiceNote" hidden></p><div class="dj-wave" aria-hidden="true">${Array.from({length:9},(_,i)=>'<i style="--i:'+i+'"></i>').join('')}</div><div class="dj-now" id="djNow">${on&&seg?`<span>${esc(seg.label)}</span>`:''}</div><div class="dj-live-state" id="djPhase" ${v.phase==='idle'?'hidden':''}>${v.phase==='idle'?'':esc(v.phase)}</div><div class="dj-caption" id="djCaption" role="status">${esc(v.caption)}</div><div class="dj-transcript" id="djTranscript">${esc(v.transcript)}</div><button class="dj-edit" id="djEdit" data-act="dj-edit" ${v.transcript?'':'hidden'}>Edit what I heard</button>
  <div class="dj-controls"><button class="btn primary dj-go" id="djGo" data-act="${on?'dj-change':'dj-session'}">${on?I.swap+'<span>Switch it up</span>':I.play+'<span>Start DJ</span>'}</button><button class="icon mic-button" data-act="dj-mic" aria-label="Talk to DJ" aria-pressed="${v.phase==='listening'}">${I.mic}<span data-mic-label class="sr-only">Talk to DJ</span></button></div></section>
  <section class="dj-ask"><h2>Ask your DJ</h2>${djIdeasHtml()}
@@ -3357,7 +3359,7 @@ function syncNPDJ(){
 (()=>{
  const btn=$('#npDJBtn');if(!btn)return;btn.innerHTML=`<span class="dj-dots" aria-hidden="true">${DJ_DOTS}</span>`;let timer=0,held=false;
  const hold=()=>{held=true;dj.voice.beep();btn.classList.add('held');openDJSheet();if(dj.voice.canListen())dj.voice.listen();};
- btn.addEventListener('pointerdown',e=>{held=false;btn.setPointerCapture?.(e.pointerId);clearTimeout(timer);timer=setTimeout(hold,450);});
+ btn.addEventListener('pointerdown',e=>{dj.voice.unlockAudio();held=false;btn.setPointerCapture?.(e.pointerId);clearTimeout(timer);timer=setTimeout(hold,450);});
  const up=()=>{clearTimeout(timer);btn.classList.remove('held');if(!held)void dj.switchUp();held=true;};
  btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',()=>{clearTimeout(timer);held=true;btn.classList.remove('held');});
  btn.addEventListener('contextmenu',e=>e.preventDefault());

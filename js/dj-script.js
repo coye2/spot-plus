@@ -44,13 +44,17 @@ const ES={
  bye:['Eso es todo por ahora. ¡Nos escuchamos!'],
 };
 
+/** A song or artist name the way a DJ would say it: no "(feat. …)", "[Remastered 2011]" or "- Radio Edit". */
+export function sayable(name){
+ return String(name||'').replace(/\s*[([][^)\]]*[)\]]/g,'').replace(/\s+-\s+.*(remaster|edit|version|mix|live|mono|stereo|deluxe|bonus|demo|acoustic).*$/i,'').replace(/\s*\b(feat|ft)\.?\s.*$/i,'').replace(/[_*#~|]/g,' ').replace(/\s{2,}/g,' ').trim()||String(name||'').trim();
+}
 /** A line for a moment of the session: 'welcome', a segment kind, 'request', 'fact', 'switch', 'ack' or 'bye'. */
 export function line(moment,hostId,v={},{rnd=Math.random,hour=new Date().getHours()}={}){
  const h=hostById(hostId),es=h.lang.startsWith('es'),set=es?ES:EN;
  let list=set[moment];
  if(moment==='welcome')list=es?set.welcome.any:(set.welcome[h.style]||set.welcome.chill);
  if(!list)return '';
- const values={host:h.name,when:partOfDay(hour,es),...v};
+ const values={host:h.name,when:partOfDay(hour,es),...v};for(const k of ['title','artist','subject'])if(values[k]!=null)values[k]=sayable(values[k]);
  // A line that needs a value we don't have (no year, no subject) is skipped for one that doesn't.
  const usable=list.filter(t=>[...t.matchAll(/\{(\w+)\}/g)].every(([,k])=>values[k]!=null&&values[k]!==''));
  return usable.length?fill(pick(usable,rnd),values):'';
