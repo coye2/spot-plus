@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.8.4 — Downloaded songs keep playing when you leave the app
+_2026-12-13_
+
+- Fixed: a downloaded song stopped when you left Spot+ or locked your iPhone. It now keeps playing in the background.
+- If a downloaded song ever stops mid-song, Spot+ opens it again from the same spot instead of giving up.
+
 ## 5.8.3 — Loops fixed on Pocket and every player, plus a UI bug pass
 _2026-12-13_
 

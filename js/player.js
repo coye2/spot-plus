@@ -669,6 +669,16 @@ function recoverMedia(mediaErr = null) {
     }
   }
 
+  // 5.8.4: a downloaded song that fails (iOS dropped its in-memory copy, a hand-off went wrong) is opened again
+  // from the phone's storage at the same spot, once, instead of stopping.
+  if (failed?.kind === 'offline-blob' && errRetries < 1 && recoveryPosition > 1) {
+    errRetries++;
+    telemetry.endRecovery(recStart, true);
+    logPlayback(`downloaded song failed, opening it again at ${Math.round(recoveryPosition)}s`);
+    load({ keepSkip: true, startAt: recoveryPosition });
+    return;
+  }
+
   if (!state.offline && alternatives.length) {
     const [variant, ...rest] = alternatives;
     if (variant?.url && (variant.videoId === failed?.videoId || isVerifiedEquivalent(cur, { ...failed, ...variant }))) {
@@ -1167,7 +1177,18 @@ function handOffToPlainElement(old, plain) {
   plain.volume = old.volume;
   ensureAudioAttached(plain);
   // A media fragment starts the new element at the same second without waiting for metadata.
-  plain.src = `${src.split('#')[0]}#t=${Math.max(0, at + 0.05).toFixed(2)}`;
+  // A media fragment starts the new element at the same second without waiting for metadata. Safari rejects a
+  // fragment on a blob: address (a downloaded or in-memory song: "unsupported", media code 4, 5.8.3 report), so
+  // those load plain and jump to the second once the element knows the song's length.
+  const base = src.split('#')[0];
+  if (/^blob:/.test(base)) {
+    plain.src = base;
+    const seekTo = Math.max(0, at + 0.05);
+    const jump = () => { try { if (Math.abs((plain.currentTime || 0) - seekTo) > 0.5) plain.currentTime = seekTo; } catch { /* not seekable yet */ } };
+    if ((plain.readyState || 0) >= 1) jump(); else plain.addEventListener?.('loadedmetadata', jump, { once: true });
+  } else {
+    plain.src = `${base}#t=${Math.max(0, at + 0.05).toFixed(2)}`;
+  }
   audio = plain;
   el = audio;
   bindAudio(audio);

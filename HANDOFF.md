@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.8.4 (2026-12-13): Downloaded songs keep playing when you leave the app
+5.8.4: handOffToPlainElement used src#t=<sec> for the new element; Safari rejects a media fragment on a blob: URL (media code 4 → UNSUPPORTED_CODEC, offline-blob, hidden; owner's 5.8.3 report, twice on Bowser's Castle at 12 s and 17 s right at screen off). blob: sources now load plain and set currentTime on loadedmetadata. Recovery: offline-blob failing mid-song (recoveryPosition > 1) reloads once at the same position (was straight to FAILED, recoveries 0/2). Start-of-song failures unchanged (tests 317/318). Not yet confirmed on the iPhone.
+
 ## 5.8.3 (2026-12-13): Loops fixed on Pocket and every player, plus a UI bug pass
 5.8.3: js/app.js frameLoop() (MutationObserver on #np class/data-mode + ResizeObserver on .np-art): on phones, layouts other than original/spotplus get .loop-framed and --loop-x/y/w/h/radius from #npArt (fallback .np-art); css/dj-polish.css places .np-canvas there (z 3, cover, no scale, no shade), keeps .np-bg, rounds/pads .np-foot. Disc/orbit radius 50%. New css/ui-fixes.css (loaded last): icon-only #npVideo on phones, settings search full width, chip fades, .box.jam-join padding, cartridge label colour, white .dj-go on the always-dark DJ stage. moments.js within() caps fetchFeed/friendsListening at 6 s. Downloads hides the empty 'Downloaded playlists' section. Checked: all 48 base players' Now Playing with a loop + Video + lyric line, and 20 pages × original/pocket/paper at 390×844 in Chromium.
 

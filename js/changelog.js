@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.8.4', date: '2026-12-13', title: 'Downloaded songs keep playing when you leave the app', items: [
+    'Fixed: a downloaded song stopped when you left Spot+ or locked your iPhone. It now keeps playing in the background.',
+    'If a downloaded song ever stops mid-song, Spot+ opens it again from the same spot instead of giving up.',
+  ]},
   {version: '5.8.3', date: '2026-12-13', title: 'Loops fixed on Pocket and every player, plus a UI bug pass', items: [
     'Loops now sit exactly where the cover goes and fill it, on Pocket and every other player: round on Disc and Orbit, inside the screen on Carry and Cartridge, and inside the rings on Sonar (where they were hidden before). No more extra zoom or dark fade on music videos.',
     'With a loop playing, players keep their own background, and the panel under the controls is a rounded card with room around the text.',
