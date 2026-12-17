@@ -40,7 +40,9 @@ function sampleLine(hostId){
 
 async function auraBlob(host,text){
  const h=HOSTS.find(x=>x.id===host);
- const r=await fetch(`${VOICE_BASE}/dj-voice?v=${encodeURIComponent(h.cloud)}${h.model===2?'&m=2':''}&t=${encodeURIComponent(forVoice(text))}`,{credentials:'omit'});
+ const url=(v,m2)=>`${VOICE_BASE}/dj-voice?v=${encodeURIComponent(v)}${m2?'&m=2':''}&t=${encodeURIComponent(forVoice(text))}`;
+ let r=await fetch(url(h.cloud,h.model===2),{credentials:'omit'});
+ if(r.status===400&&h.cloud1)r=await fetch(url(h.cloud1,false),{credentials:'omit'}); // same backup voice the DJ uses
  if(!r.ok)throw new Error(`Today's voice didn't answer (${r.status})`);
  return r.blob();
 }
