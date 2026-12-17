@@ -3346,9 +3346,11 @@ function openDJPicker(lang){
 }
 /* The natural DJ voice runs on this phone: it downloads once (about 400 MB, then it's saved), so say where it's at. */
 function djVoiceStatus(){if(store.getSettings().djVoice===false)return 'Spoken DJ is off. Turn on “Spoken replies” to hear your DJ.';
+ const dv=dj.voice.deviceVoice?.state;if(store.getSettings().djDeviceVoice!==false){if(dv?.phase==='ready')return 'Natural voices made right on this device. No account, nothing sent anywhere.';if(dv?.phase==='loading')return `Getting the DJ’s on-device voice ready… ${dv.percent||0}% (one-time, about 44 MB). The DJ uses the server voice until then.`;}
  return dj.voice.voiceAvailable?.()?'Natural, human-sounding voices, made on the Spot+ server. Nothing to download.':'Your DJ’s voice is resting right now, so its words show on screen. It’ll talk again soon.';}
 function syncDJVoiceNote(){const note=$('#djVoiceNote'),lv=dj.liveVoice.state;if(note){const show=lv.phase==='loading'||lv.phase==='error';note.hidden=!show;if(show)note.textContent=djVoiceStatus();}const p=$('#djpVoiceState');if(p)p.textContent=djVoiceStatus();}
 dj.liveVoice.onChange(syncDJVoiceNote);
+dj.voice.deviceVoice?.onChange(syncDJVoiceNote);
 /* Music videos (5.7): the Video button shows on Now Playing when the song has an official video. Looked up only while
    Now Playing is open, once per song. */
 let mvChecked='';

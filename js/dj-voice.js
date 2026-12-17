@@ -3,6 +3,8 @@ import * as player from './player.js';
 import {HOSTS,PHRASES,validHost,clipUrl,hostById,previewLine} from './dj-hosts.js';
 import {forVoice} from './dj-script.js';
 import * as liveVoice from './live-voice.js';
+import * as deviceVoice from './device-voice.js';
+export {deviceVoice};
 import {speechChunks} from './dj-dialogue.js';
 import {logPlayback} from './playback-log.js';
 import {transcriptParts} from './dj-recognition.js';
@@ -176,6 +178,7 @@ const VOICE_BASE='https://spot-plus-canvas.pwr97pnmkn.workers.dev';
 let djCtx=null,cloudDownUntil=0,resumeAfterUnlock=null;
 /** Call from a tap (Start DJ, the DJ button, a voice preview): lets the DJ's voice play later without another tap. */
 export function unlockAudio(){
+ if(store.getSettings().djVoice!==false&&store.getSettings().djDeviceVoice!==false)deviceVoice.ensure(); // 5.8.0: start the on-device voice when the DJ is used
  try{
   if(IOS){
    speechAudio||=new Audio();
@@ -211,7 +214,7 @@ function playBlob(blob,mine){
  })();
 }
 /** True when the DJ can talk right now: the server voice is up, or the on-device voice is loaded. */
-export const voiceAvailable=()=>store.getSettings().djVoice!==false&&(cloudDownUntil<Date.now()||liveVoice.state.phase==='ready');
+export const voiceAvailable=()=>store.getSettings().djVoice!==false&&(deviceVoice.ready()||cloudDownUntil<Date.now()||liveVoice.state.phase==='ready');
 async function cloudVoice(text,id){
  const h=hostById(id);if(!h.cloud||cloudDownUntil>Date.now()||typeof fetch!=='function'||!/^https?:$/.test(globalThis.location?.protocol||''))return null;
  try{
@@ -225,8 +228,16 @@ async function cloudVoice(text,id){
   const blob=await r.blob();return blob.size>500?{blob}:null;
  }catch(error){logPlayback(`DJ voice: the server voice didn’t answer (${error?.name==='TimeoutError'?'too slow':error?.message||error})`);return null;}
 }
-/** One line of speech: the server voice, else the on-device voice (not on iPhone), else nothing (words only). */
+/** One line of speech: the on-device Phonon voice, else the server voice, else Kokoro (not on iPhone), else words only. */
 function voiceJob(text,id){
+ // 5.8.0: the on-device voice first (no server, sounds best); the server voice while it loads or if it fails.
+ if(store.getSettings().djDeviceVoice!==false&&deviceVoice.canVoice(id)){
+  if(deviceVoice.ready())return deviceVoice.generate(text,id).then(r=>r||serverJob(text,id));
+  deviceVoice.ensure();
+ }
+ return serverJob(text,id);
+}
+function serverJob(text,id){
  return cloudVoice(text,id).then(r=>{
   if(r)return r;
   if(!IOS&&liveVoice.state.phase==='ready')return liveVoice.generate(text.slice(0,400),id).catch(error=>({error}));

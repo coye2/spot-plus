@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.8.0', date: '2026-12-13', title: 'Your DJ now talks with an on-device voice', items: [
+    "The DJ's voice is now made right on your phone: more human, no account, and nothing sent anywhere. It downloads once (about 44 MB) the first time you start the DJ; until then, the DJ uses the server voice.",
+    "Every host has their own voice, and Milo and Ollie are still here. Mia and Jack now sound British, because the new voices don't have an Australian accent yet.",
+  ]},
   {version: '5.7.5', date: '2026-12-13', title: 'Voice Lab: blind-test a new on-device DJ voice', items: [
     "New Voice Lab page (voice-lab.html): the same DJ line read by today's DJ voice and by Phonon, a new voice that runs on your phone with no account. You don't know which is which; pick the more human one and keep score.",
   ]},

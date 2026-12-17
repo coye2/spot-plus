@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.8.0 (2026-12-13): Your DJ now talks with an on-device voice
+5.8.0: js/device-voice.js (Phonon 31M via js/vendor/phonon). dj-voice.js voiceJob: device first when ready (setting djDeviceVoice !== false), else serverJob (Aura, then Kokoro off-iOS, then words). ensure() starts on unlockAudio (a DJ tap); lines are generated one at a time and levelled like polishWav. Host map in dj-hosts.js device: Sunny Zoey, Milo Trevor, Ollie Alfie, Ray Miles, Quinn Delia, Harper Harper, Atlas Easton, Dallas Juniper, Mia Pippa, Jack Teddy, Jade Everly, Phoebe Hadley (no Australian voices in the catalog). Weights/voices come from huggingface.co at run time and are browser-cached. Headless Chromium CPU: all 12 hosts ~1.2 s a line; not yet tested on iPhone.
+
 ## 5.7.5 (2026-12-13): Voice Lab: blind-test a new on-device DJ voice
 5.7.5: voice-lab.html (uses namespace imports + its own forVoice so a phone with a stale shell cache still loads it; js/voice-lab-guard.js shows errors on the page) (scripts/build.mjs now copies it into dist) + js/voice-lab.js. Blind A/B of Aura (canvas /dj-voice) vs Phonon 31M on-device (js/vendor/phonon = blixt/phonon dist, Apache-2.0, LICENSE/NOTICE/SOURCE.txt; weights 43.7 MB from huggingface.co/blixt/phonon-31m-en-webgpu, browser-cached). Both sides levelled the same (-16 dBFS) so loudness can't decide. Score in localStorage spotplus-voice-lab. DJ itself unchanged. Tested headless Chromium on the CPU tier: 37 voices, ~3.4 s a line; not yet tested on iPhone.
 

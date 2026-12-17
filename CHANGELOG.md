@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.8.0 — Your DJ now talks with an on-device voice
+_2026-12-13_
+
+- The DJ's voice is now made right on your phone: more human, no account, and nothing sent anywhere. It downloads once (about 44 MB) the first time you start the DJ; until then, the DJ uses the server voice.
+- Every host has their own voice, and Milo and Ollie are still here. Mia and Jack now sound British, because the new voices don't have an Australian accent yet.
+
 ## 5.7.5 — Voice Lab: blind-test a new on-device DJ voice
 _2026-12-13_
 

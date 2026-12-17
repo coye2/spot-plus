@@ -96,3 +96,22 @@ test('the voice reads titles and symbols like a person', async () => {
   assert.equal(forVoice('Here’s PILLOWTALK, from ZAYN.'), "Here's Pillowtalk, from Zayn.");
   assert.equal(forVoice('Spot+ & BTS'), 'Spot Plus and BTS');
 });
+
+test('every DJ host has an on-device voice from Phonon’s English catalog', async () => {
+  const {HOSTS} = await import('../js/dj-hosts.js');
+  const english = ['Zoey','Juniper','Everly','Harper','Hadley','Delia','Easton','Micah','Trevor','Russell','Preston','Miles','Maeve','Freya','Pippa','Elodie-Rose','Imogen','Lottie','Alfie','Hugh','Edwin','Spencer','Toby','Teddy','Bryony'];
+  for (const h of HOSTS) assert.ok(english.includes(h.device), `${h.name}: ${h.device}`);
+  const names = HOSTS.map(h => h.name);
+  assert.ok(names.includes('Milo') && names.includes('Ollie'));
+});
+
+test('on-device lines come out as level 16-bit WAV with no click at the start', async () => {
+  const {wav} = await import('../js/device-voice.js');
+  const n = 24000, s = new Float32Array(n);
+  for (let i = 0; i < n; i++) s[i] = Math.sin(i / 10) * 0.05;
+  const b = wav(s, 24000), v = new DataView(await b.arrayBuffer());
+  assert.equal(b.type, 'audio/wav');
+  assert.equal(v.getInt16(44, true), 0);
+  let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(v.getInt16(44 + i * 2, true)));
+  assert.ok(peak > 0.05 * 32767 * 2 && peak < 32767);
+});
