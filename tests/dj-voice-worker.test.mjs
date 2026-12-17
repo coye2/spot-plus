@@ -5,13 +5,13 @@ import {djVoice} from '../canvas-bridge/dj-voice.js';
 const store = new Map();
 const cache = {match: async (k) => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r); }};
 let runs = 0;
-const env = {AI: {run: async (model, input) => { runs++; assert.equal(model, '@cf/deepgram/aura-1'); assert.equal(input.encoding, 'mp3'); return new Response(new Uint8Array(2000), {headers: {'content-type': 'audio/mpeg'}}); }}};
+const env = {AI: {run: async (model, input) => { runs++; assert.equal(model, '@cf/deepgram/aura-1'); assert.equal(input.encoding, 'linear16'); assert.equal(input.container, 'wav'); return new Response(new Uint8Array(2000), {headers: {'content-type': 'audio/mpeg'}}); }}};
 const ask = (v, t, e = env) => djVoice(new Request(`https://x.dev/dj-voice?v=${v}&t=${encodeURIComponent(t)}`), {env: e, cache, waitUntil: (p) => p});
 
 test('the DJ voice makes a line once, then serves it from the cache', async () => {
   const a = await ask('asteria', 'Hey, it’s Sunny.');
   assert.equal(a.status, 200);
-  assert.equal(a.headers.get('content-type'), 'audio/mpeg');
+  assert.equal(a.headers.get('content-type'), 'audio/wav');
   await new Promise((r) => setTimeout(r, 10));
   const b = await ask('asteria', 'Hey, it’s Sunny.');
   assert.equal(b.headers.get('x-dj-voice'), 'cached');

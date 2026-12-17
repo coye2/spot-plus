@@ -2,6 +2,13 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.7.3 — Smoother, more human DJ voices
+_2026-12-13_
+
+- DJ voices now come in full audio quality instead of compressed audio, so they sound smoother and less robotic.
+- No more breathy voices: Poppy, Delia and Finn are replaced by Harper, Phoebe and Atlas, with clear, energetic voices. Sunny, Quinn and Jade have new, clearer voices too. Milo and Ollie stay as they are.
+- The DJ talks with more energy, in shorter, more natural sentences.
+
 ## 5.7.2 — Hear your DJ clearly, and play works the first time
 _2026-12-13_
 

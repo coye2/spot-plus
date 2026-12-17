@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.7.3 (2026-12-13): Smoother, more human DJ voices
+5.7.3: canvas-bridge/dj-voice.js asks Aura for linear16/wav at 24 kHz (MP3 from Aura is low bitrate); cache keys gain 'wav24:' (worker redeploy needed for WAV; until then MP3 still plays). HOSTS: all Aura-2, none of the breathy voices (pandora, delia, juno, cora); Sunny thalia, Quinn selene, Harper aurora (was Poppy, id dublin), Atlas atlas (was Finn, id mumbai), Jade harmonia, Phoebe phoebe (was Delia, id delia). Milo apollo and Ollie draco unchanged (owner asked to keep them). EN lines in dj-script.js rewritten shorter, with contractions.
+
 ## 5.7.2 (2026-12-13): Hear your DJ clearly, and play works the first time
 5.7.2 from the 2026-12-17 11:37 report: (1) dj-voice sayNatural adds a player 'state' guard while speaking (iOS: pause any song that starts and resume it after; elsewhere re-duck); startSession pauses the old song before the hello. (2) player 'pause' handler: an os-interruption pause within 1.5 s of 'playing', within 3 s of a play press (toggle sets lastUserPlayAt), app visible, real src → reload the song fresh at the same position (once per 20 s). Seen 4× as 'playing … via ?' then 'paused by iOS'. Background screen-off auto-advance in that report worked (10:41–10:56).
 

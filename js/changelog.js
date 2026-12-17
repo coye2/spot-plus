@@ -1,6 +1,11 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.7.3', date: '2026-12-13', title: 'Smoother, more human DJ voices', items: [
+    'DJ voices now come in full audio quality instead of compressed audio, so they sound smoother and less robotic.',
+    'No more breathy voices: Poppy, Delia and Finn are replaced by Harper, Phoebe and Atlas, with clear, energetic voices. Sunny, Quinn and Jade have new, clearer voices too. Milo and Ollie stay as they are.',
+    'The DJ talks with more energy, in shorter, more natural sentences.',
+  ]},
   {version: '5.7.2', date: '2026-12-13', title: 'Hear your DJ clearly, and play works the first time', items: [
     'While the DJ is talking, no song plays over it. A song that was still loading waits until the DJ is done, then starts. Starting the DJ also stops the song from before, so the hello comes first.',
     'Fixed: after coming back to Spot+, pressing play sometimes stopped the song a moment later. Spot+ now starts it again right away from the same point.',

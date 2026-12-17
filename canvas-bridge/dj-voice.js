@@ -16,13 +16,14 @@ export async function djVoice(request, {env, cache, waitUntil}) {
   if (!(two ? DJ_VOICES_2 : DJ_VOICES).includes(voice)) return fail(400, 'Unknown voice');
   if (!text || text.length > MAX_TEXT) return fail(400, 'Text must be 1 to 320 characters');
   if (!env?.AI) return fail(503, 'The DJ voice is not set up on this server');
-  const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode((two ? '2:' : '') + voice + '\n' + text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const key = new Request(`https://dj-voice.spot-plus.invalid/${voice}/${digest}.mp3`);
+  const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('wav24:' + (two ? '2:' : '') + voice + '\n' + text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const key = new Request(`https://dj-voice.spot-plus.invalid/${voice}/${digest}.wav`);
   const hit = await cache?.match(key);
   if (hit) { const headers = new Headers(hit.headers); for (const [k, v] of Object.entries(CORS)) headers.set(k, v); headers.set('X-DJ-Voice', 'cached'); return new Response(hit.body, {headers}); }
   let audio;
   try {
-    const out = await env.AI.run(two ? '@cf/deepgram/aura-2-en' : '@cf/deepgram/aura-1', {text, speaker: voice, encoding: 'mp3'}, {returnRawResponse: true});
+    // Full-quality audio (24 kHz WAV): MP3 from Aura comes at a low bitrate that makes the voices sound tinny and robotic.
+    const out = await env.AI.run(two ? '@cf/deepgram/aura-2-en' : '@cf/deepgram/aura-1', {text, speaker: voice, encoding: 'linear16', container: 'wav', sample_rate: 24000}, {returnRawResponse: true});
     if (!out || (out instanceof Response && !out.ok)) return fail(503, 'The DJ voice is resting');
     audio = await (out instanceof Response ? out : new Response(out)).arrayBuffer();
   } catch (error) {
@@ -30,7 +31,7 @@ export async function djVoice(request, {env, cache, waitUntil}) {
     return fail(503, String(error?.message || 'The DJ voice is resting').slice(0, 120));
   }
   if (!audio || audio.byteLength < 500) return fail(503, 'The DJ voice came back empty');
-  const headers = {...CORS, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=2592000, immutable', 'X-DJ-Voice': 'new'};
+  const headers = {...CORS, 'Content-Type': 'audio/wav', 'Cache-Control': 'public, max-age=2592000, immutable', 'X-DJ-Voice': 'new'};
   waitUntil?.(cache?.put(key, new Response(audio, {headers})));
   return new Response(audio, {headers});
 }
