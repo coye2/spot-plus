@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.8.7', date: '2026-12-13', title: 'Faster starts with AutoEq on', items: [
+    "With AutoEq or another audio effect on, every song used to wait on an extra check with the server first, which could add up to 6 seconds. Spot+'s own servers no longer need that check, so songs start as fast as with effects off.",
+  ]},
   {version: '5.8.6', date: '2026-12-13', title: 'Skipping while the DJ talks, and fewer slow servers', items: [
     'Fixed: skipping to a song right as the DJ starts talking could stop that song from loading. It now keeps loading and waits for the DJ.',
     'Spot+ now sticks with the most reliable server instead of a weaker one that happened to prepare the song first, so songs start faster.',

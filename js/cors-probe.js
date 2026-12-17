@@ -5,6 +5,9 @@ export async function corsOK(url, fetcher = globalThis.fetch) {
   if (!url || /^(blob|data):/.test(url)) return true;
   let origin; try { origin = new URL(url).origin; } catch { return false; }
   if (globalThis.location && origin === globalThis.location.origin) return true;
+  // 5.8.7: Spot+'s own servers (the relay regions and the main bridge) always allow it, so no check before the song
+  // (with AutoEq on, the check fetched the song from a slow region first and held the start up to 6 s).
+  if (/^https:\/\/spot-plus-[\w-]+\.pwr97pnmkn\.workers\.dev$/.test(origin)) return true;
   if (verdicts.has(origin)) return verdicts.get(origin);
   // A slow or dropped answer (a relay waking up, a weak signal) is not a "no": it isn't
   // remembered, so the next try checks again. Only a real answer is kept for the session.

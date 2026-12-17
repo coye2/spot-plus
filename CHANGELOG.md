@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.8.7 — Faster starts with AutoEq on
+_2026-12-13_
+
+- With AutoEq or another audio effect on, every song used to wait on an extra check with the server first, which could add up to 6 seconds. Spot+'s own servers no longer need that check, so songs start as fast as with effects off.
+
 ## 5.8.6 — Skipping while the DJ talks, and fewer slow servers
 _2026-12-13_
 

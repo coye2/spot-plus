@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.8.7 (2026-12-13): Faster starts with AutoEq on
+5.8.7: owner's 5.8.6 report: September sat 6 s in PREPARING (fx.prepare → corsOK range-probe of the song URL on a new relay region; AutoEq on means wantGraph) after a 7.7 s resolve. cors-probe.js now returns true for https://spot-plus-*.pwr97pnmkn.workers.dev (secureHandle sets ACAO for ALLOWED_ORIGINS incl. coye2.github.io). Test in relay-region.test.mjs.
+
 ## 5.8.6 (2026-12-13): Skipping while the DJ talks, and fewer slow servers
 5.8.6: owner's 5.8.4 report (15:12). (1) sayNatural's own start-of-speech pause still paused a BUFFERING song on iOS (Figure You Out: BUFFERING→PAUSED at 'Jack speaking', then USER_PAUSED code 4): now only when phase PLAYING; the 'state' guard pauses it once it plays. (2) warmRegion() ignored keepRegion and odds: relay-west (31%) and eu (41%) served first while canvas was 77%. Now requires keepRegion and odds ≥ best − 0.2 (bestRegionOdds).
 

@@ -23,3 +23,12 @@ test('any relay that keeps losing on this phone is skipped, but never the main s
   assert.equal(relayRegionKept(west, { odds: 0.58, samples: 10 }), true);
   assert.equal(relayRegionKept('https://spot-plus-canvas.pwr97pnmkn.workers.dev', { odds: 0.1, samples: 20 }), true);
 });
+
+test("Spot+'s own servers need no CORS check before a song (AutoEq starts)", async () => {
+  const {corsOK} = await import('../js/cors-probe.js');
+  let asked = 0;
+  const fetcher = async () => { asked++; return new Response('', {status: 206}); };
+  assert.equal(await corsOK('https://spot-plus-relay-asia.pwr97pnmkn.workers.dev/yta?id=1', fetcher), true);
+  assert.equal(await corsOK('https://spot-plus-canvas.pwr97pnmkn.workers.dev/yta?id=1', fetcher), true);
+  assert.equal(asked, 0);
+});
