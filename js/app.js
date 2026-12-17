@@ -3944,11 +3944,20 @@ const studio = {search:'', colors:'Signature', detail:''};
 const families = uiEngine.layoutStyles();
 const paletteGroups = {Signature:t=>!t.material&&!t.mode, Material:t=>t.material&&!t.mode, Light:t=>t.mode==='light'};
 const themeSections = {layouts:'All layouts',colors:'App colors',adjust:'Customize',saved:'Saved looks'};
+/** Every layout that comes in colors: the one in use first, then Pocket, Stick and Wave, then the rest A to Z. */
+function colorFamilies(active){
+  const current=uiEngine.layoutId(active?.id||'');
+  const withColors=families.filter(f=>uiEngine.layoutColors(f.id).length>1).map(f=>f.id);
+  const lead=[current,'pocket','stick','wave'].filter((id,i,a)=>withColors.includes(id)&&a.indexOf(id)===i);
+  return [...lead,...withColors.filter(id=>!lead.includes(id))];
+}
 function themeHome(ui, palette) {
   const active=uiEngine.UI_STYLES[ui.uiStyle];
   const tile=id=>{
     const choices=uiEngine.layoutColors(id);
-    const samples=choices.filter(f=>id==='pocket'?f.glass:!f.glass).slice(0,5);
+    const own=choices.filter(f=>id==='pocket'?f.glass:!f.glass&&!f.tint),tints=choices.filter(f=>f.tint);
+    // Layouts with the shared range: show five colors spread across it (mint, cobalt, violet, coral, lemon).
+    const samples=(own.length>=5||!tints.length?own:[...own,...tints.filter((_,i)=>i%2===0)]).slice(0,5);
     return `<a class="st-direct" href="#/themes/${id}">
       <strong>${choices[0].name} colors</strong>
       <span class="st-dots" aria-hidden="true">${samples.map(f=>`<i style="--dot:${f.swatch}"></i>`).join('')}</span>
@@ -3959,7 +3968,7 @@ function themeHome(ui, palette) {
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>
     <span><strong>${themeSections[id]}</strong><small>${esc(subtitle)}</small></span><b aria-hidden="true">›</b></a>`;
   return `<div class="st-current"><span>Using <strong>${esc(active.name)}</strong></span><button data-act="theme-undo">Undo</button></div>
-    <div class="st-players">${tile('pocket')}${tile('stick')}${tile('wave')}</div>
+    <div class="st-players" role="list" aria-label="Layouts with colors">${colorFamilies(active).map(tile).join('')}</div>
     <div class="st-links">
       ${row('layouts',families.length+' layouts · Search by name','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')}
       ${row('colors',palette+' · Light or dark','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18M16 7v10M19 10v4')}

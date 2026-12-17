@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.7.1', date: '2026-12-13', title: "Every layout's colors, right on Themes", items: [
+    "The color cards on Themes now include every layout that comes in colors, not just Pocket, Stick and Wave. The layout you're using comes first; swipe the row to see the rest.",
+  ]},
   {version: '5.7.0', date: '2026-12-13', title: 'Music videos, colors for every look, and better DJ voices', items: [
     'Watch music videos: when a song has an official video, a Video button appears on Now Playing. It plays the full video with its own sound, then picks the song back up when you close it (from the same point when the video is in sync).',
     'Twelve colors for every interface: Mint, Ocean, Cobalt, Iris, Violet, Berry, Coral, Amber, Lemon, Lime, Ice and Red. Pick them from the color dots under any layout in Settings › Look.',

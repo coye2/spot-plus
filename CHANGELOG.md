@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.7.1 — Every layout's colors, right on Themes
+_2026-12-13_
+
+- The color cards on Themes now include every layout that comes in colors, not just Pocket, Stick and Wave. The layout you're using comes first; swipe the row to see the rest.
+
 ## 5.7.0 — Music videos, colors for every look, and better DJ voices
 _2026-12-13_
 

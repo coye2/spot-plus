@@ -71,7 +71,10 @@
 .st-current{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 10px;color:var(--muted);font-size:14px}
 .st-current strong{color:var(--text)}
 .st-current button{padding:0 10px;font-weight:600}
-.st-players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.st-players{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 20px)/3);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}
+.st-players::-webkit-scrollbar{display:none}
+.st-players>.st-direct{scroll-snap-align:start;min-width:0}
+.st-direct strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-direct{display:grid;gap:12px;background:var(--wash);border-radius:18px;border:1px solid var(--edge);padding:14px 8px}
 .st-direct strong{font-size:14px;letter-spacing:-.4px}
 .st-link strong{font-size:16px;letter-spacing:-.3px}

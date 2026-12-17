@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.7.1 (2026-12-13): Every layout's colors, right on Themes
+5.7.1: themeHome's .st-players row lists colorFamilies(active): the current layout first, then pocket/stick/wave, then every other layout with colors (A–Z), as a horizontal snap scroller (css/studio.css). Tint families show 5 spread dots.
+
 ## 5.7.0 (2026-12-13): Music videos, colors for every look, and better DJ voices
 5.7.0: (1) Music videos: js/music-video.js (YouTube nocookie embed with enablejsapi; onError → itag 18 file via api.musicVideoFile), api.findMusicVideo (canvas /match?type=video + matchMusicVideo, cached), Video button #npVideo (looked up while NP is open), css/music-video.css. (2) Tints: ui-engine TINTS (12) generated for every layout except original/spotplus/pocket/wave/stick, ids <layout>-t-<tint>; applyUIEngine sets data-tint and --ui-tint/-day/-ink; css/ui-tints.css maps them to --mark/--signal/--day/--play-ink/--accent and forces the play button, selected NP tab and seek. LIGHT_LAYOUTS use the day shade. (3) Layouts deck, pivot, terminal, polaroid in css/ui-new.css, added to the shared :is() lists in ui-shared.css and ui-infinity.css. Polaroid caption = .np-art[data-caption]. (4) DJ voices: Aura-2 (worker accepts m=2 with its own voice list), 12 hosts. NP shows the DJ's words (#npDJSays) and pulses while it talks. NEEDS A WORKER REDEPLOY (gh-deploy coye2/spot-plus canvas-bridge) for Aura-2; until then the Aura-2 hosts return 400 and the DJ shows words, Finn (Aura-1) still talks.
 
