@@ -42,7 +42,9 @@ import * as account from './account.js';
 import * as pcheck from './session-check.js';
 import * as gen from './generator.js';
 import * as spoken from './spoken.js';
-import {unseen as unseenReleases,markSeen as markReleasesSeen,APP_VERSION,CHANGELOG as CHANGELOG_ALL} from './changelog.js';
+import {APP_VERSION} from './version.js';
+// 5.8.1: the full changelog (120 KB) loads only when What's new opens, not on every launch.
+const changelogMod=()=>import('./changelog.js');
 import * as store from './store.js';
 await store.ready(); // Load the Spotify account copy from IndexedDB before the first render.
 import * as player from './player.js';
@@ -1391,6 +1393,8 @@ async function route({ keepScroll = false } = {}) {
   const h = parseRoute(location.hash);
   if(!/^#\/themes(\/|$)/.test(h))themeUndo=null;
   document.body.dataset.page = /^#\/?(home)?$/.test(h) ? 'home' : h.split('/')[1];
+  // 5.8.1: a back arrow on every page but the three main tabs (the artist page has its own).
+  document.body.dataset.sub = String(!['home','search','library','artist'].includes(document.body.dataset.page));
   if (npOpen && matchMedia(MOBILE_QUERY).matches) closeNP({ nav: true });
   closeSheet();
   const my = ++routeTok;
@@ -1424,6 +1428,9 @@ async function route({ keepScroll = false } = {}) {
   location.replace('#/home');
 }
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+// Pages opened inside the app this session, so Back never leaves Spot+ (a page opened from a link goes Home).
+const pageTrail=[location.hash];
+window.addEventListener('hashchange',()=>{const h=location.hash;if(pageTrail.length>1&&pageTrail[pageTrail.length-2]===h)pageTrail.pop();else if(pageTrail[pageTrail.length-1]!==h)pageTrail.push(h);if(pageTrail.length>60)pageTrail.shift();});
 window.addEventListener('hashchange', event => {
   const parent=new URL(event.oldURL).hash;
   if (!history.state && location.hash.startsWith('#/themes/') &&
@@ -1849,7 +1856,7 @@ async function handleAct(act, el) {
     case 'theme-text-reset': {store.setSettings({textColor:'',textHalo:'auto'});applyPreferences();route({keepScroll:true});toast('Text color and shadow are back to the theme defaults.');break;}
     case 'theme-text': {store.setSettings({textColor:el.dataset.color||''});applyPreferences();route({keepScroll:true});break;}
     case 'theme-preset': {const t=themes.presets.find(x=>x.id===el.dataset.id);store.setSettings({themePreset:el.dataset.id,themeCustom:null,...(t?.mode?{themeMode:t.mode}:{})});route({keepScroll:true});break;}
-    case 'go-back': if(history.length>1)history.back();else go('#/home');break;
+    case 'go-back': if(pageTrail.length>1)history.back();else go('#/home');break;
     case 'disco-kind': {const sec=el.closest('.discography');sec.dataset.kind=el.dataset.kind;sec.querySelectorAll('.disco-chips .chip').forEach(c=>c.classList.toggle('on',c===el));sec.querySelector('.shelf')?.scrollTo({left:0});break;}
     case 'expand-section': {const sec=el.closest('.collapsible');const open=!sec.classList.contains('expanded');sec.classList.toggle('expanded',open);el.textContent=open?'See less':(sec.classList.contains('artist-releases')?'See discography':'See more');break;}
     case 'artist-more': {const a=activeArtist;if(!a)break;openSheet({head:`<div class="sheet-title">${esc(a.name)}</div>`,items:[{icon:I.library,label:a.spotifyId?'Change linked Spotify page':'Link their Spotify page',sub:'Paste the artist’s Spotify link once for monthly listeners and their full Spotify page',fn:async()=>{const text=await ask({title:`${a.name} on Spotify`,placeholder:'https://open.spotify.com/artist/…',ok:'Link'});const spId=spArtists.parseArtistLink(text);if(!spId){if(text)toast('That isn’t a Spotify artist link');return;}try{const sp=await spArtists.spotifyArtist(spId);spArtists.learn(sp.name,spId,a.id);spArtists.learn(a.name,spId,a.id);toast(`Linked to ${sp.name} on Spotify`);route({keepScroll:true});}catch{toast('That Spotify page couldn’t be read. Try again in a minute.');}}},{icon:I.radio,label:'Go to artist radio',fn:()=>go('#/radio/'+a.id)},{icon:I.play,label:'Play essentials',fn:()=>go('#/essentials/'+a.id)},{icon:I.share||I.arrow,label:'Share',fn:()=>{const url=location.origin+location.pathname+'#/artist/'+a.id;if(navigator.share)navigator.share({title:a.name,url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>toast('Link copied'));}},{icon:I.arrow,label:'Find on Spotify',fn:()=>window.open('https://open.spotify.com/search/'+encodeURIComponent(a.name)+'/artists','_blank','noopener')}]});break;}
@@ -2293,7 +2300,7 @@ async function handleAct(act, el) {
     case 'gen-add': {const item=genFound[el.dataset.type]?.[+el.dataset.i];if(item){const list=genOpts[el.dataset.type];if(!list.some(x=>String(x.id)===String(item.id)))list.push(el.dataset.type==='songs'?{id:item.id,title:item.title,artist:item.artist,artistId:item.artistId,cover:item.cover,duration:item.duration}:el.dataset.type==='artists'?{id:item.id,name:item.name,picture:item.picture}:{id:item.id,name:item.name});saveGen();}route({keepScroll:true});break;}
     case 'gen-remove': {genOpts[el.dataset.type].splice(+el.dataset.i,1);saveGen();route({keepScroll:true});break;}
     case 'gen-save': {if(!genResult)break;const p=store.createPlaylist(genResult.name,genResult.tracks);toast(`Saved “${genResult.name}”`);go('#/my/'+p.id);break;}
-    case 'changelog': whatsNew(CHANGELOG_ALL); break;
+    case 'changelog': changelogMod().then(m=>whatsNew(m.CHANGELOG)).catch(()=>{}); break;
     case 'playback-report': {
       const [{telemetry},{playbackLog}]=await Promise.all([import('./playback-telemetry.js'),import('./playback-log.js')]);
       const snap=telemetry.snapshot(),set=store.getSettings(),cur=player.current();
@@ -3303,25 +3310,26 @@ async function sendDJSheet(prompt){
     djSheetCloseTimer=setTimeout(()=>{if($('#djSheetChat')&&!$('#djSheetPrompt')?.value)closeSheet();},2600);
   }else say(esc(dj.state.message||'The DJ couldn’t find that. Try an artist, a song or a mood.'),'err');
 }
-function djHostChip(){const h=dj.voice.HOSTS.find(x=>x.id===dj.voice.host())||dj.voice.HOSTS[0];return `<button class="dj-host-chip" data-act="dj-pick" aria-label="Pick your DJ. Now: ${esc(h.name)}"><span class="dj-host-face" aria-hidden="true">${esc(h.name[0])}</span><span><b>${esc(h.name)}</b><small>${esc(h.description)}</small></span><i aria-hidden="true">${I.more||'⋯'}</i></button>`;}
+function djHostChip(){const h=dj.voice.HOSTS.find(x=>x.id===dj.voice.host())||dj.voice.HOSTS[0];return `<button class="dj-host-chip" data-act="dj-pick" aria-label="Pick your DJ. Now: ${esc(h.name)}"><span class="dj-host-face" aria-hidden="true">${esc(h.name[0])}</span><span><b>${esc(h.name)}</b><small>${esc(h.description)}</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>`;}
 function djIdeasHtml(){const ideas=dj.state.ideas.length?dj.state.ideas:['Upbeat songs for a drive','Music to help me focus','Songs I haven’t heard in a while','Hype me up for the gym'];return `<div class="dj-ideas" id="djIdeas" role="list" aria-label="Ideas for you">${ideas.map(x=>`<button role="listitem" class="dj-idea" data-act="dj-suggestion" data-prompt="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;}
 // The session, block by block, the way a radio show is laid out: each block's theme, then its songs.
 function djSessionHtml(){
- if(!dj.state.segments.length)return '<p class="muted dj-empty-note">Tap Start DJ. Your DJ plays a few songs at a time, each set with its own theme: what you’ve had on repeat, throwbacks from your history, and new music picked for you. On Now Playing, tap the DJ button to switch it up, or hold it to ask for anything.</p>';
+ if(!dj.state.segments.length)return `<ol class="dj-how" aria-label="How your DJ works"><li><span aria-hidden="true">${I.play}</span><b>Sets with a theme</b><small>What you’ve had on repeat, throwbacks and new finds, a few songs at a time.</small></li><li><span aria-hidden="true">${I.swap}</span><b>Tap to switch it up</b><small>Tap the DJ button on Now Playing for something different.</small></li><li><span aria-hidden="true">${I.mic}</span><b>Hold to ask</b><small>Hold the DJ button, or use the mic, and ask for anything.</small></li></ol>`;
  const now=dj.currentSegment();
  return dj.state.segments.map(seg=>`<section class="dj-seg ${seg===now?'now':''}"><header class="dj-seg-head"><span class="dj-seg-tag">${esc(seg.label)}</span><b>${esc(seg.title)}</b>${seg===now?'<small>Playing now</small>':''}</header>${trackRows(seg.tracks,reg(seg.tracks))}</section>`).join('');
 }
 function viewDJ(){
  const s=store.getSettings(),v=dj.voice.state,on=dj.isOn(),seg=dj.currentSegment();
  dj.getProfile().then(()=>{const el=$('#djIdeas');if(el)el.outerHTML=djIdeasHtml();}).catch(()=>{});
- // Get the DJ's voice ready while you look around, so it can talk as soon as you start.
- dj.voice.ensureNatural?.();
+ // Get the DJ's on-device voice ready while you look around, so it can talk as soon as you start (5.8.1: Phonon,
+ // 44 MB once, instead of the 92 MB Kokoro fallback).
+ if(s.djVoice!==false&&s.djDeviceVoice!==false)dj.voice.deviceVoice?.ensure?.();
  return `<section class="dj-stage" id="djStage" data-phase="${v.phase}" data-on="${on}"><div class="dj-stage-top"><span class="dj-dots dj-stage-dots" aria-hidden="true">${DJ_DOTS}</span><h1>DJ</h1>${djHostChip()}</div><p class="dj-voice-note" id="djVoiceNote" hidden></p><div class="dj-wave" aria-hidden="true">${Array.from({length:9},(_,i)=>'<i style="--i:'+i+'"></i>').join('')}</div><div class="dj-now" id="djNow">${on&&seg?`<span>${esc(seg.label)}</span>`:''}</div><div class="dj-live-state" id="djPhase" ${v.phase==='idle'?'hidden':''}>${v.phase==='idle'?'':esc(v.phase)}</div><div class="dj-caption" id="djCaption" role="status">${esc(v.caption)}</div><div class="dj-transcript" id="djTranscript">${esc(v.transcript)}</div><button class="dj-edit" id="djEdit" data-act="dj-edit" ${v.transcript?'':'hidden'}>Edit what I heard</button>
  <div class="dj-controls"><button class="btn primary dj-go" id="djGo" data-act="${on?'dj-change':'dj-session'}">${on?I.swap+'<span>Switch it up</span>':I.play+'<span>Start DJ</span>'}</button><button class="icon mic-button" data-act="dj-mic" aria-label="Talk to DJ" aria-pressed="${v.phase==='listening'}">${I.mic}<span data-mic-label class="sr-only">Talk to DJ</span></button></div></section>
  <section class="dj-ask"><h2>Ask your DJ</h2>${djIdeasHtml()}
  <div class="dj-request-wrap"><form id="djRequest" class="dj-request"><label class="sr-only" for="djPrompt">Ask the DJ</label><input id="djPrompt" maxlength="300" placeholder="A mood, an artist, a moment…" value="${esc(dj.state.request)}" enterkeyhint="send"><button class="btn white" type="submit">Ask</button></form></div></section>
  <section class="dj-session"><h2>Your session</h2><div id="djTracks">${djSessionHtml()}</div></section>
-<details class="dj-options"><summary>Voice and settings</summary>
+<details class="dj-options"><summary><span>Voice and settings</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
  <div class="live-dj-setup" id="liveDJSetup">${liveDJHtml()}</div>
  <button class="btn small dj-pick-open" data-act="dj-pick">Pick your DJ</button>
  <label class="field"><span>Spoken replies</span><input type="checkbox" role="switch" data-setting="djVoice" ${s.djVoice?'checked':''}></label>
@@ -4369,7 +4377,7 @@ function whatsNew(releases){
   const body=`<div class="whats-new">${releases.map(r=>`<section><h3>${esc(r.title)} <small>${esc(r.version)}</small></h3><ul>${r.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></section>`).join('')}<a class="link" href="https://github.com/coye2/spot-plus/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Full changelog</a></div>`;
   openSheet({head:`<div class="sheet-title">What’s new in Spot+ ${esc(APP_VERSION)}</div>`,body});
 }
-{const fresh=unseenReleases();if(fresh.length&&!$('.lp'))setTimeout(()=>{if(sheet.hidden)whatsNew(fresh);},2200);markReleasesSeen();}
+setTimeout(()=>changelogMod().then(m=>{const fresh=m.unseen();if(fresh.length&&!$('.lp')&&sheet.hidden)whatsNew(fresh);m.markSeen();}).catch(()=>{}),2200);
 let intentTimer;
 document.addEventListener('pointerover',event=>{const target=event.target.closest('[data-act="track-play"]');if(!target||store.getSettings().preloadNext===false)return;clearTimeout(intentTimer);intentTimer=setTimeout(()=>api.prewarm(listOf(target.dataset.key).tracks[+target.dataset.i]),140);});
 document.addEventListener('pointerdown',event=>{const target=event.target.closest('[data-act="track-play"]');if(target&&store.getSettings().preloadNext!==false){const t=listOf(target.dataset.key).tracks[+target.dataset.i];if(t?.id){promoteIntro(t.id,'aac');promoteIntro(t.id,'low');}api.prewarm(t,{interactive:true});}},{passive:true});

@@ -611,7 +611,9 @@ export function relayRegionKept(base, { odds = 1, samples = 0 } = {}) {
   const id = String(base || '');
   const de = id.includes('relay-de.');
   const eu = id.includes('relay-eu.');
-  if (!de && !eu) return true;
+  // 5.8.1: any other relay region that keeps losing on this phone (under 35% after 8+ tries) is skipped too; the
+  // main server is never skipped.
+  if (!de && !eu) return !/relay-/.test(id) || samples < 8 || odds >= 0.35;
   if (samples < 1.5) return true;
   return de ? odds >= 0.5 : odds >= 0.55;
 }

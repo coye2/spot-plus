@@ -17,6 +17,9 @@ export function ensure(){
  state.phase='loading';emit();
  loading=(async()=>{
   try{
+   // 5.8.1: the one-time 44 MB download waits while a song is loading, so it never slows a song's start.
+   const player=await import('./player.js').catch(()=>null);
+   for(let i=0;i<20&&player?.getContinuityState?.().loading;i++)await new Promise(r=>setTimeout(r,1500));
    const {Phonon}=await import('./vendor/phonon/phonon.js');
    const t0=performance.now();
    tts=await Phonon.load({progress:(p)=>{state.percent=Math.round(p);emit();}});

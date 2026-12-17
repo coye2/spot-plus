@@ -265,7 +265,7 @@ export async function sayNatural(text,{deadline=8000,hold=true}={}){
   logPlayback(`DJ voice: ${hostById(id).name} speaking (${state.responseMs} ms to start)`);
   // While the DJ talks, no song plays over it: one that starts now (it was still loading) is paused on iPhone, or
   // turned down elsewhere, and carries on when the DJ is done (5.7.2).
-  guard=()=>{if(mine!==sequence)return;if(IOS){if(player.isPlaying()){if(pausedOn==null)pausedOn=player.current()?.id??null;player.pause();}}else player.duck('dj',true);};
+  guard=()=>{if(mine!==sequence)return;if(IOS){if(player.isPlaying()&&player.getContinuityState().phase==='PLAYING'){ /* 5.8.1: a song still loading keeps loading; it's paused once it's actually playing */if(pausedOn==null)pausedOn=player.current()?.id??null;player.pause();}}else player.duck('dj',true);};
   player.on('state',guard);
   await playBlob(result.blob,mine);spoke=true;return true;
  }catch(error){logPlayback(`DJ voice: couldn’t play (${error?.message||error})`);if(mine===sequence){state.error=error?.message||'';emit();}return spoke;}

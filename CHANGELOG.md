@@ -2,6 +2,16 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.8.1 — Smoother playback, a polished DJ page and back arrows
+_2026-12-13_
+
+- Songs that start while the DJ is talking keep loading instead of starting over, so skipping during the DJ is much smoother on iPhone.
+- Spot+ now stops using a server region that keeps failing on your phone, so songs start faster and stall less.
+- The DJ's voice downloads only when no song is loading, so it never slows a song down.
+- The DJ page is cleaner: a tidy host button, a proper Ask box, ideas that scroll to the edge and a simple three-step guide.
+- Every page now has a back arrow at the top, except Home, Search and Library.
+- Spot+ opens faster: the full update history now loads only when you open What's new.
+
 ## 5.8.0 — Your DJ now talks with an on-device voice
 _2026-12-13_
 

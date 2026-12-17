@@ -8,7 +8,7 @@ const west = 'https://spot-plus-relay-west.pwr97pnmkn.workers.dev';
 
 test('a relay with no history on this phone is still asked', () => {
   assert.equal(relayRegionKept(de, { odds: 0.2, samples: 0 }), true);
-  assert.equal(relayRegionKept(west, { odds: 0.2, samples: 8 }), true);
+  assert.equal(relayRegionKept(west, { odds: 0.2, samples: 3 }), true);
 });
 
 test('Germany is left out after it has been losing, and Europe rests when its answers are poor', () => {
@@ -16,4 +16,10 @@ test('Germany is left out after it has been losing, and Europe rests when its an
   assert.equal(relayRegionKept(de, { odds: 0.8, samples: 10 }), true);
   assert.equal(relayRegionKept(eu, { odds: 0.44, samples: 10 }), false);
   assert.equal(relayRegionKept(eu, { odds: 0.7, samples: 10 }), true);
+});
+
+test('any relay that keeps losing on this phone is skipped, but never the main server', () => {
+  assert.equal(relayRegionKept(west, { odds: 0.32, samples: 10 }), false);
+  assert.equal(relayRegionKept(west, { odds: 0.58, samples: 10 }), true);
+  assert.equal(relayRegionKept('https://spot-plus-canvas.pwr97pnmkn.workers.dev', { odds: 0.1, samples: 20 }), true);
 });

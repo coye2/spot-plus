@@ -1,6 +1,14 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.8.1', date: '2026-12-13', title: 'Smoother playback, a polished DJ page and back arrows', items: [
+    'Songs that start while the DJ is talking keep loading instead of starting over, so skipping during the DJ is much smoother on iPhone.',
+    'Spot+ now stops using a server region that keeps failing on your phone, so songs start faster and stall less.',
+    "The DJ's voice downloads only when no song is loading, so it never slows a song down.",
+    'The DJ page is cleaner: a tidy host button, a proper Ask box, ideas that scroll to the edge and a simple three-step guide.',
+    'Every page now has a back arrow at the top, except Home, Search and Library.',
+    "Spot+ opens faster: the full update history now loads only when you open What's new.",
+  ]},
   {version: '5.8.0', date: '2026-12-13', title: 'Your DJ now talks with an on-device voice', items: [
     "The DJ's voice is now made right on your phone: more human, no account, and nothing sent anywhere. It downloads once (about 44 MB) the first time you start the DJ; until then, the DJ uses the server voice.",
     "Every host has their own voice, and Milo and Ollie are still here. Mia and Jack now sound British, because the new voices don't have an Australian accent yet.",
