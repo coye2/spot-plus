@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.8.6 — Skipping while the DJ talks, and fewer slow servers
+_2026-12-13_
+
+- Fixed: skipping to a song right as the DJ starts talking could stop that song from loading. It now keeps loading and waits for the DJ.
+- Spot+ now sticks with the most reliable server instead of a weaker one that happened to prepare the song first, so songs start faster.
+
 ## 5.8.5 — Your place is kept when you lock your phone
 _2026-12-13_
 

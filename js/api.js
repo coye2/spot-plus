@@ -732,9 +732,12 @@ export function retryRelaySource(source, trackId, triedUrls = []) {
 /** Called with (trackId, region) when a region is found to have a song ready. */
 export const onRelayReady = (fn) => { relayReadyListeners.add(fn); return () => relayReadyListeners.delete(fn); };
 const relayUrl = (region, id, alt, fmt) => `${region}/yta?id=${id}&fmt=${fmt}${alt.length ? '&alt=' + alt.join(',') : ''}`;
+// The best odds among regions that are up and awake (a warmed region much worse than this isn't worth its head start).
+const bestRegionOdds = () => Math.max(0, ...relayRegionsUp().filter((b) => !regionResting(b) && keepRegion(b)).map(regionOdds));
 function warmRegion(trackId) {
   const w = relayWarm.get(trackId);
-  return w && w.until > Date.now() && regionsUp.has(w.region) && !regionResting(w.region) && !refusedFor(trackId, w.region) ? w.region : '';
+  // 5.8.5: a region that keeps losing on this phone isn't used just because it warmed the song (relay-west at 31%).
+  return w && w.until > Date.now() && regionsUp.has(w.region) && !regionResting(w.region) && !refusedFor(trackId, w.region) && keepRegion(w.region) && regionOdds(w.region) >= bestRegionOdds() - 0.2 ? w.region : '';
 }
 /**
  * Asks the relay in a few regions at once (HEAD: the worker resolves the link and checks the first bytes, then

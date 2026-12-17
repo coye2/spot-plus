@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.8.6 (2026-12-13): Skipping while the DJ talks, and fewer slow servers
+5.8.6: owner's 5.8.4 report (15:12). (1) sayNatural's own start-of-speech pause still paused a BUFFERING song on iOS (Figure You Out: BUFFERING→PAUSED at 'Jack speaking', then USER_PAUSED code 4): now only when phase PLAYING; the 'state' guard pauses it once it plays. (2) warmRegion() ignored keepRegion and odds: relay-west (31%) and eu (41%) served first while canvas was 77%. Now requires keepRegion and odds ≥ best − 0.2 (bestRegionOdds).
+
 ## 5.8.5 (2026-12-13): Your place is kept when you lock your phone
 5.8.5: 5.8.4 report confirmed the blob fix (Follows: 55 ms hand-off). Can't Lie (ytrelay/memory) restarted at 0 after hand-off: iOS ignored #t. handOffToPlainElement now also seeks on loadedmetadata/canplay/playing when >0.75 s off (blob: never gets a fragment). The ~1.4 s gap at screen off is the hand-off itself, which only happens when fx/DSP capture the element (some effect on; all default off). Report gains an 'Audio effects:' line (dsp + fx) to confirm which.
 

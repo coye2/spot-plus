@@ -260,7 +260,8 @@ export async function sayNatural(text,{deadline=8000,hold=true}={}){
   if(result?.unavailable)return false;
   if(result?.error)throw result.error;
   if(document.hidden)return false;
-  if(IOS&&hold&&player.isPlaying()){pausedOn=player.current()?.id??null;player.pause();}else player.duck('dj',true);
+  // 5.8.5: a song still loading isn't paused (that kills its download on iPhone); the guard below pauses it once it plays.
+  if(IOS&&hold&&player.isPlaying()&&player.getContinuityState().phase==='PLAYING'){pausedOn=player.current()?.id??null;player.pause();}else if(!IOS)player.duck('dj',true);
   state.lastVoice=hostById(id).name;state.responseMs=Math.round(performance.now()-started);setPhase('speaking');
   logPlayback(`DJ voice: ${hostById(id).name} speaking (${state.responseMs} ms to start)`);
   // While the DJ talks, no song plays over it: one that starts now (it was still loading) is paused on iPhone, or
