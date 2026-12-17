@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.5.4', date: '2026-12-13', title: 'Safer song changes with the screen off', items: [
+    "With the screen off on iPhone, the next song is now queued the moment it fits in the iPhone's audio memory. Before, it was tried only every 30 seconds, so a long next song could miss its chance and the music could stop between songs.",
+    "The playback report no longer repeats 'no room to queue' every 30 seconds. It says it once per song, and again only if a song still doesn't fit near the end.",
+  ]},
   {version: '5.5.3', date: '2026-12-13', title: 'Your DJ talks again', items: [
     'Fixed: the DJ was silent on iPhone. Its voice now plays through its own audio channel that your tap on Start DJ or the DJ button unlocks, which iPhone allows alongside your music.',
     "On iPhone the DJ talks between songs: the music pauses for a few seconds while the DJ introduces the next set, then carries on. iPhone doesn't let web apps turn music down, so this keeps the DJ clear instead of talking over a loud song. On other devices the music just gets quieter.",

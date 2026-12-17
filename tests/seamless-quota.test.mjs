@@ -159,3 +159,11 @@ test('a delayed quota retry cannot append the skipped song to a replacement buff
   await pending;
   assert.equal(st.sb.buffered.length, 0);
 });
+
+test('a song that does not fit yet is tried again sooner as the current song ends', async () => {
+  const {roomRetryMs} = await import('../js/seamless-stream.js');
+  assert.equal(roomRetryMs(200), 30000);
+  assert.equal(roomRetryMs(90), 10000);
+  assert.equal(roomRetryMs(20), 3000);
+  assert.ok(roomRetryMs(0) <= 3000);
+});

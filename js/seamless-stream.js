@@ -54,6 +54,12 @@ export function continueUrl(u, vid) {
   } catch { return u; }
 }
 
+/** How long to wait before trying to queue the next song again, given the seconds left in the current one. */
+export function roomRetryMs(left) {
+  if (!(left > 0)) return 2000;
+  return left > 120 ? 30000 : left > 45 ? 10000 : 3000;
+}
+
 export class SeamlessStream {
   /**
    * @param {object} hooks
@@ -303,8 +309,13 @@ export class SeamlessStream {
       if (!isQuota(e) || !upcoming) throw e;
       if (gen !== this.generation || !this.sb) return;
       try { this.sb.timestampOffset = this.bufferedEnd(); } catch { /* updating */ }
-      this.noRoom = {key, until: Date.now() + 30000};
-      this.hooks.log?.(`gapless: no room to queue "${meta.title || key}" yet, trying again in 30 s`);
+      // Room frees as the current song plays. Try again sooner as its end nears, so the next song is queued the moment
+      // it fits: with the screen off, iOS may not let a song start any other way (5.5.4).
+      const left = this.current ? this.current.end - this.rawTime() : 60, wait = roomRetryMs(left);
+      const again = this.noRoom?.key === key;
+      this.noRoom = {key, until: Date.now() + wait, warned: again && !!this.noRoom.warned};
+      if (!again) this.hooks.log?.(`gapless: no room to queue "${meta.title || key}" yet, trying again as the song plays`);
+      else if (left < 30 && !this.noRoom.warned) { this.noRoom.warned = true; this.hooks.log?.(`gapless: still no room for "${meta.title || key}" with ${Math.round(left)} s left`); }
       return;
     }
     if (gen !== this.generation) return;

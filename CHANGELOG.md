@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.5.4 — Safer song changes with the screen off
+_2026-12-13_
+
+- With the screen off on iPhone, the next song is now queued the moment it fits in the iPhone's audio memory. Before, it was tried only every 30 seconds, so a long next song could miss its chance and the music could stop between songs.
+- The playback report no longer repeats 'no room to queue' every 30 seconds. It says it once per song, and again only if a song still doesn't fit near the end.
+
 ## 5.5.3 — Your DJ talks again
 _2026-12-13_
 

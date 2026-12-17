@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.5.4 (2026-12-13): Safer song changes with the screen off
+5.5.4: seamless-stream roomRetryMs(left): 30 s while over 2 min of the current song is left, 10 s under 2 min, 3 s under 45 s (seamlessFeed polls on timeupdate). One log line per song plus a warning under 30 s left. From the 2026-12-16 report: the next song always fit 80–130 s before the end. Relays reviewed and left as they are: starts 0.05–1.5 s with no failures; the adaptive ranking already puts refused regions last.
+
 ## 5.5.3 (2026-12-13): Your DJ talks again
 5.5.3: DJ speech plays via its own AudioContext (dj-voice unlockAudio/playBlob/sayNatural), unlocked on Start DJ, Switch it up, the NP DJ button and Pick your DJ. iOS: player.pause() while speaking and player.toggle() after, only for the same song (player.duck sets audio.volume, which iOS ignores). startSession speaks hello+intro before playList when the voice is ready (deadline 9 s). Hello pre-made in background (dj.js nextHello/readyHello) when voice ready; viewDJ calls ensureNatural. dj-script sayable() cleans titles. Default host daylight (af_heart). Playback log lines start 'DJ voice:'. Measured in desktop Chromium: hello plays 0 ms after tap when pre-made. Not verified on iPhone: Kokoro generation speed (gaps between sentences if slower than real time).
 
