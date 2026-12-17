@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.8.5', date: '2026-12-13', title: 'Your place is kept when you lock your phone', items: [
+    'Fixed: a song could restart from 0:00 after you locked your iPhone. It now carries on from the same second.',
+    'The playback report now lists which audio effects are on, since an effect makes the song switch players when the screen locks.',
+  ]},
   {version: '5.8.4', date: '2026-12-13', title: 'Downloaded songs keep playing when you leave the app', items: [
     'Fixed: a downloaded song stopped when you left Spot+ or locked your iPhone. It now keeps playing in the background.',
     'If a downloaded song ever stops mid-song, Spot+ opens it again from the same spot instead of giving up.',

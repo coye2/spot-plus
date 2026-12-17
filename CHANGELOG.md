@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.8.5 — Your place is kept when you lock your phone
+_2026-12-13_
+
+- Fixed: a song could restart from 0:00 after you locked your iPhone. It now carries on from the same second.
+- The playback report now lists which audio effects are on, since an effect makes the song switch players when the screen locks.
+
 ## 5.8.4 — Downloaded songs keep playing when you leave the app
 _2026-12-13_
 

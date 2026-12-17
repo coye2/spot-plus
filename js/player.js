@@ -1176,19 +1176,16 @@ function handOffToPlainElement(old, plain) {
   plain.preload = 'auto';
   plain.volume = old.volume;
   ensureAudioAttached(plain);
-  // A media fragment starts the new element at the same second without waiting for metadata.
   // A media fragment starts the new element at the same second without waiting for metadata. Safari rejects a
   // fragment on a blob: address (a downloaded or in-memory song: "unsupported", media code 4, 5.8.3 report), so
   // those load plain and jump to the second once the element knows the song's length.
   const base = src.split('#')[0];
-  if (/^blob:/.test(base)) {
-    plain.src = base;
-    const seekTo = Math.max(0, at + 0.05);
-    const jump = () => { try { if (Math.abs((plain.currentTime || 0) - seekTo) > 0.5) plain.currentTime = seekTo; } catch { /* not seekable yet */ } };
-    if ((plain.readyState || 0) >= 1) jump(); else plain.addEventListener?.('loadedmetadata', jump, { once: true });
-  } else {
-    plain.src = `${base}#t=${Math.max(0, at + 0.05).toFixed(2)}`;
-  }
+  const seekTo = Math.max(0, at + 0.05);
+  plain.src = /^blob:/.test(base) ? base : `${base}#t=${seekTo.toFixed(2)}`;
+  // iPhone can ignore both the fragment and a seek made too early (a song restarted from 0:00 at screen off,
+  // 5.8.4 report), so the spot is set again when the song is ready and when it starts.
+  const jump = () => { try { if (Math.abs((plain.currentTime || 0) - seekTo) > 0.75) plain.currentTime = seekTo; } catch { /* not seekable yet */ } };
+  if (seekTo > 0.5) for (const ev of ['loadedmetadata', 'canplay', 'playing']) plain.addEventListener?.(ev, jump, { once: true });
   audio = plain;
   el = audio;
   bindAudio(audio);

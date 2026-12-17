@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.8.5 (2026-12-13): Your place is kept when you lock your phone
+5.8.5: 5.8.4 report confirmed the blob fix (Follows: 55 ms hand-off). Can't Lie (ytrelay/memory) restarted at 0 after hand-off: iOS ignored #t. handOffToPlainElement now also seeks on loadedmetadata/canplay/playing when >0.75 s off (blob: never gets a fragment). The ~1.4 s gap at screen off is the hand-off itself, which only happens when fx/DSP capture the element (some effect on; all default off). Report gains an 'Audio effects:' line (dsp + fx) to confirm which.
+
 ## 5.8.4 (2026-12-13): Downloaded songs keep playing when you leave the app
 5.8.4: handOffToPlainElement used src#t=<sec> for the new element; Safari rejects a media fragment on a blob: URL (media code 4 → UNSUPPORTED_CODEC, offline-blob, hidden; owner's 5.8.3 report, twice on Bowser's Castle at 12 s and 17 s right at screen off). blob: sources now load plain and set currentTime on loadedmetadata. Recovery: offline-blob failing mid-song (recoveryPosition > 1) reloads once at the same position (was straight to FAILED, recoveries 0/2). Start-of-song failures unchanged (tests 317/318). Not yet confirmed on the iPhone.
 
