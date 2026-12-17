@@ -1,7 +1,11 @@
 // Voice Lab (5.7.5): a blind A/B between the DJ's cloud voice (Aura) and Phonon 31M running on the phone.
 // Nothing here changes the DJ; the score stays on this device.
-import {HOSTS} from './dj-hosts.js';
-import {line,forVoice} from './dj-script.js';
+// Namespace imports: a phone whose Spot+ files are a version behind still loads this page (5.7.5 fix).
+import * as hosts from './dj-hosts.js';
+import * as script from './dj-script.js';
+const HOSTS=hosts.HOSTS||[],line=script.line||(()=>'');
+const forVoice=(t)=>String(t||'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/Spot\+/g,'Spot Plus').replace(/\s&\s/g,' and ')
+ .replace(/\b([A-Z][A-Z']{3,})\b/g,(w)=>w[0]+w.slice(1).toLowerCase()).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').replace(/\s{2,}/g,' ').trim();
 
 const VOICE_BASE='https://spot-plus-canvas.pwr97pnmkn.workers.dev';
 const $=(id)=>document.getElementById(id);
