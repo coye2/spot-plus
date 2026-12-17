@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.7.5', date: '2026-12-13', title: 'Voice Lab: blind-test a new on-device DJ voice', items: [
+    "New Voice Lab page (voice-lab.html): the same DJ line read by today's DJ voice and by Phonon, a new voice that runs on your phone with no account. You don't know which is which; pick the more human one and keep score.",
+  ]},
   {version: '5.7.4', date: '2026-12-13', title: 'A steadier, clearer DJ voice', items: [
     'Every DJ line is brought to a steady, radio-like volume, so the DJ is as easy to hear as your music, with no clicks at the start or end.',
     "The DJ reads song names the way a person would: all-caps titles like PILLOWTALK aren't spelled out letter by letter anymore, and symbols like & are read as words.",

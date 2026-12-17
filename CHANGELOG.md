@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.7.5 — Voice Lab: blind-test a new on-device DJ voice
+_2026-12-13_
+
+- New Voice Lab page (voice-lab.html): the same DJ line read by today's DJ voice and by Phonon, a new voice that runs on your phone with no account. You don't know which is which; pick the more human one and keep score.
+
 ## 5.7.4 — A steadier, clearer DJ voice
 _2026-12-13_
 

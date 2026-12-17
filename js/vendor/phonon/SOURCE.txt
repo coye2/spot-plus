@@ -1,0 +1,1 @@
+blixt/phonon 36e7e5eff820733be38e9df19ccf58ae891bd45c (2026-11-04), Apache-2.0. Model: gradium/phonon-31m-en, Apache-2.0, downloaded from Hugging Face at run time.

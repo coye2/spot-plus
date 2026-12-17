@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: data: https:; connect-src 'self' https: blob: data:; worker-src 'self' blob:; img-src 'self' data:; object-src 'none'; base-uri 'self'">
+<meta name="theme-color" content="#0b0b0c">
+<title>Spot+ Voice Lab</title>
+<style>
+ :root{color-scheme:dark;--bg:#0b0b0c;--card:#17171a;--line:#2a2a2f;--ink:#f4f4f5;--dim:#a1a1aa;--mark:#1ed760}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom))}
+ main{max-width:520px;margin:0 auto;display:grid;gap:14px}
+ h1{font-size:26px;margin:4px 0 0}
+ p{margin:0;color:var(--dim)}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+ label{display:grid;gap:6px;font-size:14px;color:var(--dim)}
+ select{font:inherit;color:var(--ink);background:#0f0f11;border:1px solid var(--line);border-radius:12px;padding:11px}
+ .line{font-size:18px;color:var(--ink);min-height:52px}
+ .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ button{font:inherit;font-weight:650;border:0;border-radius:999px;padding:14px;color:var(--ink);background:#26262b}
+ button.play{display:flex;align-items:center;justify-content:center;gap:8px}
+ button.pick{background:var(--mark);color:#04140a}
+ button:disabled{opacity:.45}
+ .status{font-size:14px;color:var(--dim);min-height:20px}
+ .reveal{font-size:15px;color:var(--ink)}
+ .tally{display:flex;justify-content:space-between;font-size:15px}
+ .bar{height:8px;border-radius:9px;background:#26262b;overflow:hidden}.bar i{display:block;height:100%;background:var(--mark);width:0}
+</style>
+</head>
+<body>
+<main>
+ <h1>Voice Lab</h1>
+ <p>Two voices read the same DJ line. You don't know which is which. Pick the one that sounds more human, then see who it was.</p>
+
+ <section class="card">
+  <label>DJ host (today's voice)<select id="host"></select></label>
+  <label>On-device voice to compare<select id="pvoice"><option>Loading the on-device voice…</option></select></label>
+  <div class="status" id="load">The on-device voice downloads once (about 44 MB), then it's saved on this phone.</div>
+ </section>
+
+ <section class="card">
+  <div class="line" id="text"></div>
+  <div class="row">
+   <button class="play" id="play1" disabled>▶ Voice 1</button>
+   <button class="play" id="play2" disabled>▶ Voice 2</button>
+  </div>
+  <div class="row">
+   <button class="pick" id="pick1" disabled>Voice 1 is better</button>
+   <button class="pick" id="pick2" disabled>Voice 2 is better</button>
+  </div>
+  <div class="reveal" id="reveal"></div>
+  <button id="next">New line</button>
+  <div class="status" id="status"></div>
+ </section>
+
+ <section class="card">
+  <div class="tally"><span>Today's voice</span><b id="tA">0</b></div>
+  <div class="bar"><i id="bA"></i></div>
+  <div class="tally"><span>On-device voice</span><b id="tP">0</b></div>
+  <div class="bar"><i id="bP"></i></div>
+  <button id="reset">Reset score</button>
+ </section>
+
+ <p><a href="./" style="color:var(--mark)">Back to Spot+</a></p>
+ <p style="font-size:12px">On-device voice: Phonon 31M by Gradium (Apache 2.0), run with blixt/phonon (Apache 2.0). Licenses are in js/vendor/phonon.</p>
+</main>
+<script type="module" src="js/voice-lab.js"></script>
+</body>
+</html>
