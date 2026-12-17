@@ -1,0 +1,13 @@
+/* 5.7: one of twelve colors on any layout (Settings › Look, the color dots under a layout). It recolors the layout's own
+   accent: --mark on most layouts, --signal and --day on Studio layouts, with readable text on top (--play-ink). Set by
+   ui-engine.js as --ui-tint (dark paper), --ui-tint-day (light paper) and their ink colors. */
+html body[data-tint][data-tint]{--mark:var(--ui-tint);--signal:var(--ui-tint);--day:var(--ui-tint-day);--play-ink:var(--ui-tint-ink);--accent:var(--ui-tint)}
+html body[data-tint][data-tint][data-mode=light]{--mark:var(--ui-tint-day);--signal:var(--ui-tint-day);--play-ink:var(--ui-tint-day-ink);--accent:var(--ui-tint-day)}
+/* The color shows where you look: the play button, the selected Now Playing tab and the progress bar. */
+html body[data-tint][data-tint] #np .icon.play.huge{background:var(--mark)!important;color:var(--play-ink)!important}
+html body[data-tint][data-tint] #np :is(.np-tabs,.np-modes,.np-switch) :is(button,a):is(.on,[aria-selected=true],[aria-pressed=true]){background:var(--mark)!important;color:var(--play-ink)!important;border-color:var(--mark)!important}
+html body[data-tint][data-tint] #np .np-seek input{accent-color:var(--mark)}
+html body[data-tint][data-tint] .trow.playing :is(.ttitle,.tname){color:var(--mark)!important}
+/* Glass keeps its see-through play button; the icon takes the color. Amp's LCD text follows it too. */
+html body[data-tint][data-tint][data-ui=glass] #np .icon.play.huge{background:transparent!important;color:var(--mark)!important}
+html body[data-tint][data-tint][data-ui=amp]{--lcd-ink:var(--mark)}

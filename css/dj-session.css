@@ -79,3 +79,14 @@
 /* Home: the DJ starts from the request bar */
 .dj-pill-play{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px 0 9px;border-radius:99px;border:0;background:#1ed760;color:#000;font-weight:800;font-size:13px}
 .dj-pill-play svg{width:16px;height:16px;fill:currentColor}
+/* 5.7: the DJ talking on Now Playing: subtitles above the pill, dots that pulse on the button */
+.np-dj{position:relative;flex-wrap:wrap}
+.np-dj-says{flex:1 1 100%;order:-1;margin:0 0 8px;padding:10px 14px;border-radius:16px 16px 16px 6px;background:rgba(10,14,12,.62);color:#fff;font-size:14.5px;line-height:1.38;font-weight:600;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #1ed76040;max-height:5.6em;overflow:hidden;animation:djSays .28s ease-out}
+.np-dj-says[hidden]{display:none}
+@keyframes djSays{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.np-dj[data-talking=true] .np-dj-btn{box-shadow:0 0 0 0 rgba(30,215,96,.55);animation:djTalk 1.1s ease-out infinite}
+.np-dj[data-talking=true] .np-dj-btn .dj-dots svg{animation:djDots .55s ease-in-out infinite alternate}
+.np-dj[data-talking=true] .np-dj-why{background:#1ed760;color:#04140a}
+@keyframes djTalk{0%{box-shadow:0 0 0 0 rgba(30,215,96,.5)}100%{box-shadow:0 0 0 14px rgba(30,215,96,0)}}
+@keyframes djDots{from{transform:scale(.92)}to{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.np-dj[data-talking=true] .np-dj-btn,.np-dj[data-talking=true] .np-dj-btn .dj-dots svg,.np-dj-says{animation:none}}

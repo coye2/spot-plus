@@ -1866,6 +1866,24 @@ export function reportChoppy(source){if(source?.fast&&source.instance){choppy.se
 // H.264 video itags by height: plays everywhere, including iPhone.
 export const VIDEO_ITAGS={1080:137,720:136,480:135,360:134};
 /** Loops, fast path: one cached search for the official video, then a fixed address on a server that works for you. */
+/* 5.7 Music videos: the song's official video, to watch in full with its own sound (not the silent background loop). */
+const mvCache=new Map();
+export async function findMusicVideo(track,{signal}={}){
+  if(!track?.title||!track?.artist)return null;
+  const key=JSON.stringify([track.searchTitle||track.title,track.artist]);
+  const hit=mvCache.get(key);if(hit&&hit.expires>Date.now())return hit.value;
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6000);
+  try{
+    const r=await fetch(MATCH_ENDPOINT+'?type=video&q='+encodeURIComponent(query(track)+' official music video'),{signal:signal?AbortSignal.any([signal,ctl.signal]):ctl.signal,credentials:'omit'});
+    if(!r.ok)return null;
+    const m=matchMusicVideo((await r.json()).items||[],track);
+    const value=m?{videoId:m.id,title:m.title,duration:+m.duration||0}:null;
+    mvCache.set(key,{value,expires:Date.now()+(value?60:10)*60e3});if(mvCache.size>80)mvCache.delete(mvCache.keys().next().value);
+    return value;
+  }catch{return null;}finally{clearTimeout(timer);}
+}
+/** A direct video file with sound (360p), for videos that can't play in the embedded player. */
+export function musicVideoFile(videoId){const base=lastGood().invidious||INV_FALLBACK[0];return /^[\w-]{11}$/.test(videoId)&&base?`${base}/latest_version?id=${videoId}&itag=18&local=true`:'';}
 export async function fastVideoLoop(track,{signal,skip=[],target=720}={}){
   const base=lastGood().invidious;
   if(!base||skip.includes(base)||(failedInstances.get(base)||0)>Date.now()||matchDown>Date.now())return null;

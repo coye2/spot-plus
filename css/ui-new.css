@@ -1,0 +1,81 @@
+/* 5.7: four new layouts, each after a well-known look (names of our own).
+   Deck     club DJ deck: the cover sits in a jog wheel, LCD readouts, square cue-style buttons.
+   Pivot    mid-2000s media player: huge lowercase type that runs off the screen, flat black, one bright color.
+   Terminal green phosphor CRT: monospace text, scanlines, block buttons.
+   Polaroid an instant photo on warm paper, with a handwritten caption. */
+
+/* ---------- Deck ---------- */
+body[data-ui=deck]{--paper:#0e0f11;--panel:#1a1c20;--ink:#eef0f3;--secondary:#9aa1ad;--rule:#ffffff14;--mark:#ff5a1f;--play-ink:#120600;--lcd:#06141a;--lcd-ink:#5ff0ff}
+body[data-ui=deck][data-mode=light]{--paper:#e9ebee;--panel:#f7f8fa;--ink:#121418;--secondary:#4a515c;--rule:#0000001a;--mark:#d23f00;--play-ink:#fff;--lcd:#0b1d24;--lcd-ink:#5ff0ff}
+body[data-ui=deck] #np[data-mode=art] .np-art{border-radius:50%!important;height:min(100%,32dvh)!important;outline:14px solid #1d2026;outline-offset:0;box-shadow:0 0 0 15px #2b2f37,0 0 0 26px #15171b,0 0 0 27px var(--mark),0 18px 40px #0009!important;margin-block:30px}
+body[data-ui=deck][data-mode=light] #np[data-mode=art] .np-art{outline-color:#2a2e36;box-shadow:0 0 0 15px #3a3f49,0 0 0 26px #22252b,0 0 0 27px var(--mark),0 18px 40px #0004!important}
+body[data-ui=deck] #np[data-playing=true][data-mode=art] #npArt{animation:deckSpin 3.6s linear infinite}
+@keyframes deckSpin{to{transform:rotate(360deg)}}
+body[data-ui=deck] #np .np-info{background:var(--lcd);border-radius:6px;padding:10px 12px;box-shadow:inset 0 0 0 1px #ffffff12,inset 0 2px 10px #000c}
+body[data-ui=deck] #np #npTitle{font-family:ui-monospace,Menlo,monospace!important;color:var(--lcd-ink)!important;letter-spacing:.06em;text-transform:uppercase;font-size:18px!important;text-shadow:0 0 8px color-mix(in srgb,var(--lcd-ink) 55%,transparent)}
+body[data-ui=deck] #np #npArtist{font-family:ui-monospace,Menlo,monospace!important;color:color-mix(in srgb,var(--lcd-ink) 70%,#000)!important;letter-spacing:.08em;text-transform:uppercase;font-size:12px!important}
+body[data-ui=deck] #np .np-ctrls .icon{border-radius:8px!important;background:var(--panel)!important;box-shadow:inset 0 -3px 0 #0006,0 1px 0 #ffffff10!important}
+body[data-ui=deck] #np .icon.play.huge{border-radius:50%!important;background:var(--mark)!important;color:var(--play-ink)!important;box-shadow:0 0 0 4px #ffffff10,0 0 18px color-mix(in srgb,var(--mark) 55%,transparent)!important}
+body[data-ui=deck] #np .np-seek input{accent-color:var(--mark)}
+body[data-ui=deck] #np .np-seek{font-family:ui-monospace,Menlo,monospace}
+body[data-ui=deck] .trow.playing :is(.ttitle,.tname){color:var(--mark)!important}
+.ui-mini-deck{background:#0e0f11;color:#ff5a1f}
+
+/* ---------- Pivot ---------- */
+body[data-ui=pivot]{--paper:#000;--panel:#151515;--ink:#fff;--secondary:#a7a7a7;--rule:#ffffff1c;--mark:#ff2a93;--play-ink:#fff}
+body[data-ui=pivot][data-mode=light]{--paper:#fff;--panel:#f1f1f1;--ink:#000;--secondary:#555;--rule:#0000001c;--mark:#d6006f;--play-ink:#fff}
+body[data-ui=pivot] :is(h1,h2){font-weight:300!important;letter-spacing:-.04em;text-transform:lowercase}
+body[data-ui=pivot] h1{font-size:clamp(44px,13vw,64px)!important;margin-left:-3px}
+body[data-ui=pivot] :is(.chip,.card img,.sheet-panel,.searchbox){border-radius:0!important}
+body[data-ui=pivot] .nav>a.on{color:var(--mark)}
+body[data-ui=pivot] #np[data-mode=art] .np-art{border-radius:0!important;height:min(100%,30dvh)!important;margin-left:0!important}
+body[data-ui=pivot] #np[data-mode=art] .np-body{justify-content:flex-start!important}
+body[data-ui=pivot] #np .np-info{overflow:hidden}
+body[data-ui=pivot] #np #npTitle{font-weight:300!important;letter-spacing:-.05em;text-transform:lowercase;font-size:clamp(46px,15vw,72px)!important;line-height:.95;white-space:nowrap;overflow:hidden!important;text-overflow:clip!important;margin-left:-4px;max-width:calc(100% - 44px);-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}
+body[data-ui=pivot] #np #npArtist{font-weight:600!important;text-transform:lowercase;color:var(--mark)!important;font-size:17px!important}
+body[data-ui=pivot] #np .np-top .np-label{text-transform:lowercase;letter-spacing:0;font-weight:400;font-size:15px}
+body[data-ui=pivot] #np .icon.play.huge{border-radius:50%!important;background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2.5px var(--ink)!important}
+body[data-ui=pivot] #np .np-ctrls .icon:not(.huge){color:var(--ink)!important}
+body[data-ui=pivot] #np .np-seek input{accent-color:var(--mark)}
+body[data-ui=pivot] #np .np-tabs :is(button,a){text-transform:lowercase;border-radius:0!important}
+body[data-ui=pivot] .trow.playing :is(.ttitle,.tname){color:var(--mark)!important}
+.ui-mini-pivot{background:#000;color:#ff2a93}
+
+/* ---------- Terminal ---------- */
+body[data-ui=terminal]{--paper:#020803;--panel:#071408;--ink:#7dff8f;--secondary:#3fbf55;--rule:#7dff8f26;--mark:#b9ffc4;--play-ink:#021003;--term:"VT323",ui-monospace,Menlo,monospace}
+body[data-ui=terminal][data-mode=light]{--paper:#071408;--panel:#0b1e0d}
+body[data-ui=terminal] :is(h1,h2,h3,b,.ttitle,.tname,#npTitle,#npArtist,.nav span,.chip){font-family:var(--term)!important;letter-spacing:.02em}
+body[data-ui=terminal] h1{font-size:34px!important;text-transform:uppercase}
+body[data-ui=terminal] h1::before{content:"> "}
+body[data-ui=terminal] :is(.chip,.card img,.sheet-panel,.searchbox,.icon){border-radius:0!important}
+body[data-ui=terminal] .card img{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.4) contrast(1.05) brightness(.85)}
+body[data-ui=terminal]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147482000;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000038 2px 3px);mix-blend-mode:multiply}
+body[data-ui=terminal] #np[data-mode=art] .np-art{border-radius:0!important;outline:1px solid var(--ink);outline-offset:6px}
+body[data-ui=terminal] #np #npArt{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.6) contrast(1.1) brightness(.9)}
+body[data-ui=terminal] #np #npTitle{font-size:30px!important;text-transform:uppercase;text-shadow:0 0 10px #7dff8f88}
+body[data-ui=terminal] #np #npTitle::after{content:"_";animation:termBlink 1s steps(1) infinite}
+body[data-ui=terminal] #np #npArtist{font-size:20px!important;color:var(--secondary)!important}
+@keyframes termBlink{50%{opacity:0}}
+body[data-ui=terminal] #np .np-ctrls .icon{border-radius:0!important;box-shadow:inset 0 0 0 1px var(--ink)!important;color:var(--ink)!important;background:transparent!important}
+body[data-ui=terminal] #np .icon.play.huge{background:var(--ink)!important;color:var(--play-ink)!important;box-shadow:0 0 16px #7dff8f66!important}
+body[data-ui=terminal] #np .np-seek input{accent-color:var(--ink)}
+body[data-ui=terminal] #np .np-seek{font-family:var(--term);font-size:18px}
+body[data-ui=terminal] #np .np-tabs :is(button,a){font-family:var(--term)!important;font-size:18px!important;border-radius:0!important}
+body[data-ui=terminal] #np .np-tabs :is(button,a):is(.on,[aria-selected=true]){background:var(--ink)!important;color:var(--play-ink)!important}
+body[data-ui=terminal] .trow.playing :is(.ttitle,.tname){color:var(--mark)!important;text-shadow:0 0 8px #7dff8f}
+@media (prefers-reduced-motion:reduce){body[data-ui=terminal] #np #npTitle::after{animation:none}}
+.ui-mini-terminal{background:#020803;color:#7dff8f}
+
+/* ---------- Polaroid ---------- */
+body[data-ui=polaroid]{--paper:#efe6d8;--panel:#fbf7f0;--ink:#2a231c;--secondary:#6b5d4e;--rule:#2a231c1c;--mark:#d2492a;--play-ink:#fff;--hand:"Permanent Marker","Marker Felt",cursive}
+body[data-ui=polaroid][data-mode=dark]{--paper:#1b1713;--panel:#26211b;--ink:#f3ebdf;--secondary:#cdbfae;--rule:#ffffff18;--mark:#ff7a55;--play-ink:#1b1713}
+body[data-ui=polaroid] .card img{border:6px solid #fffdf8;border-bottom-width:22px;border-radius:2px!important;box-shadow:0 6px 16px #0002}
+body[data-ui=polaroid] #np[data-mode=art] .np-art{border-radius:2px!important;background:#fffdf8;padding:12px 12px 56px;box-sizing:content-box;box-shadow:0 18px 40px #0003,0 2px 6px #0002!important;transform:rotate(-2.2deg);height:min(100%,30dvh)!important;overflow:visible!important}
+body[data-ui=polaroid] #np[data-mode=art] .np-art #npArt{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;border-radius:0!important}
+body[data-ui=polaroid] #np[data-mode=art] .np-art::after{content:attr(data-caption);position:absolute;left:14px;right:14px;bottom:14px;font:22px/1 var(--hand);color:#2a231c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+body[data-ui=polaroid] #np #npTitle{font-family:var(--hand)!important;font-weight:400!important;font-size:30px!important;letter-spacing:0}
+body[data-ui=polaroid] #np #npArtist{font-family:Fraunces,Georgia,serif!important;font-style:italic}
+body[data-ui=polaroid] #np .icon.play.huge{background:var(--mark)!important;color:var(--play-ink)!important;box-shadow:0 8px 18px #0002!important}
+body[data-ui=polaroid] #np .np-seek input{accent-color:var(--mark)}
+body[data-ui=polaroid] .trow.playing :is(.ttitle,.tname){color:var(--mark)!important}
+.ui-mini-polaroid{background:#efe6d8;color:#d2492a}

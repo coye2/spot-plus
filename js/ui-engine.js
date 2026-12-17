@@ -12,7 +12,7 @@ export const UI_GROUP_ORDER = Object.freeze([
 
 const CLASSIC_IDS = ['vinyl', 'neon', 'minimal', 'amp', 'pocket', 'tape', 'aero', 'glass', 'stream', 'hifi', 'wave', 'pulse', 'atlas', 'radio', 'jukebox', 'media'];
 
-export const UI_STYLES = Object.freeze({
+const BASE_STYLES = {
   orbit: { id: 'orbit', name: 'Orbit', collection: 'Studio', tagline: 'A circular cover with twin orbital rings and centered controls.', swatch: '#84edce' },
   folio: { id: 'folio', name: 'Folio', collection: 'Studio', tagline: 'A linen gallery mat with a serif caption and a signed edge.', swatch: '#ffbe90' },
   relay: { id: 'relay', name: 'Relay', collection: 'Studio', tagline: 'A side-mounted play key beside the song title.', swatch: '#b7ee62' },
@@ -129,10 +129,38 @@ export const UI_STYLES = Object.freeze({
   bitmap: { id: 'bitmap', name: 'Bitmap', tagline: 'Crisp pixels and a bitmap menu. Album art stays photographic.', collection: 'Modern', swatch: '#14301c' },
   'bitmap-amber': { id: 'bitmap-amber', name: 'Bitmap Amber', tagline: 'Bitmap in amber.', skin: 'bitmap', color: 'amber', collection: 'Modern', swatch: '#e0a040' },
   'bitmap-ice': { id: 'bitmap-ice', name: 'Bitmap Ice', tagline: 'Bitmap in ice blue.', skin: 'bitmap', color: 'ice', collection: 'Modern', swatch: '#7ee0ff' },
+  deck: { id: 'deck', name: 'Deck', tagline: 'A club DJ deck: your cover spins in the jog wheel, with LCD readouts.', collection: 'Modern', swatch: '#ff5a1f' },
+  pivot: { id: 'pivot', name: 'Pivot', tagline: 'Huge lowercase type that runs off the screen, flat black and one bright color.', collection: 'Modern', swatch: '#ff2a93' },
+  terminal: { id: 'terminal', name: 'Terminal', tagline: 'A green phosphor screen: monospace type, scanlines and a blinking cursor.', collection: 'Modern', swatch: '#7dff8f' },
+  polaroid: { id: 'polaroid', name: 'Polaroid', tagline: 'An instant photo on warm paper, captioned by hand.', collection: 'Modern', swatch: '#efe6d8' },
   paper: { id: 'paper', name: 'Paper', tagline: 'A paper screen: high contrast, almost no motion, light on a battery.', collection: 'Modern', swatch: '#f4f1ea' },
   'paper-black': { id: 'paper-black', name: 'Paper Black', tagline: 'Paper in black ink.', skin: 'paper', color: 'black', collection: 'Modern', swatch: '#111111' },
   'paper-warm': { id: 'paper-warm', name: 'Paper Warm', tagline: 'Paper on warm stock.', skin: 'paper', color: 'warm', collection: 'Modern', swatch: '#f3e6d0' },
-});
+};
+/* 5.7: twelve colors for every layout that doesn't already come in a range of finishes. Each recolors the layout's own
+   accent (its --mark, or --signal on Studio layouts), with a deeper shade on light paper and readable text on top. */
+export const TINTS = Object.freeze([
+  {id: 'mint', name: 'Mint', hex: '#4fe3a8', day: '#007a52'}, {id: 'ocean', name: 'Ocean', hex: '#4cc2ff', day: '#00628f'},
+  {id: 'cobalt', name: 'Cobalt', hex: '#7c95ff', day: '#2f45c4'}, {id: 'iris', name: 'Iris', hex: '#a596ff', day: '#5a43c9'},
+  {id: 'violet', name: 'Violet', hex: '#c77dff', day: '#7b2ab8'}, {id: 'berry', name: 'Berry', hex: '#ff5fa2', day: '#b0125b'},
+  {id: 'coral', name: 'Coral', hex: '#ff7f66', day: '#b5361d'}, {id: 'amber', name: 'Amber', hex: '#ffb547', day: '#8f5400'},
+  {id: 'lemon', name: 'Lemon', hex: '#f3e25d', day: '#6e6200'}, {id: 'lime', name: 'Lime', hex: '#b4ec51', day: '#4d7300'},
+  {id: 'ice', name: 'Ice', hex: '#c7ecff', day: '#2f6b8a'}, {id: 'red', name: 'Red', hex: '#ff5a5a', day: '#b3121b'},
+]);
+/** Layouts that keep their own range of finishes, or follow the app theme's color instead. */
+const OWN_COLORS = ['original', 'spotplus', 'pocket', 'wave', 'stick'];
+/** Layouts printed on light paper: their accent is the deeper shade in every mode. */
+export const LIGHT_LAYOUTS = Object.freeze(['aero', 'jukebox', 'cartridge', 'disc', 'mono', 'bloom', 'journal', 'paper', 'polaroid']);
+const tinted = {...BASE_STYLES};
+for (const base of Object.values(BASE_STYLES)) {
+  if (base.skin || base.color || OWN_COLORS.includes(base.id)) continue;
+  for (const t of TINTS) {
+    const id = `${base.id}-t-${t.id}`;
+    tinted[id] = {id, name: `${base.name} ${t.name}`, tagline: `${base.name} in ${t.name.toLowerCase()}.`, skin: base.id, color: `t-${t.id}`, tint: t,
+      ...(base.collection ? {collection: base.collection} : {}), swatch: LIGHT_LAYOUTS.includes(base.id) ? t.day : t.hex};
+  }
+}
+export const UI_STYLES = Object.freeze(tinted);
 
 export const PLAYER_BACKGROUNDS = Object.freeze([
   { id: 'fluid', label: 'Fluid Art', desc: 'Slowly drifting blurred album artwork colors.' },
@@ -191,6 +219,13 @@ const clamp = (n, lo, hi, fallback) => {
 };
 
 /** The layout a finish belongs to. Pocket Blue is Pocket. */
+/** Black or white, whichever reads better on this color. */
+export function inkOn(hex) {
+  const n = parseInt(String(hex).replace('#', ''), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  const L = .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+  return (L + .05) / .05 > 1.05 / (L + .05) ? '#0b0b0b' : '#ffffff';
+}
+
 export function layoutId(uiStyle) {
   const s = UI_STYLES[uiStyle];
   if (!s) return 'original';
@@ -320,6 +355,18 @@ export function applyUIEngine(settings = {}, { doc = globalThis.document, storag
     } else {
       delete root.dataset.finish;
       delete body.dataset.finish;
+    }
+    // A color from the shared range: the layout's accent, a deeper shade for light paper, and text that reads on it.
+    if (chosen?.tint) {
+      const t = chosen.tint, light = LIGHT_LAYOUTS.includes(skin);
+      root.dataset.tint = t.id; body.dataset.tint = t.id;
+      root.style.setProperty('--ui-tint', light ? t.day : t.hex);
+      root.style.setProperty('--ui-tint-day', t.day);
+      root.style.setProperty('--ui-tint-ink', inkOn(light ? t.day : t.hex));
+      root.style.setProperty('--ui-tint-day-ink', inkOn(t.day));
+    } else {
+      delete root.dataset.tint; delete body.dataset.tint;
+      for (const k of ['--ui-tint', '--ui-tint-day', '--ui-tint-ink', '--ui-tint-day-ink']) root.style.removeProperty?.(k);
     }
     body.dataset.playerBg = next.playerBg;
     body.dataset.anim = next.animIntensity;

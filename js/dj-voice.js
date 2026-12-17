@@ -214,7 +214,12 @@ export const voiceAvailable=()=>store.getSettings().djVoice!==false&&(cloudDownU
 async function cloudVoice(text,id){
  const h=hostById(id);if(!h.cloud||cloudDownUntil>Date.now()||typeof fetch!=='function'||!/^https?:$/.test(globalThis.location?.protocol||''))return null;
  try{
-  const r=await fetch(`${VOICE_BASE}/dj-voice?v=${encodeURIComponent(h.cloud)}&t=${encodeURIComponent(text)}`,{credentials:'omit',signal:AbortSignal.timeout?.(12000)});
+  const r=await fetch(`${VOICE_BASE}/dj-voice?v=${encodeURIComponent(h.cloud)}${h.model===2?'&m=2':''}&t=${encodeURIComponent(text)}`,{credentials:'omit',signal:AbortSignal.timeout?.(12000)});
+  if(!r.ok&&r.status===400&&h.model===2&&h.cloud1){
+   // A server that hasn't been updated for the newer voices yet: ask for this host's backup voice instead.
+   const r1=await fetch(`${VOICE_BASE}/dj-voice?v=${encodeURIComponent(h.cloud1)}&t=${encodeURIComponent(text)}`,{credentials:'omit',signal:AbortSignal.timeout?.(12000)});
+   if(r1.ok){const b1=await r1.blob();return b1.size>500?{blob:b1}:null;}
+  }
   if(!r.ok){if(r.status!==400){cloudDownUntil=Date.now()+(r.status===404?30:10)*60e3;logPlayback(`DJ voice: the server voice isn’t available (${r.status}), ${IOS?'showing the words':'using this device'}`);}return null;}
   const blob=await r.blob();return blob.size>500?{blob}:null;
  }catch(error){logPlayback(`DJ voice: the server voice didn’t answer (${error?.name==='TimeoutError'?'too slow':error?.message||error})`);return null;}

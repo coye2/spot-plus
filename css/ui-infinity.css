@@ -340,7 +340,7 @@ body[data-ui=paper] .nav > a.on { box-shadow: inset 0 -2px var(--ink); }
 
 /* The cover stays inside its frame. A square sleeve is not stretched, and it
    cannot paint over the header or the line being sung. */
-body:is([data-ui=carry],[data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=cartridge],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bloom],[data-ui=bitmap],[data-ui=paper]) #np[data-mode=art] .np-body {
+body:is([data-ui=carry],[data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=cartridge],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=deck],[data-ui=pivot],[data-ui=terminal],[data-ui=polaroid],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bloom],[data-ui=bitmap],[data-ui=paper]) #np[data-mode=art] .np-body {
   overflow: hidden;
   min-height: 0;
   margin: 4px 0;
@@ -348,14 +348,14 @@ body:is([data-ui=carry],[data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui
   align-items: center;
   justify-content: center;
 }
-body:is([data-ui=carry],[data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=cartridge],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bloom],[data-ui=bitmap],[data-ui=paper]) #np .np-art {
+body:is([data-ui=carry],[data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=cartridge],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=deck],[data-ui=pivot],[data-ui=terminal],[data-ui=polaroid],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bloom],[data-ui=bitmap],[data-ui=paper]) #np .np-art {
   overflow: hidden !important;
   position: relative;
   flex: 0 1 auto;
   max-width: 100%;
   margin-inline: auto;
 }
-body:is([data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=cartridge],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bloom],[data-ui=bitmap],[data-ui=paper]) #np #npArt {
+body:is([data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=cartridge],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=deck],[data-ui=pivot],[data-ui=terminal],[data-ui=polaroid],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bloom],[data-ui=bitmap],[data-ui=paper]) #np #npArt {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
@@ -368,7 +368,7 @@ body:is([data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=
   box-shadow: none !important;
   display: block;
 }
-body:is([data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bitmap],[data-ui=paper]) #np[data-mode=art] .np-art {
+body:is([data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=deck],[data-ui=pivot],[data-ui=terminal],[data-ui=polaroid],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bitmap],[data-ui=paper]) #np[data-mode=art] .np-art {
   width: auto !important;
   height: min(100%, 40dvh) !important;
   aspect-ratio: 1 !important;
@@ -382,7 +382,7 @@ body[data-ui=carry] #np[data-mode=art] .np-art { width: min(92%, 340px) !importa
 body[data-ui=cartridge] #np[data-mode=art] .np-art { width: min(52vw, 190px) !important; height: auto !important; aspect-ratio: 1.15 !important; border-radius: 8px 8px 18px 18px !important; }
 body[data-ui=bloom] #np[data-mode=art] .np-art { width: auto !important; height: min(100%, 40dvh) !important; aspect-ratio: 1 !important; border-radius: 46% 54% 48% 52% !important; }
 body[data-ui=mono] #np[data-mode=art] .np-art { border-radius: 2px !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent); }
-body:is([data-ui=carry],[data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=cartridge],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bloom],[data-ui=bitmap],[data-ui=paper]) #np .np-lyric-line {
+body:is([data-ui=carry],[data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=cartridge],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=deck],[data-ui=pivot],[data-ui=terminal],[data-ui=polaroid],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bloom],[data-ui=bitmap],[data-ui=paper]) #np .np-lyric-line {
   position: relative;
   z-index: 5;
   margin: 0 0 6px;
@@ -390,7 +390,7 @@ body:is([data-ui=carry],[data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui
   line-height: 1.25;
   max-height: 2.6em;
 }
-body:is([data-ui=carry],[data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=cartridge],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bloom],[data-ui=bitmap],[data-ui=paper]) #np .np-top {
+body:is([data-ui=carry],[data-ui=disc],[data-ui=poster],[data-ui=stick],[data-ui=mono],[data-ui=cartridge],[data-ui=tile],[data-ui=cross],[data-ui=tonal],[data-ui=glyph],[data-ui=deck],[data-ui=pivot],[data-ui=terminal],[data-ui=polaroid],[data-ui=float],[data-ui=journal],[data-ui=desk],[data-ui=bloom],[data-ui=bitmap],[data-ui=paper]) #np .np-top {
   position: relative;
   z-index: 6;
   min-height: 40px;

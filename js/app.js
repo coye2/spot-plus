@@ -1916,6 +1916,7 @@ async function handleAct(act, el) {
     case 'dj-start': await dj.start();break;
     case 'dj-change': await dj.switchUp();break;
     case 'dj-session': await dj.startSession();break;
+    case 'music-video': { const mv=await import('./music-video.js'); await mv.open(player.current()); break; }
     case 'dj-pick': dj.voice.unlockAudio();openDJPicker();break;
     case 'dj-lang': openDJPicker(el.dataset.lang);break;
     case 'dj-talk': store.setSettings({djCommentary:el.dataset.value==='full'});$$('[data-act="dj-talk"]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));break;
@@ -2798,7 +2799,7 @@ function syncNP() {
     const artUrl = t.coverXl || t.cover || 'icons/icon-512.png';
     if (np.dataset.swipeLock !== '1') $('#npArt').src = artUrl;
     $('#npBg').style.backgroundImage = `url("${safeImage(artUrl).replace(/"/g, '')}")`;
-    $('#npTitle').textContent = t.title;
+    $('#npTitle').textContent = t.title; { const art = $('#np .np-art'); if (art) art.dataset.caption = t.title || ''; }
     $('#npArtist').textContent = t.artist;
     if (npMode === 'comments') commentsUI().then((m) => m.show(t));
     if ($('#npMiniArt')) $('#npMiniArt').src = t.cover || artUrl;
@@ -3348,12 +3349,27 @@ function djVoiceStatus(){if(store.getSettings().djVoice===false)return 'Spoken D
  return dj.voice.voiceAvailable?.()?'Natural, human-sounding voices, made on the Spot+ server. Nothing to download.':'Your DJ’s voice is resting right now, so its words show on screen. It’ll talk again soon.';}
 function syncDJVoiceNote(){const note=$('#djVoiceNote'),lv=dj.liveVoice.state;if(note){const show=lv.phase==='loading'||lv.phase==='error';note.hidden=!show;if(show)note.textContent=djVoiceStatus();}const p=$('#djpVoiceState');if(p)p.textContent=djVoiceStatus();}
 dj.liveVoice.onChange(syncDJVoiceNote);
+/* Music videos (5.7): the Video button shows on Now Playing when the song has an official video. Looked up only while
+   Now Playing is open, once per song. */
+let mvChecked='';
+async function syncMusicVideo(){
+ const btn=$('#npVideo'),np=$('#np'),t=player.current();if(!btn)return;
+ if(!t||np?.hidden){return;}
+ if(mvChecked===String(t.id))return;mvChecked=String(t.id);btn.hidden=true;
+ const mv=await import('./music-video.js');const found=await mv.find(t).catch(()=>null);
+ if(player.current()?.id===t.id)btn.hidden=!found;
+}
+player.on('state',()=>{if(!$('#np')?.hidden)void syncMusicVideo();});
+new MutationObserver(()=>{if(!$('#np')?.hidden)void syncMusicVideo();}).observe($('#np'),{attributes:true,attributeFilter:['hidden']});
 /* The DJ button on Now Playing: tap to switch it up, press and hold (beep) to ask for something. */
 function syncNPDJ(){
  const row=$('#npDJ');if(!row)return;const t=player.current(),on=dj.isOn();
  row.hidden=!on;if(!on)return;
- const why=dj.whyFor(t?.id);$('#npDJWhy').textContent=why?`DJ · ${why}`:'DJ';
- row.dataset.busy=String(!!dj.state.busy);
+ const why=dj.whyFor(t?.id),v=dj.voice.state,talking=v.phase==='speaking';
+ $('#npDJWhy').textContent=talking&&v.lastVoice?`${v.lastVoice} is talking`:why?`DJ · ${why}`:'DJ';
+ row.dataset.busy=String(!!dj.state.busy);row.dataset.talking=String(talking);
+ // What the DJ is saying, as subtitles on Now Playing (like a radio host's caption).
+ const says=$('#npDJSays');if(says){says.hidden=!talking||!v.caption;if(talking&&says.textContent!==v.caption)says.textContent=v.caption;}
 }
 (()=>{
  const btn=$('#npDJBtn');if(!btn)return;btn.innerHTML=`<span class="dj-dots" aria-hidden="true">${DJ_DOTS}</span>`;let timer=0,held=false;
@@ -3363,7 +3379,7 @@ function syncNPDJ(){
  btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',()=>{clearTimeout(timer);held=true;btn.classList.remove('held');});
  btn.addEventListener('contextmenu',e=>e.preventDefault());
  btn.addEventListener('click',e=>{if(e.detail===0)void dj.switchUp();});
- player.on('state',syncNPDJ);dj.onChange(syncNPDJ);
+ player.on('state',syncNPDJ);dj.onChange(syncNPDJ);dj.voice.onChange(syncNPDJ);
 })();
 function liveDJHtml(){
  const voice=dj.liveVoice.state,model=dj.localModel.status,ready=dj.liveReady(),loading=voice.phase==='loading'||model.phase==='loading';

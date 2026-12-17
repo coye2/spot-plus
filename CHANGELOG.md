@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.7.0 — Music videos, colors for every look, and better DJ voices
+_2026-12-13_
+
+- Watch music videos: when a song has an official video, a Video button appears on Now Playing. It plays the full video with its own sound, then picks the song back up when you close it (from the same point when the video is in sync).
+- Twelve colors for every interface: Mint, Ocean, Cobalt, Iris, Violet, Berry, Coral, Amber, Lemon, Lime, Ice and Red. Pick them from the color dots under any layout in Settings › Look.
+- Four new interfaces: Deck (a club DJ deck with your cover in the jog wheel), Pivot (huge lowercase type), Terminal (a green screen with scanlines) and Polaroid (an instant photo with a handwritten caption).
+- More natural DJ voices, with real Southern, British, Irish and Australian accents. Two new DJs: Jack and Delia.
+- While the DJ talks, its words show on Now Playing and the DJ button pulses.
+
 ## 5.6.0 — Your DJ speaks with a natural voice
 _2026-12-13_
 

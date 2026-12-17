@@ -29,3 +29,11 @@ test('no AI binding or an exhausted allowance answers 503, so the app shows word
   const tired = {AI: {run: async () => { throw new Error('daily free allocation exceeded'); }}};
   assert.equal((await ask('luna', 'Hello there', tired)).status, 503);
 });
+
+test('Aura-2 voices are used when asked for, and checked against their own list', async () => {
+  let model = '';
+  const env2 = {AI: {run: async (m) => { model = m; return new Response(new Uint8Array(2000)); }}};
+  const r = await djVoice(new Request('https://x.dev/dj-voice?v=draco&m=2&t=Cheers'), {env: env2, cache, waitUntil: (p) => p});
+  assert.equal(r.status, 200); assert.equal(model, '@cf/deepgram/aura-2-en');
+  assert.equal((await djVoice(new Request('https://x.dev/dj-voice?v=angus&m=2&t=Hi'), {env: env2, cache})).status, 400);
+});
