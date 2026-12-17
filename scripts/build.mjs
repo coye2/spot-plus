@@ -9,7 +9,7 @@ import './build-companion.mjs';
 
 await rm('dist', {recursive: true, force: true});
 await mkdir('dist', {recursive: true});
-for (const path of ['index.html', 'audio', 'css', 'js', 'icons', 'fonts', 'sw.js', 'manifest.webmanifest']) await cp(path, `dist/${path}`, {recursive: true});
+for (const path of ['index.html', 'voice-lab.html', 'audio', 'css', 'js', 'icons', 'fonts', 'sw.js', 'manifest.webmanifest']) await cp(path, `dist/${path}`, {recursive: true});
 
 // 1. Minify modules (including nested js/playback/). Userscripts keep their headers untouched; vendor files are already minified.
 const skip = name => /\.user\.js$|\.meta\.js$/.test(name);
