@@ -356,6 +356,7 @@ let unlockedPrimary = audio;
 let prefetchTimer = 0, warmGeneration = 0, startedAt = 0, activeGen = 0, pauseClearTimer = 0;
 let volumeLevel = 1;
 let stallTimer = null;
+let slowStartRearmed = false;
 let stallUiTimer = null;
 let liveAttempt = 0;
 let mediaTicket = 0;
@@ -471,7 +472,10 @@ function watchStall() {
   // The relay may try up to four uploads of the song before the first byte (each refusal takes about two
   // seconds), so its first start gets longer before it counts as stuck.
   // A region that already had the song ready (warmed) should answer at once, so it gets less time.
-  const wait = state.source?.kind === 'ytrelay' && !midSong ? (state.source.warm ? 5000 : Math.max(ms, 12000)) : ms;
+  // 5.8.1 report: a region that sends nothing for its first seconds almost never recovers, while the retry on the
+  // region warmed in the background starts in about a second. So a silent region gets 3 s (warmed) or 6.5 s (cold).
+  const relayStart = state.source?.kind === 'ytrelay' && !midSong;
+  const wait = relayStart ? (state.source.warm ? 3000 : 6500) : ms;
   stallTimer = setTimeout(() => {
     stallTimer = null;
     if (generation !== token || !pendingPlay || userPaused || !isRealSrc()) return;
@@ -484,6 +488,8 @@ function watchStall() {
       return;
     }
     if ((audio.readyState || 0) >= 2 && nowPos > 0.35 && !audio.paused) { clearStall(); return; }
+    // Audio is arriving, just slowly: give it one more window rather than starting over somewhere else.
+    if (relayStart && !slowStartRearmed && nowBuf > startBuf + 0.5) { slowStartRearmed = true; watchStall(); return; }
     failAttempt(ticket);
   }, wait);
   stallTimer.unref?.();
@@ -1334,6 +1340,7 @@ try {
 
 /* ---------- Loading a track ---------- */
 async function load(opts = {}) {
+  slowStartRearmed = false;
   const t = current();
   if (!t) return;
   // Look the song up on the backup while YouTube is being asked, so a refusal switches over without waiting.

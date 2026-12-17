@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.8.2 — Songs start faster when a server is slow
+_2026-12-13_
+
+- When a server sends nothing, Spot+ now moves to another one after 3 seconds instead of 5, or 6.5 instead of 12 on a first play. The backup is already warmed up, so it usually starts in about a second.
+- A song whose audio is arriving slowly gets a little more time instead of being restarted somewhere else.
+
 ## 5.8.1 — Smoother playback, a polished DJ page and back arrows
 _2026-12-13_
 

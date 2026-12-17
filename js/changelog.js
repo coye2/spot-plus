@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.8.2', date: '2026-12-13', title: 'Songs start faster when a server is slow', items: [
+    'When a server sends nothing, Spot+ now moves to another one after 3 seconds instead of 5, or 6.5 instead of 12 on a first play. The backup is already warmed up, so it usually starts in about a second.',
+    'A song whose audio is arriving slowly gets a little more time instead of being restarted somewhere else.',
+  ]},
   {version: '5.8.1', date: '2026-12-13', title: 'Smoother playback, a polished DJ page and back arrows', items: [
     'Songs that start while the DJ is talking keep loading instead of starting over, so skipping during the DJ is much smoother on iPhone.',
     'Spot+ now stops using a server region that keeps failing on your phone, so songs start faster and stall less.',
