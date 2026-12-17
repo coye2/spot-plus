@@ -165,11 +165,12 @@ voice.bindInterrupt(()=>{++requestToken;localModel.cancel();state.busy=false;emi
 // The next session's hello is made in the background once the voice is ready, so Start DJ talks right away.
 let nextHello=null;
 function readyHello(){
- if(!voice.naturalReady?.()||store.getSettings().djVoice===false)return;
+ if(!voice.voiceAvailable?.())return;
  const h=voice.host();if(nextHello?.host===h)return;
  nextHello={host:h,text:line('welcome',h)};voice.prepareLine?.(nextHello.text);
 }
 liveVoice.onChange(s=>{if(s.phase==='ready')setTimeout(readyHello,1500);});
+if(typeof document!=='undefined'&&/^https?:$/.test(globalThis.location?.protocol||''))setTimeout(readyHello,8000);
 store.onChange(()=>{if(nextHello&&nextHello.host!==voice.host()){nextHello=null;setTimeout(readyHello,2500);}});
 const why=new Map(),firsts=new Map(),spoken=new Set();
 let profile=null,profileAt=0,plan=[],planIndex=0,building=null;
@@ -207,6 +208,7 @@ async function buildNext(){
  seg.tracks.forEach(t=>why.set(String(t.id),t.why||seg.label));firsts.set(String(seg.tracks[0].id),seg);
  return seg;
 }
+async function sayLines(lines,opts,my){let any=false;for(const text of lines){if(my!==requestToken)break;const ok=await voice.speak(text,opts);any||=ok;if(!ok)break;}return any;}
 function introFor(seg){if(!seg.intro||seg.introHost!==voice.host()){seg.introHost=voice.host();seg.intro=segmentIntro(seg,seg.introHost,{facts:profile?session.factsFor(seg.tracks[0],profile):null});}return seg.intro;}
 const talks=()=>store.getSettings().djCommentary!==false;
 /** Start a DJ session: themed blocks of songs with a spoken intro, that keep coming. */
@@ -221,13 +223,14 @@ export async function startSession(){
   if(talks())voice.prepareLine?.(introFor(seg));
   if(!seg)throw new Error('The DJ couldn’t reach the music catalog. Check your connection and try again.');
   state.segments=[seg];state.tracks=[...seg.tracks];state.active=true;state.busy=false;state.message=seg.title;announced=seg.tracks[0].id;spoken.add(String(seg.tracks[0].id));
-  const words=[hello,talks()?introFor(seg):''].filter(Boolean).join(' ');
-  // Like a radio show: when the voice is ready, the DJ says hello first, then the music starts.
+  const lines=[hello,talks()?introFor(seg):''].filter(Boolean);
+  // Like a radio show: when the voice is available, the DJ says hello first, then the music starts. Lines are said one
+  // at a time, so the hello made ahead is used and a repeated line comes from the server's cache.
   let spoke=false;
-  if(voice.naturalReady?.()&&store.getSettings().djVoice!==false){state.message='Your DJ is on…';emit();spoke=await voice.speak(words,{deadline:9000,hold:false});if(my!==requestToken)return;}
+  if(voice.voiceAvailable?.()){state.message='Your DJ is on…';emit();spoke=await sayLines(lines,{deadline:7000,hold:false},my);if(my!==requestToken)return;}
   if(player.playList(seg.tracks,0,{shuffle:false})===false){state.message='Could not start the DJ. Try again.';emit();return;}
   state.message=seg.title;emit();
-  if(!spoke)void voice.speak(words,{deadline:4000});
+  if(!spoke)void voice.speak(lines.join(' '),{wordsOnly:true});
   void topUp();
  }catch(error){if(my===requestToken){state.message=error.message;emit();}}
  finally{if(my===requestToken){state.busy=false;emit();}}
@@ -244,7 +247,7 @@ export async function switchUp(){
   state.tracks=[...state.tracks.slice(0,at+1),...seg.tracks];state.segments=[...state.segments.filter(x=>x.tracks.some(t=>state.tracks.includes(t))),seg];
   player.addToQueue(seg.tracks);spoken.add(String(seg.tracks[0].id));announced=seg.tracks[0].id;player.next();
   state.message=seg.title;state.busy=false;emit();
-  void voice.speak([line('switch',voice.host()),talks()?introFor(seg):''].filter(Boolean).join(' '),{deadline:9000});
+  void sayLines([line('switch',voice.host()),talks()?introFor(seg):''].filter(Boolean),{deadline:9000},my);
   void topUp();
  }catch(error){if(my===requestToken){state.message=error.message;emit();}}
  finally{if(my===requestToken){state.busy=false;emit();}}
@@ -272,7 +275,7 @@ player.on('state',()=>{
  if(seg&&!spoken.has(String(t.id))){spoken.add(String(t.id));void voice.speak(introFor(seg),{deadline:5000});return;}
  // Now and then, a fact about a song you know well (never more than once every few songs).
  const facts=profile&&session.factsFor(t,profile);
- if(facts&&facts.plays>=10&&trackCount%3===0&&voice.naturalReady?.())void voice.speak(line('fact',voice.host(),{plays:facts.plays,firstYear:facts.firstYear,title:t.title}),{deadline:4000});
+ if(facts&&facts.plays>=10&&trackCount%3===0&&voice.voiceAvailable?.())void voice.speak(line('fact',voice.host(),{plays:facts.plays,firstYear:facts.firstYear,title:t.title}),{deadline:4000});
 });
 
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden){++requestToken;localModel.cancel();state.busy=false;emit();}});

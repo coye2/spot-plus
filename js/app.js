@@ -3344,9 +3344,8 @@ function openDJPicker(lang){
  $('#sheetPanel').classList.add('djp-sheet');
 }
 /* The natural DJ voice runs on this phone: it downloads once (about 400 MB, then it's saved), so say where it's at. */
-function djVoiceStatus(){const lv=dj.liveVoice.state;if(store.getSettings().djVoice===false)return 'Spoken DJ is off. Turn on “Spoken replies” to hear your DJ.';
- if(lv.phase==='ready')return 'Natural voices are ready on this phone.';if(lv.phase==='loading')return `Getting the natural DJ voices ready (${lv.progress||0}%). Your DJ shows its words until then. This happens once.`;
- if(lv.phase==='error')return 'The natural voices couldn’t download. Your DJ will try again next time you start it.';return 'Your DJ uses natural voices that run on this phone. They download once when you start the DJ (about 90 MB) and are saved after that.';}
+function djVoiceStatus(){if(store.getSettings().djVoice===false)return 'Spoken DJ is off. Turn on “Spoken replies” to hear your DJ.';
+ return dj.voice.voiceAvailable?.()?'Natural, human-sounding voices, made on the Spot+ server. Nothing to download.':'Your DJ’s voice is resting right now, so its words show on screen. It’ll talk again soon.';}
 function syncDJVoiceNote(){const note=$('#djVoiceNote'),lv=dj.liveVoice.state;if(note){const show=lv.phase==='loading'||lv.phase==='error';note.hidden=!show;if(show)note.textContent=djVoiceStatus();}const p=$('#djpVoiceState');if(p)p.textContent=djVoiceStatus();}
 dj.liveVoice.onChange(syncDJVoiceNote);
 /* The DJ button on Now Playing: tap to switch it up, press and hold (beep) to ask for something. */

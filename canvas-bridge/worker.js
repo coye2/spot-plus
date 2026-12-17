@@ -15,6 +15,7 @@ import {youtubeStream} from './youtube-stream.js';
 import {spotifyStats} from './spotify-stats.js';
 import {spotifyPublic} from './spotify-public.js';
 import {routeAccess} from './access.js';
+import {djVoice} from './dj-voice.js';
 const SOURCE = 'https://canvas.auramusic.site/api/canvas';
 const CORS = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff'};
 // Lyrics search: Genius's public lyric search, reduced to title, artist and the matching line.
@@ -93,6 +94,7 @@ export async function handle(request, {fetcher=fetch,cache,waitUntil=()=>{},env}
   if (['/stats','/installs','/listening','/rate'].includes(url.pathname) && (request.method === 'GET' ? url.pathname === '/stats' : request.method === 'POST' && url.pathname !== '/stats'))
     return liveStats(request, env, async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('spotplus:' + text)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join(''));
   if (request.method !== 'GET' && !(['/yta','/mono'].includes(url.pathname) && request.method === 'HEAD')) return json({error:'Use GET'},405);
+  if (url.pathname === '/dj-voice') return djVoice(request,{env,cache,waitUntil});
   if (url.pathname === '/spotify-stats') return spotifyStats(request,{fetcher,cache,waitUntil});
   if (['/podcasts','/podcast','/audiobooks'].includes(url.pathname)) return podcasts(request,{fetcher,cache,waitUntil});
   if (url.pathname === '/dev') return devProfile(request,{fetcher,cache,waitUntil});
@@ -104,7 +106,7 @@ export async function handle(request, {fetcher=fetch,cache,waitUntil=()=>{},env}
   if (url.pathname === '/mono') return monochromeAudio(request,{fetcher});
   if (url.pathname === '/stream') return youtubeStream(request,{fetcher,cache,waitUntil});
   if (url.pathname === '/spotify-public') return spotifyPublic(request,{fetcher,cache,waitUntil});
-  if (url.pathname === '/health') return json({service:'Spot+ Canvas bridge',status:'ok',lyrics:true,spotifyPublic:true,match:true,wallpapers:true,sc:!!(env?.SC_CLIENT_ID&&env?.SC_CLIENT_SECRET),relay:true,relayIntegrity:'v3',mono:true,images:true,stream:true,stats:true,dev:true,podcasts:true,access:true,accounts:!!env?.ACCOUNTS}, 200, 30, 60);
+  if (url.pathname === '/health') return json({service:'Spot+ Canvas bridge',status:'ok',djVoice:!!env?.AI,lyrics:true,spotifyPublic:true,match:true,wallpapers:true,sc:!!(env?.SC_CLIENT_ID&&env?.SC_CLIENT_SECRET),relay:true,relayIntegrity:'v3',mono:true,images:true,stream:true,stats:true,dev:true,podcasts:true,access:true,accounts:!!env?.ACCOUNTS}, 200, 30, 60);
   if (url.pathname === '/lyrics-search') return lyricsSearch(url,{fetcher,cache,waitUntil});
   if (url.pathname !== '/canvas') return json({error:'Not found'},404);
   const query = queryFor(url.searchParams);

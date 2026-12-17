@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.6.0 (2026-12-13): Your DJ speaks with a natural voice
+5.6.0: the DJ voice is made server-side. canvas-bridge/dj-voice.js: GET /dj-voice?v=<aura voice>&t=<text ≤320> runs @cf/deepgram/aura-1 (mp3) on the Workers AI free allowance (10k neurons/day ≈ 7k chars ≈ 50–60 intros), caches each line 30 days (caches.default), 400 for unknown voice or long text, 503 without AI binding or when the allowance is used up. wrangler.jsonc gains "ai": {"binding": "AI"}. OWNER MUST DEPLOY canvas-bridge (spot-plus-canvas) for voices to work. Client (dj-voice.js): cloudVoice → Kokoro fallback (never on iPhone) → words only; iPhone plays via the speechAudio element (unlocked on the DJ tap; music paused and resumed); others via Web Audio with ducking. HOSTS[].cloud = Aura voice; Dev renamed Finn (Irish, angus). Lines said one at a time (sayLines) so hellos and 'Switching it up' come from the cache. Intros prepared only while visible. Tested in Chromium as iPhone and desktop with a stubbed /dj-voice: 0 ms to first word.
+
 ## 5.5.4 (2026-12-13): Safer song changes with the screen off
 5.5.4: seamless-stream roomRetryMs(left): 30 s while over 2 min of the current song is left, 10 s under 2 min, 3 s under 45 s (seamlessFeed polls on timeupdate). One log line per song plus a warning under 30 s left. From the 2026-12-16 report: the next song always fit 80–130 s before the end. Relays reviewed and left as they are: starts 0.05–1.5 s with no failures; the adaptive ranking already puts refused regions last.
 

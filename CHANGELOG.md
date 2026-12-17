@@ -2,6 +2,15 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.6.0 — Your DJ speaks with a natural voice
+_2026-12-13_
+
+- Your DJ now talks with natural, human-sounding voices made on the Spot+ server. Nothing to download, no extra memory on your phone, and the DJ starts talking the moment you tap.
+- Real accents: American, British (Ollie, Niamh) and Irish (Finn, new).
+- Voice previews in Pick your DJ work again.
+- Fixed: tapping the DJ button no longer interrupts your music on iPhone.
+- If the DJ's voice is ever unavailable, its words show on screen and the music keeps going.
+
 ## 5.5.4 — Safer song changes with the screen off
 _2026-12-13_
 

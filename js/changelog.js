@@ -1,6 +1,13 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.6.0', date: '2026-12-13', title: 'Your DJ speaks with a natural voice', items: [
+    'Your DJ now talks with natural, human-sounding voices made on the Spot+ server. Nothing to download, no extra memory on your phone, and the DJ starts talking the moment you tap.',
+    'Real accents: American, British (Ollie, Niamh) and Irish (Finn, new).',
+    'Voice previews in Pick your DJ work again.',
+    'Fixed: tapping the DJ button no longer interrupts your music on iPhone.',
+    "If the DJ's voice is ever unavailable, its words show on screen and the music keeps going.",
+  ]},
   {version: '5.5.4', date: '2026-12-13', title: 'Safer song changes with the screen off', items: [
     "With the screen off on iPhone, the next song is now queued the moment it fits in the iPhone's audio memory. Before, it was tried only every 30 seconds, so a long next song could miss its chance and the music could stop between songs.",
     "The playback report no longer repeats 'no room to queue' every 30 seconds. It says it once per song, and again only if a song still doesn't fit near the end.",
