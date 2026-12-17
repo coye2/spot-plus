@@ -1143,6 +1143,8 @@ window.addEventListener('pagehide', () => {
 });
 
 let lastVisibilityChangeAt = 0;
+// 5.7.2: when the song last started playing, and when a song iOS stopped right away was last restarted.
+let lastPlayingAt = 0, instantKillRetryAt = 0, lastUserPlayAt = 0;
 let visibilityResumeAttempted = false;
 
 /**
@@ -2226,6 +2228,7 @@ function bindAudio(media) {
     }
   });
   listen('playing', () => {
+    lastPlayingAt = performance.now();
     sessionHandlers();
     syncPlaybackState(true);
     visibilityResumeAttempted = false;
@@ -2273,6 +2276,17 @@ function bindAudio(media) {
     else if (nearVisibilitySwitch) continuity.pauseReason = 'visibility';
     else continuity.pauseReason = 'os-interruption';
     if (continuity.pauseReason === 'os-interruption') logPlayback(`paused by iOS${globalThis.document?.hidden ? ' (screen off)' : ''}: another app, a call or Siri took the audio`);
+    // iOS stopped the song a moment after it started, with the app on screen: that's a stale stream left over from
+    // before the app was put away (the report shows it as "playing … via ?"), not a call or Siri. Start the song again
+    // fresh from the same point, once (a real interruption wins the second time). Seen 4× on 2026-12-17.
+    if (continuity.pauseReason === 'os-interruption' && !globalThis.document?.hidden && performance.now() - lastPlayingAt < 1500
+        && performance.now() - lastUserPlayAt < 3000 && isRealSrc()
+        && Date.now() - instantKillRetryAt > 20000 && current() && !audio.ended) {
+      instantKillRetryAt = Date.now();
+      const at = audio.currentTime || 0;
+      logPlayback('iOS stopped the song as it started: starting it again fresh');
+      setTimeout(() => { if (!userPaused) load({ startAt: at, trigger: 'resume', autoplay: true }); }, 120);
+    }
 
     if (isFeatureEnabled('vehicleDriveBridge') && driveBridge.isEnabled()) {
       driveBridge.noteInterruption({
@@ -2464,6 +2478,7 @@ export function playIndex(i) {
 const linkExpired = () => { const exp = Number(String(state.source?.url || '').match(/[?&]expire=(\d{9,11})/)?.[1] || 0) * 1000; return !!exp && exp - 60e3 < Date.now(); };
 export function toggle() {
   if (!current()) return;
+  if (audio.paused) lastUserPlayAt = performance.now(); // you asked for music: see the instant-kill restart in 'pause'
   // The screen said paused but music was still playing from an older element: this tap stops it.
   if (audio.paused && silenceOthers()) { userPaused = true; pendingPlay = false; syncPlaybackState(false); emit('state'); return; }
   if (state.loading) {

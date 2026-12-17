@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '5.7.2', date: '2026-12-13', title: 'Hear your DJ clearly, and play works the first time', items: [
+    'While the DJ is talking, no song plays over it. A song that was still loading waits until the DJ is done, then starts. Starting the DJ also stops the song from before, so the hello comes first.',
+    'Fixed: after coming back to Spot+, pressing play sometimes stopped the song a moment later. Spot+ now starts it again right away from the same point.',
+  ]},
   {version: '5.7.1', date: '2026-12-13', title: "Every layout's colors, right on Themes", items: [
     "The color cards on Themes now include every layout that comes in colors, not just Pocket, Stick and Wave. The layout you're using comes first; swipe the row to see the rest.",
   ]},

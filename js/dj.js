@@ -227,7 +227,10 @@ export async function startSession(){
   // Like a radio show: when the voice is available, the DJ says hello first, then the music starts. Lines are said one
   // at a time, so the hello made ahead is used and a repeated line comes from the server's cache.
   let spoke=false;
-  if(voice.voiceAvailable?.()){state.message='Your DJ is on…';emit();spoke=await sayLines(lines,{deadline:7000,hold:false},my);if(my!==requestToken)return;}
+  if(voice.voiceAvailable?.()){state.message='Your DJ is on…';emit();
+   // The song from before stops first, so it can't start under the hello (2026-12-17 report).
+   if(player.isPlaying()||player.state.loading)player.pause();
+   spoke=await sayLines(lines,{deadline:7000,hold:false},my);if(my!==requestToken)return;}
   if(player.playList(seg.tracks,0,{shuffle:false})===false){state.message='Could not start the DJ. Try again.';emit();return;}
   state.message=seg.title;emit();
   if(!spoke)void voice.speak(lines.join(' '),{wordsOnly:true});

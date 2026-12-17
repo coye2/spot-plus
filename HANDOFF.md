@@ -1,4 +1,7 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 5.7.2 (2026-12-13): Hear your DJ clearly, and play works the first time
+5.7.2 from the 2026-12-17 11:37 report: (1) dj-voice sayNatural adds a player 'state' guard while speaking (iOS: pause any song that starts and resume it after; elsewhere re-duck); startSession pauses the old song before the hello. (2) player 'pause' handler: an os-interruption pause within 1.5 s of 'playing', within 3 s of a play press (toggle sets lastUserPlayAt), app visible, real src → reload the song fresh at the same position (once per 20 s). Seen 4× as 'playing … via ?' then 'paused by iOS'. Background screen-off auto-advance in that report worked (10:41–10:56).
+
 ## 5.7.1 (2026-12-13): Every layout's colors, right on Themes
 5.7.1: themeHome's .st-players row lists colorFamilies(active): the current layout first, then pocket/stick/wave, then every other layout with colors (A–Z), as a horizontal snap scroller (css/studio.css). Tint families show 5 spread dots.
 

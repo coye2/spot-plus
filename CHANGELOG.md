@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 5.7.2 — Hear your DJ clearly, and play works the first time
+_2026-12-13_
+
+- While the DJ is talking, no song plays over it. A song that was still loading waits until the DJ is done, then starts. Starting the DJ also stops the song from before, so the hello comes first.
+- Fixed: after coming back to Spot+, pressing play sometimes stopped the song a moment later. Spot+ now starts it again right away from the same point.
+
 ## 5.7.1 — Every layout's colors, right on Themes
 _2026-12-13_
 

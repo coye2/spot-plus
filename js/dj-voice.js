@@ -240,7 +240,7 @@ export async function sayNatural(text,{deadline=8000,hold=true}={}){
  stopListening();cancelSpeech();const mine=sequence,id=host(),started=performance.now();
  state.error='';state.caption=text;emit();
  const job=takePrepared(text,id)||voiceJob(text,id);
- let spoke=false,pausedOn=null;
+ let spoke=false,pausedOn=null,guard=null;
  try{
   const result=await Promise.race([job,new Promise(r=>setTimeout(()=>r({late:true}),deadline))]);
   if(mine!==sequence)return false;
@@ -251,9 +251,14 @@ export async function sayNatural(text,{deadline=8000,hold=true}={}){
   if(IOS&&hold&&player.isPlaying()){pausedOn=player.current()?.id??null;player.pause();}else player.duck('dj',true);
   state.lastVoice=hostById(id).name;state.responseMs=Math.round(performance.now()-started);setPhase('speaking');
   logPlayback(`DJ voice: ${hostById(id).name} speaking (${state.responseMs} ms to start)`);
+  // While the DJ talks, no song plays over it: one that starts now (it was still loading) is paused on iPhone, or
+  // turned down elsewhere, and carries on when the DJ is done (5.7.2).
+  guard=()=>{if(mine!==sequence)return;if(IOS){if(player.isPlaying()){if(pausedOn==null)pausedOn=player.current()?.id??null;player.pause();}}else player.duck('dj',true);};
+  player.on('state',guard);
   await playBlob(result.blob,mine);spoke=true;return true;
  }catch(error){logPlayback(`DJ voice: couldn’t play (${error?.message||error})`);if(mine===sequence){state.error=error?.message||'';emit();}return spoke;}
  finally{
+  if(guard)player.off?.('state',guard);
   player.duck('dj',false);if(mine===sequence)setPhase('idle');
   // Carry on with the song the DJ paused (or that iPhone paused when the voice was unlocked), unless you've moved on.
   const r=resumeAfterUnlock&&Date.now()-resumeAfterUnlock.at<120000?resumeAfterUnlock.id:null;resumeAfterUnlock=null;
