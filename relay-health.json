@@ -1,0 +1,46 @@
+{
+ "checkedAt": "2026-12-19T06:31:57.747Z",
+ "songs": 3,
+ "regions": {
+  "https://spot-plus-relay-east.pwr97pnmkn.workers.dev": {
+   "ok": 2,
+   "tried": 3,
+   "medianMs": 499
+  },
+  "https://spot-plus-relay-br.pwr97pnmkn.workers.dev": {
+   "ok": 1,
+   "tried": 3,
+   "medianMs": 837
+  },
+  "https://spot-plus-canvas.pwr97pnmkn.workers.dev": {
+   "ok": 3,
+   "tried": 3,
+   "medianMs": 307
+  },
+  "https://spot-plus-relay-au.pwr97pnmkn.workers.dev": {
+   "ok": 2,
+   "tried": 3,
+   "medianMs": 3512
+  },
+  "https://spot-plus-relay-eu.pwr97pnmkn.workers.dev": {
+   "ok": 2,
+   "tried": 3,
+   "medianMs": 616
+  },
+  "https://spot-plus-relay-west.pwr97pnmkn.workers.dev": {
+   "ok": 2,
+   "tried": 3,
+   "medianMs": 2830
+  },
+  "https://spot-plus-relay-de.pwr97pnmkn.workers.dev": {
+   "ok": 1,
+   "tried": 3,
+   "medianMs": 451
+  },
+  "https://spot-plus-relay-asia.pwr97pnmkn.workers.dev": {
+   "ok": 2,
+   "tried": 3,
+   "medianMs": 699
+  }
+ }
+}
