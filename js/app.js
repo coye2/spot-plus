@@ -1368,19 +1368,65 @@ async function playFound(list, index, name) {
   if (rest.length) toast(`${name}: ${plural(rest.length + 1, 'song')} queued`);
 }
 
+
+// 6.0.1: history plays often have no cover (imported Spotify history, Last.fm, older Spot+ plays). Covers come
+// from your library first, then one catalog lookup per song or artist, remembered on this device.
+const ART_KEY = 'spotplus.artcache.v1';
+const artFold = (s) => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function libraryArt() {
+  const songs = new Map(), artists = new Map();
+  const add = (t) => { if (!t?.cover) return; const k = artFold(t.artist) + '|' + artFold(t.title); if (!songs.has(k)) songs.set(k, t.cover); if (!artists.has(artFold(t.artist))) artists.set(artFold(t.artist), ''); };
+  [...store.getRecent(), ...store.getLikes(), ...store.getPlaylists().flatMap((p) => p.tracks || [])].forEach(add);
+  for (const a of store.getArtists()) if (a?.picture) artists.set(artFold(a.name), a.picture);
+  return { song: (t) => songs.get(artFold(t.artist) + '|' + artFold(t.title)) || '', artist: (name) => artists.get(artFold(name)) || '' };
+}
+function artCache() { try { return JSON.parse(localStorage.getItem(ART_KEY) || '{}'); } catch { return {}; } }
+function saveArt(key, url) {
+  try { const c = artCache(); c[key] = url; const keys = Object.keys(c); if (keys.length > 400) for (const k of keys.slice(0, keys.length - 400)) delete c[k]; localStorage.setItem(ART_KEY, JSON.stringify(c)); } catch { /* full: looked up again next time */ }
+}
+/** Covers and artist photos already known: library first, then earlier lookups. */
+function knownArt({ artist = '', title = '' }) {
+  const lib = libraryArt(), cache = artCache();
+  return title ? lib.song({ artist, title }) || cache['s:' + artFold(artist) + '|' + artFold(title)] || ''
+    : lib.artist(artist) || spArtists.photoFor('', artist) || cache['a:' + artFold(artist)] || '';
+}
+/** Fills placeholders marked data-art-artist (+ data-art-title for a song) with a looked-up image, four at a time. */
+async function fillArt(root) {
+  const els = [...(root?.querySelectorAll?.('[data-art-artist]') || [])].filter((el) => el.querySelector('.ph-cover')).slice(0, 24);
+  let next = 0;
+  const one = async (el) => {
+    const artist = el.dataset.artArtist, title = el.dataset.artTitle || '';
+    const key = title ? 's:' + artFold(artist) + '|' + artFold(title) : 'a:' + artFold(artist);
+    let url = artCache()[key];
+    if (url === undefined) {
+      url = title ? (await api.trackArtwork(artist, title).catch(() => null))?.cover || '' : await api.artistPicture(artist).catch(() => '');
+      if (url || navigator.onLine !== false) saveArt(key, url);
+    }
+    url ||= el.dataset.artFallback || '';
+    const ph = el.querySelector('.ph-cover');
+    if (url && ph && el.isConnected) { const im = Object.assign(document.createElement('img'), { src: safeImage(url), alt: '', loading: 'lazy' }); im.className = ph.className.replace(/\bph-cover\b/, '').trim(); ph.replaceWith(im); }
+  };
+  await Promise.all(Array.from({ length: 4 }, async () => { while (next < els.length) await one(els[next++]); }));
+}
+
 let weekState = null;
 async function viewWeek() {
   let records = [];
   try { records = await readHistory(); } catch { records = []; }
   const m = weekState = weekModel(records);
+  for (const t of m.topSongs) t.cover ||= knownArt(t);
+  for (const a of m.topArtists) { a.fallback = a.cover; a.cover = knownArt({ artist: a.name }); }
+  for (const a of m.discoveries) a.cover = knownArt({ artist: a.name }) || a.cover;
+  for (const h of m.highlights) if (h.kind === 'repeat' && m.topSongs[0]) h.cover = m.topSongs[0].cover; else if (h.kind === 'new' && m.discoveries[0]) h.cover = m.discoveries[0].cover;
   const top = `<div class="v6-top"><div class="kicker">Your listening stats</div><h1>Your week</h1><p class="muted">${esc(weekLabel(m))} · updated as you listen</p></div>`;
   if (m.empty) return `<div class="v6-page">${top}${emptyState('No listening this week yet', 'Play a few songs in Spot+ and your week fills in by itself: top songs, artists, minutes and highlights.', 'Search music', '#/search')}</div>`;
   const max = Math.max(1, ...m.days.map((d) => d.minutes));
   const change = m.change == null ? '' : `<span class="v6-delta ${m.change >= 0 ? 'up' : 'down'}">${m.change >= 0 ? '▲' : '▼'} ${Math.abs(m.change)}% vs last week</span>`;
   const bars = m.days.map((d) => `<div class="v6-bar${d.minutes === max && max > 1 ? ' top' : ''}" style="--h:${Math.max(4, Math.round((d.minutes / max) * 100))}%" title="${d.minutes} min"><div class="v6-track"><i></i></div><span>${esc(d.label.slice(0, 2))}</span></div>`).join('');
-  const hl = m.highlights.map((h) => `<div class="v6-hl v6-hl-${h.kind}">${h.cover ? img(h.cover, 'v6-hl-art') : `<div class="v6-hl-art v6-hl-glyph">${h.kind === 'streak' ? '🔥' : h.kind === 'day' ? '📅' : '✨'}</div>`}<div><b>${esc(h.title)}</b><span>${esc(h.text)}</span></div></div>`).join('');
-  const songs = m.topSongs.map((t, i) => `<button class="v6-row" data-act="week-play" data-i="${i}"><span class="v6-rank">${i + 1}</span>${img(t.cover, 'tcover')}<span class="tmeta"><span class="ttitle">${esc(t.title)}</span><span class="tsub">${esc(t.artist)} · ${plural(t.plays, 'play')}</span></span></button>`).join('');
-  const artists = m.topArtists.map((a) => `<a class="v6-artist" href="#/search/${encodeURIComponent(a.name)}">${img(a.cover)}<b>${esc(a.name)}</b><small>${plural(a.plays, 'play')}</small></a>`).join('');
+  const hlArt = (h) => h.kind === 'repeat' && m.topSongs[0] ? ` data-art-artist="${esc(m.topSongs[0].artist)}" data-art-title="${esc(m.topSongs[0].title)}"` : h.kind === 'new' && m.discoveries[0] ? ` data-art-artist="${esc(m.discoveries[0].name)}"` : '';
+  const hl = m.highlights.map((h) => `<div class="v6-hl v6-hl-${h.kind}"${hlArt(h)}>${h.cover ? img(h.cover, 'v6-hl-art') : h.kind === 'repeat' || h.kind === 'new' ? img('', 'v6-hl-art') : `<div class="v6-hl-art v6-hl-glyph">${h.kind === 'streak' ? '🔥' : h.kind === 'day' ? '📅' : '✨'}</div>`}<div><b>${esc(h.title)}</b><span>${esc(h.text)}</span></div></div>`).join('');
+  const songs = m.topSongs.map((t, i) => `<button class="v6-row" data-act="week-play" data-i="${i}" data-art-artist="${esc(t.artist)}" data-art-title="${esc(t.title)}"><span class="v6-rank">${i + 1}</span>${img(t.cover, 'tcover')}<span class="tmeta"><span class="ttitle">${esc(t.title)}</span><span class="tsub">${esc(t.artist)} · ${plural(t.plays, 'play')}</span></span></button>`).join('');
+  const artists = m.topArtists.map((a) => `<a class="v6-artist" href="#/search/${encodeURIComponent(a.name)}" data-art-artist="${esc(a.name)}" data-art-fallback="${esc(a.fallback || '')}">${img(a.cover)}<b>${esc(a.name)}</b><small>${plural(a.plays, 'play')}</small></a>`).join('');
   const tmax = Math.max(1, ...m.trend);
   const trend = m.trend.map((v, i) => `<div class="v6-trend-bar${i === 3 ? ' now' : ''}" style="--h:${Math.max(6, Math.round((v / tmax) * 100))}%"><b>${v}</b><div class="v6-track"><i></i></div><span>${i === 3 ? 'This week' : `${3 - i}w ago`}</span></div>`).join('');
   const who = persona(m.topHour);
@@ -1418,7 +1464,7 @@ async function viewTaste() {
   try { records = await readHistory(); } catch { records = []; }
   const m = taste.tasteSummary(records, { likes: store.getLikes() });
   const ctl = taste.activeControls();
-  const artistTile = (a, note) => `<button class="v6-artist" data-act="taste-artist" data-name="${esc(a.name)}">${img(a.cover)}<b>${esc(a.name)}</b><small>${esc(note(a))}</small></button>`;
+  const artistTile = (a, note) => `<button class="v6-artist" data-act="taste-artist" data-name="${esc(a.name)}" data-art-artist="${esc(a.name)}" data-art-fallback="${esc(a.cover || '')}">${img(knownArt({ artist: a.name }))}<b>${esc(a.name)}</b><small>${esc(note(a))}</small></button>`;
   const hrs = (ms) => (ms >= 3600000 ? `${Math.round(ms / 3600000)} h` : `${Math.max(1, Math.round(ms / 60000))} min`);
   const top = `<div class="v6-top"><div class="kicker">How Spot+ sees your taste</div><h1>Taste profile</h1><p class="muted">Built from what you play and like on this device. It shapes Daily Mixes, Smart Radio, Discover Weekly and the DJ. Tap an artist to snooze or hide them.</p></div>`;
   const controls = (ctl.artists.length || ctl.songs.length) ? `<section><h2>Your adjustments</h2><div class="v6-list">
@@ -1610,7 +1656,7 @@ async function route({ keepScroll = false } = {}) {
       lists.forEach((_, k) => { if (+k.slice(1) <= startSeq) lists.delete(k); });
       view.innerHTML = html;
       scene.mount(view, { onFocus: (focus) => { const cur = scene.normalizeScene(store.getSettings().scene); if (cur) store.setSettings({ scene: { ...cur, x: focus.x, y: focus.y } }); } });
-      hydrateStatistics(view);if(view.querySelector("#dlStorage"))fillDownloadStorage();if(view.querySelector("[data-live]"))refreshLive();scheduleListPrewarm(view);spArtists.fillPhotos(view);syncAvatars();if(view.querySelector('[data-live]'))refreshLive();if(view.querySelector('#devCredits'))refreshDev();if(location.hash==='#/rewind')hydrateRewind(view);
+      hydrateStatistics(view);if(view.querySelector("#dlStorage"))fillDownloadStorage();if(view.querySelector("[data-live]"))refreshLive();scheduleListPrewarm(view);spArtists.fillPhotos(view);if(view.querySelector('[data-art-artist]'))fillArt(view);syncAvatars();if(view.querySelector('[data-live]'))refreshLive();if(view.querySelector('#devCredits'))refreshDev();if(location.hash==='#/rewind')hydrateRewind(view);
       syncVoices();
       view.setAttribute('aria-busy','false');
       renderSidebar();

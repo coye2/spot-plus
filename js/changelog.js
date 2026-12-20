@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '6.0.1', date: '2026-12-19', title: 'Covers and artist photos on Your week', items: [
+    'Fixed: Your week and Taste profile showed blank squares instead of covers and artist photos for songs whose plays didn’t save a cover, like imported Spotify history. Spot+ now finds them in your library first, then looks each one up once and remembers it.',
+    'Top artists on Your week and Taste profile now show the artist’s photo instead of an album cover.',
+  ]},
   {version: '6.0.0', date: '2026-12-19', title: 'Spot+ 6.0: Your week, Taste profile, Blend and Credits', items: [
     'Your week: a weekly snapshot of your listening, like Spotify’s new listening stats. Minutes and how they compare with last week, a chart of each day, your top songs and artists, highlights (on repeat, new artists, your biggest day, streaks), your listening time of day and a four-week trend. Play your top songs in one tap, or share the week as a story image. Home → Made for you → Your week.',
     'Taste profile: see how Spot+ reads your taste (your core artists, who’s rising, who’s fading, your eras and how much new music you play) and steer it. Snooze an artist for 30 days or hide them from recommendations, and exclude a single song from any song menu so one-off listens don’t shape your mixes. Daily Mixes, Smart Radio, Discover Weekly and the DJ all follow it. Your playlists and likes are never changed.',

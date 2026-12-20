@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 6.0.1 — Covers and artist photos on Your week
+_2026-12-19_
+
+- Fixed: Your week and Taste profile showed blank squares instead of covers and artist photos for songs whose plays didn’t save a cover, like imported Spotify history. Spot+ now finds them in your library first, then looks each one up once and remembers it.
+- Top artists on Your week and Taste profile now show the artist’s photo instead of an album cover.
+
 ## 6.0.0 — Spot+ 6.0: Your week, Taste profile, Blend and Credits
 _2026-12-19_
 
