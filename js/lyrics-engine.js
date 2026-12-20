@@ -153,3 +153,43 @@ export async function translateLines(lines, targetLang = 'en', { fetchImpl = glo
     return null;
   }
 }
+
+/* ---------------- Lyrics pronunciation (6.0) ----------------
+   For lyrics in another script (Japanese, Korean, Chinese, Russian, Greek, Arabic, Hindi, Thai…): the same
+   words in Latin letters, so you can sing along, like Apple Music's Lyrics Pronunciation. Same public endpoint
+   as translation, its transliteration part (dt=rm). Latin-script lyrics never need it. */
+const NON_LATIN = /[\u0370-\u03FF\u0400-\u04FF\u0590-\u05FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u9FFF\uAC00-\uD7AF]/;
+export function needsPronunciation(lines) {
+  if (!Array.isArray(lines)) return false;
+  const texts = lines.map((l) => String(l?.text || ''));
+  return texts.filter((t) => NON_LATIN.test(t)).length >= Math.max(1, Math.ceil(texts.filter(Boolean).length * 0.2));
+}
+const pronounceCache = new Map();
+const translitOf = (data) => (Array.isArray(data?.[0]) ? data[0].map((seg) => (typeof seg?.[3] === 'string' ? seg[3] : '')).join('') : '');
+export async function romanizeLines(lines, { fetchImpl = globalThis.fetch, signal } = {}) {
+  if (!needsPronunciation(lines) || typeof fetchImpl !== 'function') return null;
+  const texts = lines.map((l) => String(l?.text || '').trim());
+  const cacheKey = `${texts.slice(0, 6).join('|')}:${texts.length}`;
+  if (pronounceCache.has(cacheKey)) return pronounceCache.get(cacheKey);
+  const ask = async (q) => {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=rm&q=${encodeURIComponent(q)}`;
+    const res = await fetchImpl(url, { signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return translitOf(await res.json());
+  };
+  const out = new Array(lines.length).fill('');
+  const idx = texts.map((t, i) => (NON_LATIN.test(t) ? i : -1)).filter((i) => i >= 0);
+  try {
+    for (let start = 0; start < idx.length; start += 24) {
+      const slice = idx.slice(start, start + 24);
+      const parts = (await ask(slice.map((i) => texts[i]).join('\n'))).split('\n');
+      if (parts.length === slice.length) slice.forEach((i, k) => { out[i] = parts[k].trim(); });
+      else for (const i of slice) out[i] = (await ask(texts[i])).trim(); // line breaks lost: one line at a time
+    }
+    if (pronounceCache.size > 40) pronounceCache.delete(pronounceCache.keys().next().value);
+    pronounceCache.set(cacheKey, out);
+    return out;
+  } catch {
+    return null;
+  }
+}

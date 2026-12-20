@@ -2,6 +2,16 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 6.0.0 — Spot+ 6.0: Your week, Taste profile, Blend and Credits
+_2026-12-19_
+
+- Your week: a weekly snapshot of your listening, like Spotify’s new listening stats. Minutes and how they compare with last week, a chart of each day, your top songs and artists, highlights (on repeat, new artists, your biggest day, streaks), your listening time of day and a four-week trend. Play your top songs in one tap, or share the week as a story image. Home → Made for you → Your week.
+- Taste profile: see how Spot+ reads your taste (your core artists, who’s rising, who’s fading, your eras and how much new music you play) and steer it. Snooze an artist for 30 days or hide them from recommendations, and exclude a single song from any song menu so one-off listens don’t shape your mixes. Daily Mixes, Smart Radio, Discover Weekly and the DJ all follow it. Your playlists and likes are never changed.
+- Blend: one playlist from you and a friend, with a taste match score. Send an invite link; your friend opens it and the Blend appears on their phone, then they send theirs back. Songs you both love come first, then turns from each of you. Save it as a playlist. No accounts and no server: the link carries only your top artists and songs.
+- Credits & story: open any song’s menu to see who wrote, produced, mixed and sang on it, which songs it samples and which songs sample it, its genres and release year, and the story behind it from Wikipedia. Tap a name to explore their music. Credits come from MusicBrainz, the open music encyclopedia.
+- Fixed: the What’s new screen, or any menu you had open, could close by itself a moment later when Home finished loading your mixes. Now Playing no longer closes on its own when Home refreshes in the background either.
+- Lyrics pronunciation: songs in Japanese, Korean, Chinese, Russian, Greek, Arabic, Hindi, Thai and more show each line in Latin letters too, so you can sing along. It works with translations, and you can turn it off with the Pronunciation button.
+
 ## 5.8.7 — Faster starts with AutoEq on
 _2026-12-13_
 

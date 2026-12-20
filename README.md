@@ -33,6 +33,10 @@ See what changed in each update: **[Changelog](CHANGELOG.md)**
 | 🎧 **Full music player** | Search, queue, shuffle, repeat, lyrics, sleep timer, downloads, local files and lock-screen controls. |
 | 🧩 **Spotify mod** | An optional helper adds a Spot+ panel to Spotify’s own web player that copies your Liked Songs and playlists into Spot+. |
 | 🟢 **Spotify collections** | Charts, editorial, mood and decade playlists from Spotify, playable right in Spot+. Paste any playlist link to open it. |
+| 📈 **Your week** | A weekly snapshot: minutes, top songs and artists, highlights and streaks. Share it as a story. |
+| 🧭 **Taste profile** | See how Spot+ reads your taste and steer it: snooze or hide artists, exclude songs from your mixes and radio. |
+| 🫶 **Blend** | One playlist from you and a friend, with a taste match score. Just a link: no accounts, no server. |
+| 📝 **Credits & story** | Who wrote and produced a song, what it samples, and the story behind it. |
 | 📊 **Rewind** | Your top songs, artists, genres and listening clock, plus a shareable story. Connect Spotify by pasting two links; it then stays up to date without a login. |
 | 🎲 **Daily Mixes & Smart Radio** | Fresh mixes every day from what you play and skip, and music that keeps going when your queue ends. |
 | 🔗 **Your devices & shared playlists** | Keep your library in sync across phone and computer, and edit playlists live with friends. Encrypted, no accounts. |
@@ -139,7 +143,7 @@ npx wrangler deploy
 - Full-length playback depends on public audio servers; when they're down, Spot+ falls back to 30-second previews.
 - Notifications arrive while Spot+ is open or playing in the background, not when the app is fully closed.
 - iOS Home Screen apps can show a thin strip at the bottom of the screen (an iOS 26 bug).
-- Spotify playback, Spotify Connect and Blend aren't part of Spot+.
+- Spotify playback and Spotify Connect aren't part of Spot+. (Spot+ has its own Blend.)
 
 ## Contributing
 

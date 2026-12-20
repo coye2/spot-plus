@@ -1582,3 +1582,15 @@ body[data-ui="spotplus"] .np-tabs button.on {
     transition: none !important;
   }
 }
+/* 6.0: lyrics pronunciation, under the original line and above a translation */
+.ly-pron {
+  display: block;
+  font-size: 0.58em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  margin-top: 3px;
+  opacity: 0.82;
+  color: rgba(255, 255, 255, 0.9);
+  font-style: italic;
+}

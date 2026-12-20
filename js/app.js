@@ -58,6 +58,10 @@ import {coverFromFile} from './playlist-art.js';
 import * as spArtists from './spotify-artists.js';
 import * as rating from './rating.js';
 import * as snake from './snake.js';
+import { weekModel, weekLabel, renderWeekCard } from './week.js';
+import * as taste from './taste.js';
+import { songInfo } from './song-info.js';
+import * as blend from './blend.js';
 import * as share from './share-card.js';
 import {parseSpotify,routeFor,isShortLink} from './spotify-open.js';
 import * as suggest from './search-suggest.js';
@@ -89,6 +93,10 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /* ---------------- Icons ---------------- */
 const P = {
+  info: '<path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm-1-11h2v8h-2zm0-4h2v2h-2z"/>',
+  hide: '<path d="M12 6a9.8 9.8 0 019 6 9.9 9.9 0 01-2.6 3.6l1.4 1.4A11.9 11.9 0 0023 12 11.8 11.8 0 0012 4a11.6 11.6 0 00-3.6.6l1.6 1.6A9.7 9.7 0 0112 6zM2.7 3.3L1.3 4.7l2.9 2.9A11.8 11.8 0 001 12a11.8 11.8 0 0015.3 6.7l3 3 1.4-1.4zM12 18a9.8 9.8 0 01-9-6 9.9 9.9 0 012.6-3l2.1 2.1A4 4 0 0012 16a4 4 0 001-.1l1.7 1.7A9.4 9.4 0 0112 18z"/>',
+  blend: '<path d="M9 4a8 8 0 100 16 8 8 0 000-16zm0 14a6 6 0 01-2.6-11.4A8 8 0 006.5 17 5.9 5.9 0 019 18zm6-14a8 8 0 00-3 .6 10 10 0 010 14.8A8 8 0 1015 4z"/>',
+  chart: '<path d="M4 20h16v2H4zM6 10h3v8H6zm5-6h3v14h-3zm5 9h3v5h-3z"/>',
   image: '<path d="M4 4h16v16H4zm2 2v9.6l3.5-3.5 3 3 4-4L19 13.6V6zm0 12h13v-1.6l-2.5-2.5-4 4-3-3L6 17.4zm9-9.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/>',
   mic: '<path d="M12 15a3 3 0 003-3V5a3 3 0 00-6 0v7a3 3 0 003 3zm-5-3H5a7 7 0 006 6.93V22h2v-3.07A7 7 0 0019 12h-2a5 5 0 01-10 0z"/>',
   folder: '<path d="M3 4h7l2 2h9v14H3zm2 4v10h14V8h-8l-2-2H5z"/>',
@@ -303,7 +311,7 @@ function ensureFeed(){
   feedBuild=(async()=>{
     // Every taste signal, including the Spotify import (whose songs have no catalog artist id): artists found by name.
     const sp=store.getSpotifyAccount?.(),stats=store.getSpotifyStats?.()?.stats||null,skips=mixes.loadSkips();
-    const taste=await discovery.withIds(discovery.tasteArtists({history:await readHistory().catch(()=>[]),likes:store.getLikes(),recent:store.getRecent(),onRepeat:store.getOnRepeat(),
+    const taste=await discovery.withIds(discovery.tasteArtists({history:taste.cleanHistory(await readHistory().catch(()=>[])),likes:store.getLikes(),recent:store.getRecent(),onRepeat:store.getOnRepeat(),
       spotifyLikes:sp?.likes||[],spotifyStats:stats,skips}),api.findArtist).catch(()=>null);
     return buildFeed({api:{...api,skips},onRepeat:store.getOnRepeat(),recent:store.getRecent(),likes:[...store.getLikes(),...(sp?.likes||[]).slice(0,300)],taste});
   })().then(f=>{const first=!feed;feed=f;feedAt=Date.now();if(first&&['','#/','#/home'].includes(location.hash))route({keepScroll:true});}).catch(()=>{}).finally(()=>{feedBuild=null;});
@@ -313,7 +321,7 @@ const feedMixes=()=>feed?[feed.daylist,feed.onRepeat,feed.discover].filter(Boole
 function ensureMixes(){
   if(mixList.length||mixBuild)return mixBuild;
   mixBuild=(async()=>{
-    const built=await mixes.buildMixes({history:await readHistory().catch(()=>[]),likes:[...store.getLikes(),...(store.getSpotifyAccount?.()?.likes||[]).slice(0,300)],recent:store.getRecent(),findArtist:api.findArtist,artistRadio:api.artistRadio}).catch(()=>[]);
+    const built=await mixes.buildMixes({history:taste.cleanHistory(await readHistory().catch(()=>[])),likes:[...store.getLikes(),...(store.getSpotifyAccount?.()?.likes||[]).slice(0,300)],recent:store.getRecent(),findArtist:api.findArtist,artistRadio:api.artistRadio}).catch(()=>[]);
     if(built.length){mixList=built;mixes.saveMixes(built);if(['','#/','#/home'].includes(location.hash))route({keepScroll:true});}
   })().finally(()=>{mixBuild=null;});
   return mixBuild;
@@ -323,12 +331,12 @@ async function viewMix(id){
   if(!/^\d$/.test(id)&&!feed)await ensureFeed();
   const m=mixList.find(x=>x.id===id)||feedMixes().find(x=>x.id===id);
   if(!m)return '<div class="empty"><h2>Your mixes are on the way</h2><p class="muted">Play a few songs or like some, and Spot+ makes Daily Mixes for you.</p><a class="btn" href="#/home">Back home</a></div>';
-  const k=reg(m.tracks,{name:m.title});
-  return header({coverHtml:`<div class="mix-cover big" style="--mix:${m.color}">${m.picture?`<img src="${esc(m.picture)}" alt="">`:''}<span>${esc(m.title)}</span></div>`,kicker:'Made for you',title:m.title,sub:`${esc(m.subtitle)} · ${plural(m.tracks.length,'song')}${/^\d$/.test(id)?' · New every day':''}`})
-    +actions(k,`${dlButton(k)}<button class="icon" data-act="save-list" data-key="${k}" aria-label="Save as playlist">${I.plus}</button>`)+trackRows(m.tracks,k);
+  const mt=taste.filterRecommended(m.tracks),k=reg(mt,{name:m.title}); // 6.0: excluded songs and snoozed artists stay out
+  return header({coverHtml:`<div class="mix-cover big" style="--mix:${m.color}">${m.picture?`<img src="${esc(m.picture)}" alt="">`:''}<span>${esc(m.title)}</span></div>`,kicker:'Made for you',title:m.title,sub:`${esc(m.subtitle)} · ${plural(mt.length,'song')}${/^\d$/.test(id)?' · New every day':''}`})
+    +actions(k,`${dlButton(k)}<button class="icon" data-act="save-list" data-key="${k}" aria-label="Save as playlist">${I.plus}</button>`)+trackRows(mt,k);
 }
 player.setQueueHooks({
-  continueQueue:queue=>store.getSettings().smartRadio===false?null:mixes.radioAfter(queue,{artistRadio:api.artistRadio,findArtist:api.findArtist,artistRelated:api.artistRelated,artistTop:api.artistTop,onRepeat:store.getOnRepeat(),library:[...store.getLikes(),...store.getPlaylists().flatMap(p=>p.tracks||[])]}),
+  continueQueue:queue=>store.getSettings().smartRadio===false?null:Promise.resolve(mixes.radioAfter(queue,{artistRadio:api.artistRadio,findArtist:api.findArtist,artistRelated:api.artistRelated,artistTop:api.artistTop,onRepeat:store.getOnRepeat(),library:[...store.getLikes(),...store.getPlaylists().flatMap(p=>p.tracks||[])]})).then(r=>Array.isArray(r)?taste.filterRecommended(r):r),
   onSkip:(t,sec)=>{if(!spoken.isSpoken(t))mixes.recordSkip(t,sec);},
   onFinish:t=>{if(!spoken.isSpoken(t))mixes.recordFinish(t);},
   resumeAt:t=>spoken.resumeAt(t),
@@ -694,6 +702,8 @@ async function viewHome() {
   // Clean home: the DJ bar, then your music. Rewind lives in Made for you; live counts stay off the home screen.
   const requestBar = homeDJ();
   const rewindCard = `<a class="card mix-card" href="#/rewind" style="--mix:#4c1d95"><div class="mix-cover"><span>Your Rewind</span></div><div class="ctitle">Your Rewind</div><div class="csub">Your top music, updated automatically</div></a>`;
+  const weekCard = `<a class="card mix-card" href="#/week" style="--mix:#0f766e"><div class="mix-cover"><span>Your week</span></div><div class="ctitle">Your week</div><div class="csub">Top songs, minutes and highlights</div></a>`;
+  const blendCard = `<a class="card mix-card" href="#/blend" style="--mix:#b45309"><div class="mix-cover"><span>Blend</span></div><div class="ctitle">Blend</div><div class="csub">One playlist from you and a friend</div></a>`;
   if(document.body.dataset.page==='home')view.innerHTML=toolbar+shortcuts+requestBar+shelf('Jump back in',recent.slice(0,12).map((t,i)=>trackCard(t,rk,i)))+loadingHtml;
   let d;
   try { d = await api.home(); } catch (e) {
@@ -705,7 +715,7 @@ async function viewHome() {
   ensureFeed();
   const fm=feedMixes(),seasonal=(feed?.seasonal||[]).slice(0,1).map(s=>shelf(s.title,s.playlists.map(playlistCard))).join('');
   const parts = {
-    made: shelf('Made for you', [...fm.filter(m=>m.id!=='discover-weekly').map(mixCard), ...mixCards(), ...fm.filter(m=>m.id==='discover-weekly').map(mixCard), rewindCard, ...mfy]),
+    made: shelf('Made for you', [weekCard, ...fm.filter(m=>m.id!=='discover-weekly').map(mixCard), ...mixCards(), ...fm.filter(m=>m.id==='discover-weekly').map(mixCard), blendCard, rewindCard, ...mfy]),
     recent: shelf('Jump back in', recent.slice(0, 12).map((t, i) => trackCard(t, rk, i))),
     spotify: shelf('Your Spotify playlists', pub),
     radar: shelf('Release Radar: new from your artists', (feed?.releaseRadar||[]).map(albumCard)) + seasonal,
@@ -1332,6 +1342,185 @@ function filterSettings(q) {
 }
 
 /* ---------------- Router ---------------- */
+
+/* ---------------- 6.0: Your week, Taste profile, Blend, About this song ---------------- */
+// Songs from history (title + artist only) become playable catalog tracks; six lookups at a time, remembered.
+const playableMemo = new Map();
+async function playableTracks(list, limit = 6) {
+  const out = new Array(list.length).fill(null);
+  let next = 0;
+  const one = async (t) => {
+    const k = `${t.id || ''}|${String(t.artist).toLowerCase()}|${String(t.title).toLowerCase()}`;
+    if (!playableMemo.has(k)) playableMemo.set(k, (t.id ? api.trackById(t.id).catch(() => null) : Promise.resolve(null))
+      .then((x) => x || api.matchCatalogTrack({ artist: t.artist, title: t.title }).catch(() => null)));
+    return playableMemo.get(k);
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, async () => { while (next < list.length) { const i = next++; out[i] = await one(list[i]); } }));
+  return out.filter(Boolean);
+}
+async function playFound(list, index, name) {
+  toast('Finding your songs…');
+  const first = await playableTracks([list[index]]);
+  if (!first.length) return toast('That song couldn’t be found in the catalog.');
+  player.playList(first, 0, { shuffle: false, intent: 'insta-choose' });
+  const rest = await playableTracks([...list.slice(index + 1), ...list.slice(0, index)]);
+  for (const t of rest) if (t.id !== first[0].id) player.addToQueue(t);
+  if (rest.length) toast(`${name}: ${plural(rest.length + 1, 'song')} queued`);
+}
+
+let weekState = null;
+async function viewWeek() {
+  let records = [];
+  try { records = await readHistory(); } catch { records = []; }
+  const m = weekState = weekModel(records);
+  const top = `<div class="v6-top"><div class="kicker">Your listening stats</div><h1>Your week</h1><p class="muted">${esc(weekLabel(m))} · updated as you listen</p></div>`;
+  if (m.empty) return `<div class="v6-page">${top}${emptyState('No listening this week yet', 'Play a few songs in Spot+ and your week fills in by itself: top songs, artists, minutes and highlights.', 'Search music', '#/search')}</div>`;
+  const max = Math.max(1, ...m.days.map((d) => d.minutes));
+  const change = m.change == null ? '' : `<span class="v6-delta ${m.change >= 0 ? 'up' : 'down'}">${m.change >= 0 ? '▲' : '▼'} ${Math.abs(m.change)}% vs last week</span>`;
+  const bars = m.days.map((d) => `<div class="v6-bar${d.minutes === max && max > 1 ? ' top' : ''}" style="--h:${Math.max(4, Math.round((d.minutes / max) * 100))}%" title="${d.minutes} min"><div class="v6-track"><i></i></div><span>${esc(d.label.slice(0, 2))}</span></div>`).join('');
+  const hl = m.highlights.map((h) => `<div class="v6-hl v6-hl-${h.kind}">${h.cover ? img(h.cover, 'v6-hl-art') : `<div class="v6-hl-art v6-hl-glyph">${h.kind === 'streak' ? '🔥' : h.kind === 'day' ? '📅' : '✨'}</div>`}<div><b>${esc(h.title)}</b><span>${esc(h.text)}</span></div></div>`).join('');
+  const songs = m.topSongs.map((t, i) => `<button class="v6-row" data-act="week-play" data-i="${i}"><span class="v6-rank">${i + 1}</span>${img(t.cover, 'tcover')}<span class="tmeta"><span class="ttitle">${esc(t.title)}</span><span class="tsub">${esc(t.artist)} · ${plural(t.plays, 'play')}</span></span></button>`).join('');
+  const artists = m.topArtists.map((a) => `<a class="v6-artist" href="#/search/${encodeURIComponent(a.name)}">${img(a.cover)}<b>${esc(a.name)}</b><small>${plural(a.plays, 'play')}</small></a>`).join('');
+  const tmax = Math.max(1, ...m.trend);
+  const trend = m.trend.map((v, i) => `<div class="v6-trend-bar${i === 3 ? ' now' : ''}" style="--h:${Math.max(6, Math.round((v / tmax) * 100))}%"><b>${v}</b><div class="v6-track"><i></i></div><span>${i === 3 ? 'This week' : `${3 - i}w ago`}</span></div>`).join('');
+  const who = persona(m.topHour);
+  return `<div class="v6-page">${top}
+    <section class="v6-hero"><div class="v6-big">${m.minutes}<small>minutes</small></div>${change}
+      <div class="v6-facts"><span><b>${m.plays}</b> plays</span><span><b>${m.songs}</b> songs</span><span><b>${m.artistsCount}</b> artists</span>${m.streak > 1 ? `<span><b>${m.streak}</b>-day streak</span>` : ''}</div>
+      <div class="v6-bars" aria-label="Minutes per day">${bars}</div></section>
+    <div class="v6-actions"><button class="btn primary" data-act="week-play" data-i="0">${I.play}<span>Play your top songs</span></button><button class="btn" data-act="week-share">${I.share}<span>Share</span></button></div>
+    ${hl ? `<section><h2>Highlights</h2><div class="v6-hls">${hl}</div></section>` : ''}
+    <section><h2>Top songs</h2><div class="v6-list">${songs}</div></section>
+    ${artists ? `<section><h2>Top artists</h2><div class="v6-artists">${artists}</div></section>` : ''}
+    ${who ? `<section class="v6-card v6-persona"><div class="kicker">Most of your listening at ${esc(new Date(2024, 0, 1, m.topHour).toLocaleTimeString(undefined, { hour: 'numeric' }))}</div><b>${esc(who.name)}</b><p class="muted">${esc(who.line)}</p></section>` : ''}
+    <section><h2>Last four weeks</h2><div class="v6-trend">${trend}</div><p class="settings-note">Minutes from plays of 30 seconds or more on this device. <a href="#/rewind">See your Rewind</a> for longer ranges.</p></section>
+  </div>`;
+}
+function persona(hour) {
+  if (hour == null) return null;
+  if (hour >= 5 && hour < 11) return { name: 'Early bird', line: 'Your week starts with the sunrise.' };
+  if (hour >= 11 && hour < 17) return { name: 'Daytime listener', line: 'You soundtrack your days.' };
+  if (hour >= 17 && hour < 22) return { name: 'Evening groover', line: 'Your music comes alive after work.' };
+  return { name: 'Night owl', line: 'Your best listening happens after dark.' };
+}
+async function shareWeek() {
+  if (!weekState || weekState.empty) return;
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#1ed760';
+  const blob = await renderWeekCard(weekState, { accent, name: store.getSettings().displayName === 'Your library' ? '' : store.getSettings().displayName });
+  if (!blob) return toast('The image couldn’t be made in this browser.');
+  const file = new File([blob], 'spotplus-week.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: 'My week in music' }).catch(() => {});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'spotplus-week.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+async function viewTaste() {
+  let records = [];
+  try { records = await readHistory(); } catch { records = []; }
+  const m = taste.tasteSummary(records, { likes: store.getLikes() });
+  const ctl = taste.activeControls();
+  const artistTile = (a, note) => `<button class="v6-artist" data-act="taste-artist" data-name="${esc(a.name)}">${img(a.cover)}<b>${esc(a.name)}</b><small>${esc(note(a))}</small></button>`;
+  const hrs = (ms) => (ms >= 3600000 ? `${Math.round(ms / 3600000)} h` : `${Math.max(1, Math.round(ms / 60000))} min`);
+  const top = `<div class="v6-top"><div class="kicker">How Spot+ sees your taste</div><h1>Taste profile</h1><p class="muted">Built from what you play and like on this device. It shapes Daily Mixes, Smart Radio, Discover Weekly and the DJ. Tap an artist to snooze or hide them.</p></div>`;
+  const controls = (ctl.artists.length || ctl.songs.length) ? `<section><h2>Your adjustments</h2><div class="v6-list">
+      ${ctl.artists.map((a) => `<div class="v6-row v6-ctl"><span class="tmeta"><span class="ttitle">${esc(a.name)}</span><span class="tsub">${a.until ? `Snoozed until ${esc(new Date(a.until).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}` : 'Hidden from recommendations'}</span></span><button class="btn small" data-act="taste-show" data-name="${esc(a.name)}">Undo</button></div>`).join('')}
+      ${ctl.songs.map((t, i) => `<div class="v6-row v6-ctl">${img(t.cover, 'tcover')}<span class="tmeta"><span class="ttitle">${esc(t.title)}</span><span class="tsub">${esc(t.artist)} · Left out of your taste</span></span><button class="btn small" data-act="taste-include" data-i="${i}">Undo</button></div>`).join('')}
+    </div></section>` : '';
+  if (m.empty) return `<div class="v6-page">${top}${controls}${emptyState('Your taste profile is empty', 'Like songs or listen for a while, and Spot+ will show the artists and eras that define your taste.', 'Search music', '#/search')}</div>`;
+  // Each artist shows once: your core six first, then risers and faders that aren't in it.
+  const core = m.core.slice(0, 6), inCore = new Set(core.map((a) => a.name)), rising = m.rising.filter((a) => !inCore.has(a.name)), fading = m.fading.filter((a) => !inCore.has(a.name));
+  const eras = m.eras.map((e) => `<div class="v6-era"><b>${e.decade}s</b><i style="--w:${e.share}%"></i><span>${e.share}%</span></div>`).join('');
+  return `<div class="v6-page">${top}
+    <section class="v6-hero v6-taste-hero"><div class="v6-facts"><span><b>${m.hours}</b> hours analysed</span>${m.newShare != null ? `<span><b>${m.newShare}%</b> new artists lately</span>` : ''}${ctl.artists.length + ctl.songs.length ? `<span><b>${ctl.artists.length + ctl.songs.length}</b> ${ctl.artists.length + ctl.songs.length === 1 ? 'adjustment' : 'adjustments'}</span>` : ''}</div>
+      <p class="muted">${m.newShare == null ? 'Listen this month to see how adventurous you are.' : m.newShare >= 35 ? 'You’re exploring: over a third of your recent listening is artists new to you.' : m.newShare >= 12 ? 'A healthy mix of favorites and new finds.' : 'You know what you like: mostly favorites lately. Try Discover Weekly.'}</p></section>
+    <section><h2>Your core</h2><div class="v6-artists">${core.map((a) => artistTile(a, (x) => hrs(x.all))).join('')}</div></section>
+    ${rising.length ? `<section><h2>On the rise</h2><p class="settings-note">Much more of them in the last four weeks.</p><div class="v6-artists">${rising.map((a) => artistTile(a, (x) => `+${hrs(x.recent)} lately`)).join('')}</div></section>` : ''}
+    ${fading.length ? `<section><h2>Fading out</h2><p class="settings-note">Big for you before, quiet lately.</p><div class="v6-artists">${fading.map((a) => artistTile(a, () => 'Quiet lately')).join('')}</div></section>` : ''}
+    ${eras ? `<section><h2>Your eras</h2><div class="v6-eras">${eras}</div><p class="settings-note">From the release years of your liked songs.</p></section>` : ''}
+    ${controls}
+    <p class="settings-note">To leave one song out, open its menu (⋯) and choose “Exclude from your taste profile”. Your playlists and likes are never changed.</p>
+  </div>`;
+}
+function tasteArtistSheet(name) {
+  const hidden = taste.artistHidden(name);
+  openSheet({ head: `<div class="sheet-title">${esc(name)}</div>`, items: [
+    hidden ? { icon: I.check, label: 'Show in recommendations again', fn: () => { taste.showArtist(name); toast(`${name} is back in your recommendations`); route({ keepScroll: true }); } }
+      : { icon: I.hide, label: 'Snooze for 30 days', sub: 'Kept out of mixes, radio, DJ and Discover Weekly for a month', fn: () => { taste.hideArtist(name); toast(`${name} snoozed for 30 days`); route({ keepScroll: true }); } },
+    !hidden && { icon: I.hide, label: 'Hide from recommendations', sub: 'Until you undo it on Taste profile', fn: () => { taste.hideArtist(name, { days: null }); toast(`${name} won’t be recommended`); route({ keepScroll: true }); } },
+    { icon: I.search, label: 'Search this artist', fn: () => go('#/search/' + encodeURIComponent(name)) },
+  ] });
+}
+
+let blendView = null;
+function myBlendTaste(history) {
+  const name = store.getSettings().displayName;
+  return blend.myTaste({ name: name === 'Your library' ? '' : name, history, likes: store.getLikes(), recent: store.getRecent(), onRepeat: store.getOnRepeat?.() || [] });
+}
+async function blendLink(history) {
+  let h = history;
+  if (!h) { try { h = await readHistory(); } catch { h = []; } }
+  const mine = myBlendTaste(h);
+  if (!mine.songs.length && !mine.artists.length) return '';
+  return `${location.origin}${location.pathname}#/blend/${blend.makeTasteCode(mine)}`;
+}
+async function inviteBlend() {
+  const url = await blendLink();
+  if (!url) return toast('Like or play a few songs first, so your Blend has something to share.');
+  if (navigator.share) return navigator.share({ title: 'Blend with me on Spot+', text: 'Open this to make a Blend of our music on Spot+.', url }).catch(() => {});
+  navigator.clipboard?.writeText(url).then(() => toast('Blend link copied. Send it to a friend.'), () => toast('Couldn’t copy the link'));
+}
+async function viewBlend(code) {
+  if (!code) {
+    const saved = blend.savedBlends();
+    return `<div class="v6-page"><div class="v6-top"><div class="kicker">Listen with a friend</div><h1>Blend</h1><p class="muted">One playlist from both your tastes: the songs you share first, then turns from each of you, plus a taste match score. Your link carries only your top artists and songs. No account, no server.</p></div>
+      <div class="v6-blend-art">${I.blend}</div>
+      <div class="v6-actions"><button class="btn primary" data-act="blend-invite">${I.share}<span>Invite a friend</span></button></div>
+      ${saved.length ? `<section><h2>Your Blends</h2><div class="v6-list">${saved.map((b) => `<a class="v6-row" href="#/blend/${esc(b.code)}"><span class="v6-dot">${esc((b.name[0] || '?').toUpperCase())}</span><span class="tmeta"><span class="ttitle">You + ${esc(b.name)}</span><span class="tsub">Opened ${esc(new Date(b.at).toLocaleDateString())}</span></span></a>`).join('')}</div></section>` : '<p class="settings-note">When a friend sends you their Blend link, open it here and your Blend appears instantly.</p>'}
+    </div>`;
+  }
+  const friend = blend.readTasteCode(code);
+  if (!friend) return emptyState('This Blend link doesn’t work', 'It may have been cut off when it was copied. Ask your friend to send it again.', 'Blend', '#/blend');
+  let history = [];
+  try { history = await readHistory(); } catch { history = []; }
+  const mine = myBlendTaste(history);
+  const b = blend.blendOf(mine, friend);
+  blend.saveBlend(code, friend);
+  blendView = { code, friend, b, history };
+  const me = mine.name || 'You';
+  const rows = b.tracks.map((t, i) => `<button class="v6-row" data-act="blend-play" data-i="${i}"><span class="v6-from v6-from-${t.from}">${t.from === 'both' ? 'Both' : t.from === 'you' ? esc((me[0] || 'Y').toUpperCase()) : esc((friend.name[0] || '?').toUpperCase())}</span><span class="tmeta"><span class="ttitle">${esc(t.title)}</span><span class="tsub">${esc(t.artist)}</span></span></button>`).join('');
+  return `<div class="v6-page"><section class="v6-blend-head">
+      <div class="v6-pair"><span class="v6-dot big">${esc((me[0] || 'Y').toUpperCase())}</span><span class="v6-dot big them">${esc((friend.name[0] || '?').toUpperCase())}</span></div>
+      <div class="kicker">Blend</div><h1>You + ${esc(friend.name)}</h1>
+      <div class="v6-match"><b>${b.match}%</b> taste match</div>
+      ${b.shared.length ? `<p class="muted">You both love ${esc(b.shared.slice(0, 3).join(', '))}${b.shared.length > 3 ? ` and ${b.shared.length - 3} more` : ''}.</p>` : '<p class="muted">Different tastes: a great way to find something new.</p>'}
+    </section>
+    <div class="v6-actions"><button class="btn primary" data-act="blend-play" data-i="0">${I.play}<span>Play</span></button><button class="btn" data-act="blend-save">${I.plus}<span>Save as playlist</span></button><button class="btn" data-act="blend-back">${I.share}<span>Send yours back</span></button></div>
+    ${b.tracks.length ? `<div class="v6-list">${rows}</div>` : '<p class="muted pad">Nothing to blend yet. Like or play a few songs, then open this link again.</p>'}
+  </div>`;
+}
+
+async function showSongInfo(t) {
+  if (!t || t.local || spoken.isSpoken(t)) return toast('No details for this one.');
+  openSheet({ head: sheetHead(t), body: '<div class="v6-info"><p class="muted pad center">Looking up credits and the story behind it…</p></div>' });
+  const isrc = await Promise.race([api.trackIsrc(t), new Promise((r) => setTimeout(() => r(''), 2500))]).catch(() => '');
+  let info;
+  try { info = await songInfo(t, { isrc }); } catch { info = null; }
+  const box = $('#sheetPanel .v6-info');
+  if (!box) return;
+  if (!info || (!info.credits.length && !info.story && !info.samples.uses.length && !info.samples.usedBy.length)) {
+    box.innerHTML = '<p class="muted pad center">No credits or story found for this song yet.</p>';
+    return;
+  }
+  const people = (g) => g.people.map((p) => `<a href="#/search/${encodeURIComponent(p.name)}">${esc(p.name)}</a>${p.detail ? ` <small>${esc(p.detail)}</small>` : ''}`).join(', ');
+  const samples = (list, label) => list.length ? `<div class="v6-info-block"><h4>${label}</h4>${list.map((x) => `<a class="v6-sample" href="#/search/${encodeURIComponent(`${x.title} ${x.artist}`)}">${I.note}<span><b>${esc(x.title)}</b>${x.artist ? `<small>${esc(x.artist)}</small>` : ''}</span></a>`).join('')}</div>` : '';
+  box.innerHTML = `
+    ${info.story ? `<div class="v6-info-block"><h4>About this song</h4><p>${esc(info.story.text)}</p><a class="link" href="${esc(info.story.url)}" target="_blank" rel="noopener">Read more on Wikipedia</a></div>` : ''}
+    ${info.credits.length ? `<div class="v6-info-block"><h4>Credits</h4>${info.credits.map((g) => `<div class="v6-credit"><span>${esc(g.role)}</span><div>${people(g)}</div></div>`).join('')}</div>` : ''}
+    ${samples(info.samples.uses, 'Samples')}${samples(info.samples.usedBy, 'Sampled in')}
+    ${info.genres.length || info.released ? `<div class="v6-info-block v6-tags">${info.released ? `<span class="chip">Released ${esc(info.released.slice(0, 4))}</span>` : ''}${info.genres.map((g) => `<a class="chip" href="#/search/${encodeURIComponent(g)}">${esc(g)}</a>`).join('')}</div>` : ''}
+    <p class="settings-note">Credits from <a href="${esc(info.recording?.url || 'https://musicbrainz.org')}" target="_blank" rel="noopener">MusicBrainz</a>, the open music encyclopedia.</p>`;
+  box.querySelectorAll('a[href^="#/"]').forEach((a) => a.addEventListener('click', () => { closeSheet(); if (npOpen) closeNP(); }));
+}
+
 const routes = [
   [/^#\/?(home)?$/, viewHome],
   [/^#\/search(?:\/(.*))?$/, viewSearch],
@@ -1355,6 +1544,9 @@ const routes = [
   [/^#\/profiles$/, viewProfiles],
   [/^#\/journey$/, viewJourney],
   [/^#\/capsule(?:\/(\d{4}))?$/, viewCapsule],
+  [/^#\/week$/, viewWeek],
+  [/^#\/taste$/, viewTaste],
+  [/^#\/blend(?:\/([A-Za-z0-9_-]{8,6000}))?$/, viewBlend],
   [/^#\/home-layout$/, viewHomeLayout],
   [/^#\/doctor$/, viewDoctor],
   [/^#\/account$/, viewAccount],
@@ -1395,8 +1587,12 @@ async function route({ keepScroll = false } = {}) {
   document.body.dataset.page = /^#\/?(home)?$/.test(h) ? 'home' : h.split('/')[1];
   // 5.8.1: a back arrow on every page but the three main tabs (the artist page has its own).
   document.body.dataset.sub = String(!['home','search','library','artist'].includes(document.body.dataset.page));
-  if (npOpen && matchMedia(MOBILE_QUERY).matches) closeNP({ nav: true });
-  closeSheet();
+  // 6.0: a background refresh (keepScroll: Home filling in once mixes and the feed arrive) no longer closes
+  // an open sheet or Now Playing. "What's new" used to vanish a moment after it opened.
+  if (!keepScroll) {
+    if (npOpen && matchMedia(MOBILE_QUERY).matches) closeNP({ nav: true });
+    closeSheet();
+  }
   const my = ++routeTok;
   ++searchTok;
   clearTimeout(searchTimer);
@@ -1826,6 +2022,10 @@ function trackSheet(t, meta = {}) {
       !t.local && { icon: I.mix, label: 'Start song mix', fn: () => startRadio(t) },
       !t.local && { icon: dl ? I.check : I.download, label: dl ? 'Remove download' : 'Download for offline', fn: () => (dl ? player.removeDownload(t.id).then(() => toast('Download removed')) : downloadTracks([t])) },
       { icon: I.plus, label: 'Make a Moment', sub: 'A music video with your photos, lyrics and effects', fn: () => openMomentEditor(t) },
+      !t.local && !spoken.isSpoken(t) && { icon: I.info, label: 'Credits & story', sub: 'Who wrote and produced it, samples, and the story behind it', fn: () => setTimeout(() => showSongInfo(t), 0) },
+      !t.local && !spoken.isSpoken(t) && (taste.isSongExcluded(t, taste.tasteControls())
+        ? { icon: I.check, label: 'Include in your taste profile', fn: () => { taste.includeSong(t); toast('This song shapes your recommendations again'); } }
+        : { icon: I.hide, label: 'Exclude from your taste profile', sub: 'It stops shaping your mixes, radio and DJ', fn: () => { taste.excludeSong(t); toast('Excluded from your taste profile', { action: { label: 'Undo', fn: () => taste.includeSong(t) } }); } }),
       !t.local && { icon: I.swap, label: 'Wrong song? Pick another version', fn: () => pickMatch(t) },
       t.local && {icon:I.trash,label:'Remove local copy',fn:async()=>{if(await confirmBox('Remove local audio?', 'The imported copy will be removed from this browser. Your original file is kept.')){await player.removeLocalFile(t.id);toast('Local copy removed');}}},
       t.artistId && { icon: I.person, label: 'Go to artist', fn: () => go(`#/artist/${t.artistId}`) },
@@ -2194,6 +2394,21 @@ async function handleAct(act, el) {
       const next = cur === 'off' ? 'bilingual' : cur === 'bilingual' ? 'translated' : 'off';
       store.setSettings({ lyricsTranslation: next });
       applyPreferences();
+      await renderActiveLyricsBody();
+      break;
+    }
+    case 'week-play': { const list = weekState?.topSongs || []; if (list.length) await playFound(list, Math.min(+el.dataset.i || 0, list.length - 1), 'Your week'); break; }
+    case 'week-share': await shareWeek(); break;
+    case 'taste-artist': tasteArtistSheet(el.dataset.name || ''); break;
+    case 'taste-show': taste.showArtist(el.dataset.name || ''); toast('Back in your recommendations'); route({ keepScroll: true }); break;
+    case 'taste-include': { const t = taste.activeControls().songs[+el.dataset.i]; if (t) { taste.includeSong(t); toast('Back in your taste profile'); route({ keepScroll: true }); } break; }
+    case 'blend-invite': await inviteBlend(); break;
+    case 'blend-back': { const url = await blendLink(blendView?.history); if (!url) { toast('Like or play a few songs first.'); break; } const text = `My side of our Spot+ Blend${blendView ? ` (${blendView.b.match}% match)` : ''}`; if (navigator.share) navigator.share({ title: 'Our Spot+ Blend', text, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => toast('Your Blend link is copied')); break; }
+    case 'blend-play': { const list = blendView?.b.tracks || []; if (list.length) await playFound(list, Math.min(+el.dataset.i || 0, list.length - 1), 'Blend'); break; }
+    case 'blend-save': { if (!blendView) break; toast('Building your Blend playlist…'); const tracks = await playableTracks(blendView.b.tracks); if (!tracks.length) { toast('No songs could be found.'); break; } const pl = store.createPlaylist(`You + ${blendView.friend.name}`, tracks); toast(`Saved “${pl.name}” with ${plural(tracks.length, 'song')}`, { action: { label: 'Open', fn: () => go('#/my/' + pl.id) } }); break; }
+    case 'np-info': { const t = player.current(); if (t) showSongInfo(t); break; }
+    case 'ly-pronounce': {
+      store.setSettings({ lyricsPronounce: store.getSettings().lyricsPronounce === false });
       await renderActiveLyricsBody();
       break;
     }
@@ -3022,24 +3237,34 @@ async function renderActiveLyricsBody() {
     if (lyr.id !== idAtStart) return;
     lyr.translations = tr;
   }
+  // 6.0: pronunciation for lyrics in another script, in Latin letters under each line.
+  const canPronounce = lyricsEngine.needsPronunciation(lyr.lines), pronounceOn = canPronounce && store.getSettings().lyricsPronounce !== false;
+  if (pronounceOn && lyr.pronounce === undefined) {
+    const idAtStart = lyr.id;
+    const pr = await lyricsEngine.romanizeLines(lyr.lines);
+    if (lyr.id !== idAtStart) return;
+    lyr.pronounce = pr;
+  }
   const hasWords = lyricsEngine.hasWordTiming(lyr.lines);
   const transLabel = transMode === 'off' ? 'Translate' : transMode === 'bilingual' ? 'Bilingual' : 'Translated';
   const delayLabel = ui.lyricsDelayMs ? `${ui.lyricsDelayMs > 0 ? '+' : ''}${ui.lyricsDelayMs}ms` : 'Sync 0ms';
   const toolbar = `<div class="ly-toolbar">
     <button class="chip${fx.get().vocals>0?' on':''}" data-act="sing-along" title="Turns down the center of a stereo mix. It does not pull the vocal out by itself.">${I.mic||''}<span>${fx.get().vocals>0?'Singing':'Sing along'}</span></button>
     <button class="chip${transMode!=='off'?' on':''}" data-act="ly-translate">${transLabel}</button>
+    ${canPronounce ? `<button class="chip${pronounceOn?' on':''}" data-act="ly-pronounce" aria-pressed="${pronounceOn}">Pronunciation</button>` : ''}
     <button class="chip${ui.lyricsDelayMs?' on':''}" data-act="ly-delay">${delayLabel}</button>
     <button class="chip" data-act="ly-size">Aa</button>
     ${hasWords ? '<span class="chip on" aria-label="Word-by-word synced">Word sync</span>' : ''}
   </div>`;
   const linesHtml = lyr.lines.map((l, i) => {
-    const trText = lyr.translations?.[i] || '';
+    const trText = lyr.translations?.[i] || '', prText = pronounceOn ? lyr.pronounce?.[i] || '' : '';
+    const pron = prText ? `<span class="ly-pron">${esc(prText)}</span>` : '';
     const mainHtml = Array.isArray(l.words) && l.words.length
       ? l.words.map((w, wi) => `<span class="ly-word" data-wi="${wi}">${esc(w.text)}</span>`).join('')
       : esc(l.text) || '♪';
     const content = transMode === 'translated' && trText
       ? esc(trText)
-      : (transMode === 'bilingual' && trText ? `${mainHtml}<span class="ly-trans">${esc(trText)}</span>` : mainHtml);
+      : (transMode === 'bilingual' && trText ? `${mainHtml}${pron}<span class="ly-trans">${esc(trText)}</span>` : mainHtml + pron);
     return `<p class="ly" data-act="ly-seek" data-t="${l.t}" data-li="${i}">${content}</p>`;
   }).join('');
   box.innerHTML = `${toolbar}<div class="ly-pad"></div>${linesHtml}<div class="ly-pad"></div>`;
@@ -3051,7 +3276,7 @@ async function renderActiveLyricsBody() {
 async function loadLyrics() {
   const t = player.current();
   if (!t || !npOpen || lyr.id === t.id) return;
-  lyr = { id: t.id, lines: null, translations: null, active: -1, word: -1 };
+  lyr = { id: t.id, lines: null, translations: null, pronounce: undefined, active: -1, word: -1 };
   lyrPlain = '';
   updateLyricPreview(-1);
   const box = $('#npLyrics');
@@ -3435,7 +3660,7 @@ function syncVoices(){syncDJVoice();}
 
 
 function createMenu(){openSheet({head:'<div class="sheet-title">Create</div>',items:[{icon:I.shuffle,label:'Generate a playlist',sub:'Pick artists, genres and a vibe. Spot+ builds it.',fn:()=>go('#/generate')},{icon:I.plus,label:'Create a playlist',sub:'Collect your favorite tracks',fn:()=>handleAct('new-playlist',{})},{icon:I.folder,label:'Create a folder',sub:'Organize playlists in your library',fn:()=>handleAct('new-folder',{})},{icon:I.library,label:'Spotify account & collections',sub:'Connect your account or explore playlists',fn:()=>go('#/spotify')},{icon:I.import,label:'Import a Deezer playlist',fn:()=>handleAct('import-playlist',{})},{icon:I.note,label:'Add local audio files',sub:'From this phone or computer',fn:()=>$('#localFilesInput').click()},{icon:I.dj,label:'Start a DJ session',fn:()=>go('#/dj')},{icon:I.jam,label:'Start a Jam',sub:'Listen together in real time',fn:()=>go('#/jam')}]});}
-function profileMenu(){openSheet({head:`<div class="sheet-title">${esc(store.getSettings().displayName)}</div>`,items:[{icon:I.person,label:'Profile',sub:'Your library on this device',fn:()=>go('#/profile')},{icon:I.history,label:'Your Rewind',sub:'Your listening, all year round',fn:()=>go('#/rewind')},{icon:I.history,label:'Listening history',fn:()=>go('#/recent')},{icon:I.settings,label:'Theme Studio',sub:'Make Spot+ yours',fn:()=>go('#/themes')},{icon:I.share,label:'Share Spot+',sub:'Invite a friend, QR code, or Story card',fn:()=>openAccessPrompt()},{icon:I.library,label:'Spotify account',fn:()=>go('#/spotify-account')},{icon:I.settings,label:'Settings',fn:()=>go('#/settings')},{icon:I.dj,label:'Spot+ DJ',fn:()=>go('#/dj')}]});}
+function profileMenu(){openSheet({head:`<div class="sheet-title">${esc(store.getSettings().displayName)}</div>`,items:[{icon:I.person,label:'Profile',sub:'Your library on this device',fn:()=>go('#/profile')},{icon:I.chart,label:'Your week',sub:'This week’s top songs, minutes and highlights',fn:()=>go('#/week')},{icon:I.history,label:'Your Rewind',sub:'Your listening, all year round',fn:()=>go('#/rewind')},{icon:I.radio,label:'Taste profile',sub:'See and steer what Spot+ recommends',fn:()=>go('#/taste')},{icon:I.blend,label:'Blend',sub:'One playlist from you and a friend',fn:()=>go('#/blend')},{icon:I.history,label:'Listening history',fn:()=>go('#/recent')},{icon:I.settings,label:'Theme Studio',sub:'Make Spot+ yours',fn:()=>go('#/themes')},{icon:I.share,label:'Share Spot+',sub:'Invite a friend, QR code, or Story card',fn:()=>openAccessPrompt()},{icon:I.library,label:'Spotify account',fn:()=>go('#/spotify-account')},{icon:I.settings,label:'Settings',fn:()=>go('#/settings')},{icon:I.dj,label:'Spot+ DJ',fn:()=>go('#/dj')}]});}
 function deviceMenu(){
   const conn = player.connectivity.getSnapshot();
   const airPlayOn = conn.airPlay.active;

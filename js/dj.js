@@ -1,3 +1,4 @@
+import {filterRecommended,cleanHistory} from './taste.js';
 import * as api from './api.js';
 import * as store from './store.js';
 import * as player from './player.js';
@@ -179,7 +180,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 export async function getProfile(force=false){
  if(profile&&!force&&Date.now()-profileAt<6e5)return profile;
  const history=cachedHistory()||await Promise.race([readHistory().catch(()=>[]),sleep(2500).then(()=>[])]);
- profile=session.tasteProfile({history,likes:store.getLikes(),recent:store.getRecent()});profileAt=Date.now();
+ profile=session.tasteProfile({history:cleanHistory(history),likes:store.getLikes(),recent:store.getRecent()});profileAt=Date.now();
  state.ideas=session.promptIdeas(profile,{lang:hostLang(voice.host())});return profile;
 }
 const sameArtist=(a,b)=>String(a||'').toLowerCase().replace(/[^a-z0-9]/g,'')===String(b||'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -204,7 +205,7 @@ async function buildNext(){
  const avoid=new Set(state.tracks.map(session.trackKey));
  const seg=await session.nextSegment(p,lookup,{plan,index:planIndex++,avoid,fallback:()=>api.searchTracks('popular hits')});
  if(!seg)return null;
- seg.tracks=visibleTracks(seg.tracks,store.getSettings());if(!seg.tracks.length)return null;
+ seg.tracks=filterRecommended(visibleTracks(seg.tracks,store.getSettings()));if(!seg.tracks.length)return null;
  seg.tracks.forEach(t=>why.set(String(t.id),t.why||seg.label));firsts.set(String(seg.tracks[0].id),seg);
  return seg;
 }
