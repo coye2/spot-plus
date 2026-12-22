@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 6.0.4 — New songs play again
+_2026-12-22_
+
+- Fixed: songs you hadn’t played before wouldn’t start, and kept getting skipped. YouTube has started refusing searches from the Spot+ server, so no new song could be found. When that happens, Spot+ now searches YouTube from your own device through a public Piped server, and switches back by itself a few minutes later. Songs you’ve played before were never affected.
+
 ## 6.0.3 — Stuck songs: the cause
 _2026-12-22_
 

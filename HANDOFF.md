@@ -1,4 +1,14 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 6.0.4 (2026-12-22): /match search failing at the worker; device-side Piped search fallback
+6.0.4: root cause of the stuck/failed cold songs: the canvas worker's /match (youtubei/v1/search, WEB client) times out
+from Cloudflare and answers 503 'Search unavailable' (checked with curl 2026-12-22: 6 s → 503 for every new query, while
+the same request from a non-Cloudflare IP answers in 0.6 s). api.js fetchBridgeItems(): a failed or timed-out /match
+sets bridgeSearchDown for 3 min, and searches go through pipedTextSearch(q) (Piped /search?filter=videos from the
+device, CORS *, mapped to the /match item shape; tries the last good server, the registry and PIPED_FALLBACK, 5 at most,
+3.5 s each). Checked live: api.piped.private.coffee answers with the right results. Worth doing next: the same Piped
+fallback inside canvas-bridge/youtube-match.js (so the edge cache fills again), or a different YouTube client context
+there. Test: tests/piped-search.test.mjs. Shell spotplus-shell-v6040.
+
 ## 6.0.3 (2026-12-22): the stuck lookup was the background (prewarm) lookup
 6.0.3: 6.0.2's report line said 'waiting on: background lookup' (Windows Chrome too, so not iOS-only). api.js joinWithin():
 a play joins a warmups promise for at most 3.5 s and an in-flight coalesced lookup for 7 s, then runs its own search (the

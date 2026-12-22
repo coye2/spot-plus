@@ -903,6 +903,33 @@ export function embedWait(t, now = Date.now()) {
 const matchMemo = new Map(); // normalized query -> { items, expires }
 const matchInFlight = new Map(); // normalized query -> Promise<items>
 const MATCH_MEMO_TTL = 10 * 60e3;
+let bridgeSearchDown = 0;
+let pipedSearchFirst = '';
+/** YouTube search through public Piped servers (CORS-enabled, asked from this device): same item shape as /match. */
+export async function pipedTextSearch(q, signal, { fetchImpl = globalThis.fetch, bases = null } = {}) {
+  const list = bases || uniq([pipedSearchFirst, ...((await instances().catch(() => null))?.piped || []), ...PIPED_FALLBACK].filter(Boolean)).slice(0, 5);
+  let lastErr = new Error('No search server answered');
+  for (const base of list) {
+    if (signal?.aborted) throw signal.reason || new DOMException('Aborted', 'AbortError');
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 3500);
+    const both = signal ? AbortSignal.any([signal, ctl.signal]) : ctl.signal;
+    try {
+      const r = await fetchImpl(`${base}/search?q=${encodeURIComponent(q)}&filter=videos`, { signal: both, credentials: 'omit' });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const items = ((await r.json())?.items || [])
+        .filter((x) => x && (x.type === 'stream' || !x.type) && /[?&]v=[\w-]{11}/.test(x.url || '') && Number(x.duration) > 0)
+        .slice(0, 12)
+        .map((x) => ({ id: x.url.match(/[?&]v=([\w-]{11})/)[1], title: x.title || '', channel: x.uploaderName || '', duration: Number(x.duration) || 0, verified: !!x.uploaderVerified }));
+      pipedSearchFirst = base;
+      return items;
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      lastErr = e;
+      if (pipedSearchFirst === base) pipedSearchFirst = '';
+    } finally { clearTimeout(timer); }
+  }
+  throw lastErr;
+}
 async function fetchBridgeItems(q, signal) {
   const key = q.toLowerCase();
   const cached = matchMemo.get(key);
@@ -921,13 +948,27 @@ async function fetchBridgeItems(q, signal) {
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), matchTimeout);
       const started = performance.now();
       try {
-        telemetry.recordRelayRequest('match');
-        const r = await fetch(MATCH_ENDPOINT + '?q=' + encodeURIComponent(q), {signal: ctl.signal, credentials: 'omit'});
-        noteWorkerLimit(r.status, performance.now() - started);
-        if (r.status === 429) matchDown = Date.now() + retryDelay(r.headers?.get?.('retry-after'));
-        if (r.status === 404) matchDown = Date.now() + 3600e3;
-        if (!r.ok) throw new Error('Match lookup unavailable');
-        const items = ((await r.json()).items || []).slice(0, 12);
+        let items = null;
+        // 6.0.4: while the Spot+ server's YouTube search is failing (YouTube refusing Cloudflare, report
+        // 2026-12-22: every new song stuck), search from this device through a public Piped server instead.
+        if (bridgeSearchDown <= Date.now()) {
+          try {
+            telemetry.recordRelayRequest('match');
+            const r = await fetch(MATCH_ENDPOINT + '?q=' + encodeURIComponent(q), {signal: ctl.signal, credentials: 'omit'});
+            noteWorkerLimit(r.status, performance.now() - started);
+            if (r.status === 429) matchDown = Date.now() + retryDelay(r.headers?.get?.('retry-after'));
+            if (r.status === 404) matchDown = Date.now() + 3600e3;
+            if (!r.ok) throw new Error('Match lookup unavailable');
+            items = ((await r.json()).items || []).slice(0, 12);
+          } catch (e) {
+            if (signal?.aborted) throw e;
+            bridgeSearchDown = Date.now() + 3 * 60e3;
+          }
+        }
+        if (items === null) {
+          // Piped failing too: nothing gained by skipping the Spot+ server next time.
+          try { items = await pipedTextSearch(q, signal); } catch (e) { bridgeSearchDown = 0; throw e; }
+        }
         if (items.length) {
           matchMemo.set(key, { items, expires: Date.now() + MATCH_MEMO_TTL });
           if (matchMemo.size > 200) matchMemo.delete(matchMemo.keys().next().value);

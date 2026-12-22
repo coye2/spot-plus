@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '6.0.4', date: '2026-12-22', title: 'New songs play again', items: [
+    'Fixed: songs you hadn’t played before wouldn’t start, and kept getting skipped. YouTube has started refusing searches from the Spot+ server, so no new song could be found. When that happens, Spot+ now searches YouTube from your own device through a public Piped server, and switches back by itself a few minutes later. Songs you’ve played before were never affected.',
+  ]},
   {version: '6.0.3', date: '2026-12-22', title: 'Stuck songs: the cause', items: [
     'Your new report showed what a stuck song was waiting on: a lookup Spot+ starts in the background to get the next song ready, which sometimes never finished. A song you play now waits at most a few seconds for that lookup, then searches by itself, and a background lookup is dropped after 20 seconds. Songs that used to hang start normally, or move on within seconds.',
   ]},
