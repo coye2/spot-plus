@@ -1986,6 +1986,13 @@ export function cancelPrewarm(except) {
   const keep = except && streamKey(except);
   for (const [key,controller] of warmControllers) if (key !== keep) { controller.abort(); warmControllers.delete(key); warmups.delete(key); }
 }
+// 6.0.3: a shared or background lookup is joined for at most `ms`; after that this play does its own search.
+// (Report 2026-12-22: a play waited 10 s on a background lookup that never answered.)
+const JOIN_MS=3500;
+function joinWithin(promise,ms){
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('lookup too slow'),{code:'join-timeout'})),ms);})]).finally(()=>clearTimeout(timer));
+}
 function abortable(promise,signal) {
   if (!signal) return promise;
   signal.throwIfAborted();
@@ -2062,15 +2069,17 @@ export async function resolve(t,options={}) {
   // 6.0.2: options.fresh (the player's second try after a stuck lookup) skips the shared and background
   // lookups below, which is where a song could wait with no time limit.
   const warm=options.fresh?null:warmups.get(key);
-  if(warm&&!options.skip?.length&&!workerLimited()){stage('background lookup');try {const stream=await abortable(warm,options.signal);options.signal?.throwIfAborted();if(!(stream.preview&&settings.source==='auto')&&(!options.fullOnly||(!stream.preview&&stream.kind!=='youtube-embed'))&&(allowEmbed||stream.kind!=='youtube-embed')&&(!options.cors||(stream.kind!=='youtube-embed'&&await corsOK(stream.url)))){const check=validateSourceCandidate(stream,{canPlay:mime=>!!probe?.canPlayType(mime),requireCors:options.cors,corsKnown:knownCors});if(check.ok){telemetry.recordCoalescedRequest();return {...refreshCachedRelay(t, stream, { interactive: !options.prewarm }),cacheLayer:'prewarm'};}}}catch {options.signal?.throwIfAborted();}}
+  if(warm&&!options.skip?.length&&!workerLimited()){stage('background lookup');try {const stream=await abortable(joinWithin(warm,JOIN_MS),options.signal);options.signal?.throwIfAborted();if(!(stream.preview&&settings.source==='auto')&&(!options.fullOnly||(!stream.preview&&stream.kind!=='youtube-embed'))&&(allowEmbed||stream.kind!=='youtube-embed')&&(!options.cors||(stream.kind!=='youtube-embed'&&await corsOK(stream.url)))){const check=validateSourceCandidate(stream,{canPlay:mime=>!!probe?.canPlayType(mime),requireCors:options.cors,corsKnown:knownCors});if(check.ok){telemetry.recordCoalescedRequest();return {...refreshCachedRelay(t, stream, { interactive: !options.prewarm }),cacheLayer:'prewarm'};}}}catch {options.signal?.throwIfAborted();}}
   // Single-flight foreground coalescing: identical concurrent resolves share one upstream call.
   const flightKey=!options.skip?.length&&!options.fresh?`${key}|${!!options.cors}|${!!options.fullOnly}|${allowEmbed}`:'';
   if(flightKey&&inFlightResolves.has(flightKey)){
     stage('shared lookup');
     telemetry.recordCoalescedRequest();
-    const sharedStream=await abortable(inFlightResolves.get(flightKey),options.signal);
-    options.signal?.throwIfAborted();
-    return {...sharedStream,cacheLayer:'coalesced'};
+    try {
+      const sharedStream=await abortable(joinWithin(inFlightResolves.get(flightKey),JOIN_MS*2),options.signal);
+      options.signal?.throwIfAborted();
+      return {...sharedStream,cacheLayer:'coalesced'};
+    } catch (e) { if (e?.code!=='join-timeout') throw e; inFlightResolves.delete(flightKey); }
   }
   // With effects on, prefer servers that allow them; if none do, play the song normally.
   stage('search');
@@ -2119,7 +2128,8 @@ export function prewarm(t,{interactive=false}={}){
   // Keep up to two bounded predictive resolves (current/next).
   if(warmControllers.size>=2){const oldest=warmControllers.keys().next().value;warmControllers.get(oldest).abort();warmControllers.delete(oldest);warmups.delete(oldest);}
   const controller=new AbortController();warmControllers.set(key,controller);
-  const promise=resolveUncached(t,{signal:controller.signal,allowEmbed,prewarm:!interactive}).then(stream=>{controller.signal.throwIfAborted();if(stream.kind==='youtube-embed')try{embedHook?.(stream.videoId);}catch{}remember(streamKey(t,settings,stream.videoId||getVideoCache(t.id)?.id||''),stream);if(stream.kind!=='youtube-embed')preconnect(stream.url);return stream;}).finally(()=>{if(warmControllers.get(key)===controller){warmups.delete(key);warmControllers.delete(key);}});
+  const warmLimit=setTimeout(()=>{controller.abort();if(warmControllers.get(key)===controller){warmups.delete(key);warmControllers.delete(key);}},20000); // 6.0.3: a background lookup can't hang forever
+  const promise=resolveUncached(t,{signal:controller.signal,allowEmbed,prewarm:!interactive}).finally(()=>clearTimeout(warmLimit)).then(stream=>{controller.signal.throwIfAborted();if(stream.kind==='youtube-embed')try{embedHook?.(stream.videoId);}catch{}remember(streamKey(t,settings,stream.videoId||getVideoCache(t.id)?.id||''),stream);if(stream.kind!=='youtube-embed')preconnect(stream.url);return stream;}).finally(()=>{if(warmControllers.get(key)===controller){warmups.delete(key);warmControllers.delete(key);}});
   warmups.set(key,promise);promise.catch(()=>{});
   return promise;
 }

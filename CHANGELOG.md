@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 6.0.3 — Stuck songs: the cause
+_2026-12-22_
+
+- Your new report showed what a stuck song was waiting on: a lookup Spot+ starts in the background to get the next song ready, which sometimes never finished. A song you play now waits at most a few seconds for that lookup, then searches by itself, and a background lookup is dropped after 20 seconds. Songs that used to hang start normally, or move on within seconds.
+
 ## 6.0.2 — Songs that got stuck loading
 _2026-12-22_
 

@@ -1,4 +1,10 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 6.0.3 (2026-12-22): the stuck lookup was the background (prewarm) lookup
+6.0.3: 6.0.2's report line said 'waiting on: background lookup' (Windows Chrome too, so not iOS-only). api.js joinWithin():
+a play joins a warmups promise for at most 3.5 s and an in-flight coalesced lookup for 7 s, then runs its own search (the
+stale in-flight entry is dropped). prewarm() aborts itself and leaves warmups after 20 s. Still open: why resolveUncached
+sometimes ignores its own 14 s deadline (some await inside it doesn't watch `combined`). Shell spotplus-shell-v6030.
+
 ## 6.0.2 (2026-12-22): hard time limit on the song lookup
 6.0.2: owner's report: cold songs ("play-list, cold") sat in RESOLVING 17 s+ with no 'couldn't load' line, three in a row; the
 next tap always worked. No error means api.resolve never settled: something inside awaited without a limit (candidates: the

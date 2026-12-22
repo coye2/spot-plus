@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '6.0.3', date: '2026-12-22', title: 'Stuck songs: the cause', items: [
+    'Your new report showed what a stuck song was waiting on: a lookup Spot+ starts in the background to get the next song ready, which sometimes never finished. A song you play now waits at most a few seconds for that lookup, then searches by itself, and a background lookup is dropped after 20 seconds. Songs that used to hang start normally, or move on within seconds.',
+  ]},
   {version: '6.0.2', date: '2026-12-22', title: 'Songs that got stuck loading', items: [
     'Fixed: a song could sit on “loading” forever without playing or showing an error (your report: three songs in a row). Finding a song now has a hard time limit. After 10 seconds Spot+ looks again from scratch, and if that also gets nowhere the song is skipped with a note, like any other song that can’t be found.',
     'The playback report now says what a slow song was waiting on, so a stuck song can be traced.',
