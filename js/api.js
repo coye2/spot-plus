@@ -2041,10 +2041,13 @@ export async function resolve(t,options={}) {
   if (hit?.kind==='ytrelay' && workerLimited()) hit=null;
   // A saved opening is tied to a validated upload. Avoid waiting on a cold
   // catalog search or an in-flight prewarm before starting that exact file.
-  if (!hit && options.opening && !options.skip?.length && settings.source==='auto' && !workerLimited()) {
+  const stage=(s)=>{try{options.onStage?.(s);}catch{/* reporting only */}};
+  stage('memory');
+  if (!hit && options.opening && !options.fresh && !options.skip?.length && settings.source==='auto' && !workerLimited()) {
     const vid=savedOpeningVideo(t.id, relayFormat());
     const chosen=getVideoCache(t.id);
     if (vid && !avoided(vid) && (!chosen?.manual || chosen.id===vid)) {
+      stage('saved opening');
       return relayStream(t,options.signal,[{id:vid}],{prewarm:true,force:true});
     }
   }
@@ -2056,17 +2059,21 @@ export async function resolve(t,options={}) {
     return {...fresh,cacheLayer:'memory'};
   }
   if(options.skip?.length)forget(key);
-  const warm=warmups.get(key);
-  if(warm&&!options.skip?.length&&!workerLimited()){try {const stream=await abortable(warm,options.signal);options.signal?.throwIfAborted();if(!(stream.preview&&settings.source==='auto')&&(!options.fullOnly||(!stream.preview&&stream.kind!=='youtube-embed'))&&(allowEmbed||stream.kind!=='youtube-embed')&&(!options.cors||(stream.kind!=='youtube-embed'&&await corsOK(stream.url)))){const check=validateSourceCandidate(stream,{canPlay:mime=>!!probe?.canPlayType(mime),requireCors:options.cors,corsKnown:knownCors});if(check.ok){telemetry.recordCoalescedRequest();return {...refreshCachedRelay(t, stream, { interactive: !options.prewarm }),cacheLayer:'prewarm'};}}}catch {options.signal?.throwIfAborted();}}
+  // 6.0.2: options.fresh (the player's second try after a stuck lookup) skips the shared and background
+  // lookups below, which is where a song could wait with no time limit.
+  const warm=options.fresh?null:warmups.get(key);
+  if(warm&&!options.skip?.length&&!workerLimited()){stage('background lookup');try {const stream=await abortable(warm,options.signal);options.signal?.throwIfAborted();if(!(stream.preview&&settings.source==='auto')&&(!options.fullOnly||(!stream.preview&&stream.kind!=='youtube-embed'))&&(allowEmbed||stream.kind!=='youtube-embed')&&(!options.cors||(stream.kind!=='youtube-embed'&&await corsOK(stream.url)))){const check=validateSourceCandidate(stream,{canPlay:mime=>!!probe?.canPlayType(mime),requireCors:options.cors,corsKnown:knownCors});if(check.ok){telemetry.recordCoalescedRequest();return {...refreshCachedRelay(t, stream, { interactive: !options.prewarm }),cacheLayer:'prewarm'};}}}catch {options.signal?.throwIfAborted();}}
   // Single-flight foreground coalescing: identical concurrent resolves share one upstream call.
-  const flightKey=!options.skip?.length?`${key}|${!!options.cors}|${!!options.fullOnly}|${allowEmbed}`:'';
+  const flightKey=!options.skip?.length&&!options.fresh?`${key}|${!!options.cors}|${!!options.fullOnly}|${allowEmbed}`:'';
   if(flightKey&&inFlightResolves.has(flightKey)){
+    stage('shared lookup');
     telemetry.recordCoalescedRequest();
     const sharedStream=await abortable(inFlightResolves.get(flightKey),options.signal);
     options.signal?.throwIfAborted();
     return {...sharedStream,cacheLayer:'coalesced'};
   }
   // With effects on, prefer servers that allow them; if none do, play the song normally.
+  stage('search');
   const opts={...options,allowEmbed};
   const runResolve=(async()=>{
     let s;

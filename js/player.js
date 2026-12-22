@@ -1357,6 +1357,23 @@ try {
 } catch { /* unsupported */ }
 
 /* ---------- Loading a track ---------- */
+/** The song lookup, with a time limit the lookup can't outlast (10 s; 14 s with the screen off or a weak network). */
+function resolveWithin(promise, controller, stage) {
+  let unstable = false;
+  try { unstable = bufferEngine.profile(globalThis.navigator?.connection).condition === 'unstable'; } catch { /* no network info */ }
+  const ms = (globalThis.document?.hidden || unstable) ? 14000 : 10000;
+  promise.catch(() => {});
+  let timer;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = Object.assign(new Error('No server answered in time'), { code: 'resolve-timeout', ms, stage: stage.at });
+      controller.abort();
+      reject(err);
+    }, ms);
+  });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
 async function load(opts = {}) {
   slowStartRearmed = false;
   const t = current();
@@ -1594,10 +1611,15 @@ async function load(opts = {}) {
       // Auto may fall back to YouTube's official player (full songs) before a 30-second preview.
       // No ads: YouTube's player (which plays the uploader's ads) is used only when chosen in Settings.
       const allowEmbed = store.getSettings().source === 'youtube';
-      const r = opts.sourceOverride || await api.resolve(t, {
-        skip: skipList, signal: controller.signal, cors: effectsOn(), allowEmbed,
-        opening: !opts.keepSkip && !opts.startAt && prefersAac() && seamlessEligible(),
-      });
+      // 6.0.2: a lookup that never answers (report 2026-12-22: songs sat in RESOLVING for 17 s+ with no error)
+      // gets a time limit here, whatever it waits on inside. First time: try again without the shared and
+      // background lookups. Second time: it counts as a failed song, like any other.
+      const stage = { at: 'start' };
+      const r = opts.sourceOverride || await resolveWithin(api.resolve(t, {
+        skip: skipList, signal: controller.signal, cors: effectsOn(), allowEmbed, fresh: !!opts.freshResolve,
+        opening: !opts.freshResolve && !opts.keepSkip && !opts.startAt && prefersAac() && seamlessEligible(),
+        onStage: (at) => { stage.at = at; },
+      }), controller, stage);
       if (my !== token) return;
       if (r.kind === 'youtube-embed' && !allowEmbed) {
         throw new Error('No audio server answered. Try another source in Settings, a 30-second preview, or a local audio file.');
@@ -1727,6 +1749,11 @@ async function load(opts = {}) {
     prefetch();
   } catch (e) {
     if (my !== token) return;
+    if (e?.code === 'resolve-timeout' && !opts.freshResolve) {
+      logPlayback(`still looking for "${t.title}" after ${Math.round(e.ms / 1000)} s (waiting on: ${e.stage}), trying again`);
+      load({ ...opts, freshResolve: true, trigger: 'retry' });
+      return;
+    }
     // The reason goes in the playback report: "RESOLVING→FAILED" alone couldn't say why (2026-12-11, Android).
     logPlayback(`couldn't load "${t.title}": ${String(e?.message || e).slice(0, 160)}${e?.stack ? ' @ ' + String(e.stack).split('\n').slice(1, 3).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^ )]*\/js\//g, '')).join(' < ').slice(0, 160) : ''}`);
     telemetry.recordFailure(globalThis.navigator?.onLine === false ? 'network' : 'upstream');

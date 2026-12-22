@@ -2,6 +2,12 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 6.0.2 — Songs that got stuck loading
+_2026-12-22_
+
+- Fixed: a song could sit on “loading” forever without playing or showing an error (your report: three songs in a row). Finding a song now has a hard time limit. After 10 seconds Spot+ looks again from scratch, and if that also gets nowhere the song is skipped with a note, like any other song that can’t be found.
+- The playback report now says what a slow song was waiting on, so a stuck song can be traced.
+
 ## 6.0.1 — Covers and artist photos on Your week
 _2026-12-19_
 

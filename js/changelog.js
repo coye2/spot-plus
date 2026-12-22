@@ -1,6 +1,10 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '6.0.2', date: '2026-12-22', title: 'Songs that got stuck loading', items: [
+    'Fixed: a song could sit on “loading” forever without playing or showing an error (your report: three songs in a row). Finding a song now has a hard time limit. After 10 seconds Spot+ looks again from scratch, and if that also gets nowhere the song is skipped with a note, like any other song that can’t be found.',
+    'The playback report now says what a slow song was waiting on, so a stuck song can be traced.',
+  ]},
   {version: '6.0.1', date: '2026-12-19', title: 'Covers and artist photos on Your week', items: [
     'Fixed: Your week and Taste profile showed blank squares instead of covers and artist photos for songs whose plays didn’t save a cover, like imported Spotify history. Spot+ now finds them in your library first, then looks each one up once and remembers it.',
     'Top artists on Your week and Taste profile now show the artist’s photo instead of an album cover.',

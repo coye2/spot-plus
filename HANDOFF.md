@@ -1,4 +1,15 @@
 # Spot+ handoff (for Gemini, Cursor, Codex)
+## 6.0.2 (2026-12-22): hard time limit on the song lookup
+6.0.2: owner's report: cold songs ("play-list, cold") sat in RESOLVING 17 s+ with no 'couldn't load' line, three in a row; the
+next tap always worked. No error means api.resolve never settled: something inside awaited without a limit (candidates: the
+prewarm promise, the in-flight coalesced lookup, or an await that ignores resolveUncached's 14 s deadline). player.js
+resolveWithin() races api.resolve against 10 s (14 s screen off or unstable network), aborts the load controller, and the
+catch retries once with opts.freshResolve → api.resolve({fresh:true}) skips the saved-opening path, warmups and
+inFlightResolves. A second timeout goes through the normal failure path (Automatic: skipUnavailable). api.resolve reports
+its stage via options.onStage ('memory', 'saved opening', 'background lookup', 'shared lookup', 'search'); the report line
+'still looking for … (waiting on: X)' names it. If reports show 'shared lookup' or 'background lookup', add a timeout there.
+Not reproduced here; untested on iPhone. Shell spotplus-shell-v6020.
+
 ## 6.0.1 (2026-12-19): Covers on Your week
 6.0.1: owner saw no album or artist photos on Your week (history records from imports have cover ''). app.js knownArt() fills from the library (recent, likes, playlist tracks, followed artists' pictures, spArtists.photoFor) and spotplus.artcache.v1; fillArt(view) (run after every route render) looks up any remaining [data-art-artist] placeholder via api.trackArtwork / api.artistPicture, 4 at a time, max 24 a page, cached (misses cached too). Artist tiles prefer the artist photo; data-art-fallback holds the album cover. Checked in Chromium with history stripped of covers and mocked Deezer. Shell spotplus-shell-v6010.
 
