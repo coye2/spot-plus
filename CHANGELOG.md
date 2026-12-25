@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 6.0.7 — Spotify import on iPhone: around the app wall
+_2026-12-24_
+
+- On iPhone, Spotify shows “Continue in the Spotify app” on its Your Library page in Safari, even with the desktop site requested. Connecting now opens Spotify’s home page instead, and the Spotify Library Companion 1.9.5 moves off that wall page by itself.
+
 ## 6.0.6 — Clearer Spotify import on iPhone
 _2026-12-24_
 

@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '6.0.7', date: '2026-12-24', title: 'Spotify import on iPhone: around the app wall', items: [
+    'On iPhone, Spotify shows “Continue in the Spotify app” on its Your Library page in Safari, even with the desktop site requested. Connecting now opens Spotify’s home page instead, and the Spotify Library Companion 1.9.5 moves off that wall page by itself.',
+  ]},
   {version: '6.0.6', date: '2026-12-24', title: 'Clearer Spotify import on iPhone', items: [
     'When Spotify shows its phone page (“Continue in the Spotify app”), the Spotify Library Companion now tells you how to switch to the desktop site instead of showing a confusing error. Companion 1.9.4.',
   ]},

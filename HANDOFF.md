@@ -323,6 +323,7 @@ Key facts learned the hard way:
 - **Worker deploy workflow fails:** `CLOUDFLARE_ACCOUNT_ID` secret is empty (owner will add it later). Until then
   worker changes go out only via Takumi on his PC. Pending worker idea: try alternate uploads in parallel and
   a one-request `/play` (match + relay) to cut first-tap latency.
+- **Spotify helper (2026-12-24):** on iPhone Safari, open.spotify.com/collection shows a "Continue in the Spotify app" wall even with Request Desktop Website; the home page works. Connect links now open `/`, and helper 1.9.5 `leaveWall()` moves off the wall once (keeps query + #fragment). The wall page still loads web-player.js, so detect it by its text, not by scripts.
 - **Spotify helper:** Spotify's phone site hides the library and rate-limits the Web API (429). Phones should use
   Request Desktop Website; helper 1.9.x falls back to the Web API, then to public playlists via the worker.
 - **DJ:** `moodFor()` in dj.js turns plain-words requests into moods/decades; moods use `api.buildPlaylist(q, n,

@@ -179,9 +179,12 @@ function runSpotifyCompanion(){
     root.getElementById('cancel').onclick=()=>{clearTimeout(autoTimer);autoAttempted=true;autoCancelled=true;controller?.abort();};
     // Spotify's phone site (“Continue in the Spotify app”) never loads the web player, so there is nothing to read
     // and the fallback quickly hits Spotify's rate limit. Say plainly how to get the full site instead.
-    const PHONE_HINT='Spotify is showing its phone page, which hides your library. In Safari, tap the page menu at the left of the address bar, choose Request Desktop Website, sign in if asked, then tap Read library again.';
-    const phoneSite=()=>{try{return /iPhone|iPad|Android|Mobile/.test(navigator.userAgent||'')&&![...document.scripts].some(x=>/\/web-player\/web-player\.[a-f0-9]+\.js$/.test(x.src||''));}catch{return false;}};
-    if(phoneSite())setTimeout(()=>{try{status(PHONE_HINT);}catch{ /* Panel not ready. */ }},0);
+    const PHONE_HINT='Spotify is showing its “Continue in the Spotify app” page, which hides your library. Tap the Spotify logo or go to open.spotify.com, sign in if asked, open Your Library, then tap Read library.';
+    const phoneSite=()=>{try{return /Continue in the Spotify app/i.test(document.body?.innerText||'');}catch{return false;}};
+    // On iPhone, Spotify walls off /collection pages but its home page works: move there once, keeping the
+    // Spot+ link details (query and #fragment) so the connection still completes.
+    const leaveWall=()=>{try{if(!phoneSite()||location.pathname==='/'||sessionStorage.getItem('spotplus.leftWall'))return false;sessionStorage.setItem('spotplus.leftWall','1');location.replace('/'+location.search+location.hash);return true;}catch{return false;}};
+    for(const ms of [800,2000,4000])setTimeout(()=>{if(!leaveWall()&&phoneSite())status(PHONE_HINT);},ms);
     root.getElementById('read').onclick=async()=>{
       clearTimeout(autoTimer);autoAttempted=true;if(controller&&!controller.signal.aborted&&root.getElementById('read').disabled)return;
       library=null;libraryText=null;controller=new AbortController();controls(true);for(const id of ['copy','send','save'])root.getElementById(id).hidden=true;

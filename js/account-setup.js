@@ -46,7 +46,8 @@ export function helperInstallHtml(selected){
 }
 export function spotifyConnectionURLs(origin,nonce,syncKey='') {
  if(!/^https?:\/\//.test(origin)||!/^[a-f0-9]{32}$/.test(nonce))throw new Error('Invalid connection request');
- const browser=new URL('https://open.spotify.com/collection');
+ // Spotify's home page, not /collection: on iPhone /collection shows a “Continue in the Spotify app” wall.
+ const browser=new URL('https://open.spotify.com/');
  browser.searchParams.set('spotplus_origin',new URL(origin).origin);browser.searchParams.set('spotplus_bridge',nonce);
  // The auto-sync link key rides in the #fragment, which browsers never send to Spotify.
  if(/^[a-f0-9]{64}$/.test(syncKey))browser.hash='spotplus_sync='+syncKey;
