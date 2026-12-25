@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 6.0.5 — Spotify import fixed for playlists
+_2026-12-24_
+
+- Spotify updated its website and renamed the request it uses to open playlists, so the Spotify Library Companion could fail on playlists. Companion 1.9.3 uses the new name. Your userscript app updates it by itself, or reinstall it from Settings.
+
 ## 6.0.4 — New songs play again
 _2026-12-22_
 

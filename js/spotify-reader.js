@@ -1,12 +1,12 @@
 // Read-only Spotify web-client adapter. No cookie access, login or audio extraction.
 // Request names/hashes describe Spotify's interface; see docs/spotify-helper.md.
-export const COMPANION_VERSION = '1.9.2';
+export const COMPANION_VERSION = '1.9.3';
 export const SPOTIFY_QUERY_URL = 'https://api-partner.spotify.com/pathfinder/v2/query';
 export const READ_QUERIES = Object.freeze({
   profileAttributes:'08ffb4730af3746e04a8301396f20875dbbce10c75243803091a9274eacc8ac0',
   libraryV3:'83c39c86ce0bd2f045ba068154ef1bf7a75483951fa1c7f1bf28a77b9540f38c',
   fetchLibraryTracks:'087278b20b743578a6262c2b0b4bcd20d879c503cc359a2285baf083ef944240',
-  fetchPlaylist:'9d10e82a075b6d371a5a8161fc8b1b802ca55971d52bb79d127a0251a432c57e',
+  fetchPlaylist:'5c94045b048151be305a86df3e5c339309cbe07082e2f7975dbf14b055b06e6b',
   getTrack:'e7b1bf4e95cb3d733d48b442f93006e9712fd504e8b88d7a82e6e3bac9306a6b',
 });
 const cleanText = (value, max=500) => typeof value==='string' ? value.slice(0,max) : '';

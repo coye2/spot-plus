@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '6.0.5', date: '2026-12-24', title: 'Spotify import fixed for playlists', items: [
+    'Spotify updated its website and renamed the request it uses to open playlists, so the Spotify Library Companion could fail on playlists. Companion 1.9.3 uses the new name. Your userscript app updates it by itself, or reinstall it from Settings.',
+  ]},
   {version: '6.0.4', date: '2026-12-22', title: 'New songs play again', items: [
     'Fixed: songs you hadn’t played before wouldn’t start, and kept getting skipped. YouTube has started refusing searches from the Spot+ server, so no new song could be found. When that happens, Spot+ now searches YouTube from your own device through a public Piped server, and switches back by itself a few minutes later. Songs you’ve played before were never affected.',
   ]},
