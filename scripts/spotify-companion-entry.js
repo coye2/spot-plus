@@ -177,6 +177,11 @@ function runSpotifyCompanion(){
     const version=document.createElement('small');version.textContent='Helper '+COMPANION_VERSION;root.querySelector('h2').append(version);
     root.getElementById('close').onclick=()=>{const body=root.getElementById('body');body.hidden=!body.hidden;root.getElementById('close').textContent=body.hidden?'+':'−';};
     root.getElementById('cancel').onclick=()=>{clearTimeout(autoTimer);autoAttempted=true;autoCancelled=true;controller?.abort();};
+    // Spotify's phone site (“Continue in the Spotify app”) never loads the web player, so there is nothing to read
+    // and the fallback quickly hits Spotify's rate limit. Say plainly how to get the full site instead.
+    const PHONE_HINT='Spotify is showing its phone page, which hides your library. In Safari, tap the page menu at the left of the address bar, choose Request Desktop Website, sign in if asked, then tap Read library again.';
+    const phoneSite=()=>{try{return /iPhone|iPad|Android|Mobile/.test(navigator.userAgent||'')&&![...document.scripts].some(x=>/\/web-player\/web-player\.[a-f0-9]+\.js$/.test(x.src||''));}catch{return false;}};
+    if(phoneSite())setTimeout(()=>{try{status(PHONE_HINT);}catch{ /* Panel not ready. */ }},0);
     root.getElementById('read').onclick=async()=>{
       clearTimeout(autoTimer);autoAttempted=true;if(controller&&!controller.signal.aborted&&root.getElementById('read').disabled)return;
       library=null;libraryText=null;controller=new AbortController();controls(true);for(const id of ['copy','send','save'])root.getElementById(id).hidden=true;
@@ -189,7 +194,7 @@ function runSpotifyCompanion(){
           if(controller.signal.aborted)throw error;
           status('Trying another way…');
           try{library=await readSpotifyAccountWeb(webGet,{signal:controller.signal,onProgress:status});}
-          catch(second){if(controller.signal.aborted)throw second;throw new Error(String(error.message||error)+' (Second try: '+String(second.message||second)+')');}
+          catch(second){if(controller.signal.aborted)throw second;if(phoneSite())throw new Error(PHONE_HINT);throw new Error(String(error.message||error)+' (Second try: '+String(second.message||second)+')');}
         }
         // Spotify's phone site can answer “nothing saved” even when the account has music. Treat an empty
         // library as suspicious and ask the Web API too; keep whichever answer actually has music in it.

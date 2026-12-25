@@ -1,6 +1,9 @@
 // Release notes: the single source for the in-app "What's new" screen and CHANGELOG.md.
 // Newest first. Add an entry with every fix.
 export const CHANGELOG = [
+  {version: '6.0.6', date: '2026-12-24', title: 'Clearer Spotify import on iPhone', items: [
+    'When Spotify shows its phone page (“Continue in the Spotify app”), the Spotify Library Companion now tells you how to switch to the desktop site instead of showing a confusing error. Companion 1.9.4.',
+  ]},
   {version: '6.0.5', date: '2026-12-24', title: 'Spotify import fixed for playlists', items: [
     'Spotify updated its website and renamed the request it uses to open playlists, so the Spotify Library Companion could fail on playlists. Companion 1.9.3 uses the new name. Your userscript app updates it by itself, or reinstall it from Settings.',
   ]},

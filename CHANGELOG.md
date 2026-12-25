@@ -2,6 +2,11 @@
 
 Every Spot+ update. The app shows the newest ones in its “What’s new” screen.
 
+## 6.0.6 — Clearer Spotify import on iPhone
+_2026-12-24_
+
+- When Spotify shows its phone page (“Continue in the Spotify app”), the Spotify Library Companion now tells you how to switch to the desktop site instead of showing a confusing error. Companion 1.9.4.
+
 ## 6.0.5 — Spotify import fixed for playlists
 _2026-12-24_
 
